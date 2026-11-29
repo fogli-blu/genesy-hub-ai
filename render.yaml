@@ -2,7 +2,7 @@ services:
   - type: web
     name: hub-ai-commesse-cantieri
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: "node -v"
     startCommand: "node server.js"
     healthCheckPath: /api/health
