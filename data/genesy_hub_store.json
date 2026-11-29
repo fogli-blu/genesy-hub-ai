@@ -1,0 +1,59 @@
+{
+  "listini_posa": {
+    "interno": {
+      "nome": "Personale Interno",
+      "tariffa_oraria": 28,
+      "tariffe_mq": {
+        "FLOTTANTE": 12,
+        "INCOLLATA": 16,
+        "SPINA_PESCE": 24,
+        "DECKING": 22,
+        "BATTISCOPA": 4,
+        "SCALE": 35
+      }
+    },
+    "artigiani": [
+      {
+        "id": "art-01",
+        "nome": "Marco Rossi (Rossi Infissi & Posa Parquet)",
+        "tariffa_oraria": 38,
+        "tariffe_mq": {
+          "FLOTTANTE": 16,
+          "INCOLLATA": 22,
+          "SPINA_PESCE": 32,
+          "DECKING": 28,
+          "BATTISCOPA": 6,
+          "SCALE": 45
+        }
+      },
+      {
+        "id": "art-02",
+        "nome": "Giuseppe Bianchi (Bianchi Impianti & Finiture)",
+        "tariffa_oraria": 40,
+        "tariffe_mq": {
+          "FLOTTANTE": 16,
+          "INCOLLATA": 22,
+          "SPINA_PESCE": 32,
+          "DECKING": 28,
+          "BATTISCOPA": 6,
+          "SCALE": 45
+        }
+      },
+      {
+        "id": "art-03",
+        "nome": "Salvatore Esposito (Edil Sud Finiture)",
+        "tariffa_oraria": 30,
+        "tariffe_mq": {
+          "FLOTTANTE": 16,
+          "INCOLLATA": 22,
+          "SPINA_PESCE": 32,
+          "DECKING": 28,
+          "BATTISCOPA": 6,
+          "SCALE": 45
+        }
+      }
+    ]
+  },
+  "rapportini_posa": [],
+  "scadenze_sicurezza": []
+}

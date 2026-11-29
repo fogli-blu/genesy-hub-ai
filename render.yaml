@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: hub-ai-commesse-cantieri
+    runtime: node
+    plan: starter
+    buildCommand: "node -v"
+    startCommand: "node server.js"
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: AI_FULL_CONTEXT
+        value: "true"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CRUSCOTTO_PIN_ADMIN
+        sync: false
+      - key: CRUSCOTTO_AGENT_PINS
+        sync: false
+      - key: GIOBBY_CLIENT_ID
+        sync: false
+      - key: GIOBBY_USER
+        sync: false
+      - key: GIOBBY_PASSWORD
+        sync: false
+      - key: GIOBBY_CID
+        sync: false
+      - key: GENESY_SUPABASE_URL
+        sync: false
+      - key: GENESY_SUPABASE_ANON_KEY
+        sync: false
+      - key: GENESY_EMAIL
+        sync: false
+      - key: GENESY_PASSWORD
+        sync: false

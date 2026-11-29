@@ -1,0 +1,757 @@
+const state = {
+  user: null,
+  activeTab: 'commesse',
+  activeView: 'ai',
+  listini: null,
+  cantieriCache: [],
+  history: []
+};
+
+const $ = (sel) => document.querySelector(sel);
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+    ...opts
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Errore HTTP ${res.status}`);
+  }
+  return data;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function renderMarkdown(md) {
+  const lines = escapeHtml(md).split('\n');
+  let html = '';
+  let inTable = false;
+  let inList = false;
+
+  const formatInline = (s) => s
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+
+    if (line.startsWith('|') && line.endsWith('|')) {
+      if (inList) { html += '</ul>'; inList = false; }
+      const cells = line.slice(1, -1).split('|').map(c => c.trim());
+      if (cells.every(c => /^[-:]+$/.test(c))) continue;
+      if (!inTable) {
+        inTable = true;
+        html += '<table><thead><tr>' + cells.map(c => `<th>${formatInline(c)}</th>`).join('') + '</tr></thead><tbody>';
+      } else {
+        html += '<tr>' + cells.map(c => `<td>${formatInline(c)}</td>`).join('') + '</tr>';
+      }
+      continue;
+    } else if (inTable) {
+      html += '</tbody></table>';
+      inTable = false;
+    }
+
+    if (line.startsWith('- ') || line.startsWith('* ')) {
+      if (!inList) { html += '<ul>'; inList = true; }
+      html += `<li>${formatInline(line.slice(2))}</li>`;
+      continue;
+    } else if (inList) {
+      html += '</ul>';
+      inList = false;
+    }
+
+    if (line.startsWith('### ')) {
+      html += `<h3>${formatInline(line.slice(4))}</h3>`;
+    } else if (line.startsWith('## ')) {
+      html += `<h3>${formatInline(line.slice(3))}</h3>`;
+    } else if (line.startsWith('&gt; ')) {
+      html += `<blockquote>${formatInline(line.slice(5))}</blockquote>`;
+    } else if (line === '') {
+      // skip
+    } else {
+      html += `<p>${formatInline(line)}</p>`;
+    }
+  }
+
+  if (inTable) html += '</tbody></table>';
+  if (inList) html += '</ul>';
+  return html;
+}
+
+function appendMessage(role, text, meta = {}) {
+  const box = $('#chat-messages');
+  const wrap = document.createElement('div');
+  wrap.className = `msg msg-${role}`;
+
+  const body = document.createElement('div');
+  body.className = 'msg-body';
+  body.innerHTML = role === 'user' ? `<p>${escapeHtml(text)}</p>` : renderMarkdown(text);
+  wrap.appendChild(body);
+
+  if (meta.toolCalls && meta.toolCalls.length > 0) {
+    const metaDiv = document.createElement('div');
+    metaDiv.className = 'msg-meta';
+    metaDiv.innerHTML = 'Fonti interrogate: ' + meta.toolCalls.map(t => `<span class="tool-tag">${escapeHtml(t.name)}</span>`).join('');
+    wrap.appendChild(metaDiv);
+  }
+
+  box.appendChild(wrap);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendQuestion(question) {
+  if (!question.trim()) return;
+  appendMessage('user', question);
+  state.history.push({ role: 'user', text: question });
+
+  const input = $('#chat-input');
+  const btn = $('#chat-send');
+  input.value = '';
+  input.disabled = true;
+  btn.disabled = true;
+  btn.textContent = 'Analizzo...';
+
+  try {
+    const res = await api('/api/query', {
+      method: 'POST',
+      body: JSON.stringify({ question, history: state.history })
+    });
+    const answer = (res.warning ? `> ⚠️ ${res.warning}\n\n` : '') + (res.answer || 'Nessuna risposta.');
+    appendMessage('assistant', answer, { toolCalls: res.toolCalls });
+    state.history.push({ role: 'assistant', text: answer });
+  } catch (err) {
+    appendMessage('assistant', `Errore durante la query: ${err.message}`);
+  } finally {
+    input.disabled = false;
+    btn.disabled = false;
+    btn.textContent = 'Invia';
+    input.focus();
+  }
+}
+
+async function loadKpis() {
+  try {
+    const k = await api('/api/kpis');
+    if (!k.ok) return;
+    $('#kpi-bar').innerHTML = `
+      <div class="kpi-item">Commesse visibili: <b>${k.total_commesse}</b></div>
+      <div class="kpi-item">Attive: <b>${k.by_operational_status?.active || 0}</b></div>
+      <div class="kpi-item">Da verificare: <b>${k.by_operational_status?.to_verify || 0}</b></div>
+      <div class="kpi-item">Materiali in ritardo: <b>${k.active_materials_in_ritardo}</b></div>
+      <div class="kpi-item">Da ordinare: <b>${k.active_materials_da_ordinare}</b></div>
+      <div class="kpi-item">Promemoria aperti: <b>${k.open_reminders}</b></div>
+    `;
+  } catch {}
+}
+
+async function loadExplorer() {
+  const q = $('#explorer-search').value.trim();
+  const list = $('#explorer-list');
+  list.innerHTML = '<div class="muted-small" style="padding:10px">Caricamento...</div>';
+  try {
+    if (state.activeTab === 'commesse') {
+      const data = await api(`/api/commesse?q=${encodeURIComponent(q)}&limit=30`);
+      if (!data.commesse || data.commesse.length === 0) {
+        list.innerHTML = '<div class="muted-small" style="padding:10px">Nessuna commessa trovata.</div>';
+        return;
+      }
+      list.innerHTML = '';
+      for (const c of data.commesse) {
+        const card = document.createElement('div');
+        card.className = 'exp-card';
+        card.innerHTML = `
+          <div class="exp-title">${escapeHtml(c.client_name || 'Cliente N/D')}</div>
+          <div class="exp-sub">
+            <span>${escapeHtml(c.quote_code || c.id)}</span>
+            <span>${escapeHtml(c.operational_status)} · ${c.materials_count} mat</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          sendQuestion(`Analizza nel dettaglio la commessa ${c.quote_code || c.id} (${c.client_name || ''}): materiali, documenti Giobby, eventuali cantieri collegati e note.`);
+        });
+        list.appendChild(card);
+      }
+    } else {
+      const data = await api(`/api/cantieri?q=${encodeURIComponent(q)}&limit=30`);
+      if (!data.cantieri || data.cantieri.length === 0) {
+        list.innerHTML = '<div class="muted-small" style="padding:10px">Nessun cantiere trovato.</div>';
+        return;
+      }
+      list.innerHTML = '';
+      for (const c of data.cantieri) {
+        const card = document.createElement('div');
+        card.className = 'exp-card';
+        card.innerHTML = `
+          <div class="exp-title">${escapeHtml(c.nome || c.cliente || c.id)}</div>
+          <div class="exp-sub">
+            <span>${escapeHtml(c.indirizzo || '')}</span>
+            <span>${escapeHtml(c.stato || '')}</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          sendQuestion(`Analizza il cantiere "${c.nome || c.id}": sopralluoghi, pose artigiani, SAL, documenti Giobby e commessa associata.`);
+        });
+        list.appendChild(card);
+      }
+    }
+  } catch (err) {
+    list.innerHTML = `<div class="error-msg" style="padding:10px">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+async function refreshStatus() {
+  const s = await api('/api/status');
+  const badge = $('#ai-mode-badge');
+  if (s.geminiConfigured) {
+    badge.textContent = `AI: ${s.geminiModel}`;
+    badge.className = 'pill pill-ok';
+  } else if (s.groqConfigured) {
+    badge.textContent = `AI: Groq (${s.groqModel})`;
+    badge.className = 'pill pill-ok';
+  } else {
+    badge.textContent = 'AI: Ricerca Locale (Free)';
+    badge.className = 'pill pill-warn';
+  }
+  return s;
+}
+
+async function enterApp(user) {
+  state.user = user;
+  $('#login-screen').classList.add('hidden');
+  $('#app-shell').classList.remove('hidden');
+  $('#user-badge').textContent = user.label || user.user;
+  if (user.role === 'ADMIN') {
+    $('#btn-settings').classList.remove('hidden');
+  } else {
+    $('#btn-settings').classList.add('hidden');
+  }
+  await Promise.all([refreshStatus(), loadKpis(), loadExplorer()]);
+}
+
+// Event Listeners
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errEl = $('#login-error');
+  errEl.classList.add('hidden');
+  try {
+    const res = await api('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ pin: $('#pin-input').value })
+    });
+    $('#pin-input').value = '';
+    await enterApp(res.user);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove('hidden');
+  }
+});
+
+$('#btn-logout').addEventListener('click', async () => {
+  await api('/api/auth/logout', { method: 'POST' });
+  state.user = null;
+  $('#app-shell').classList.add('hidden');
+  $('#login-screen').classList.remove('hidden');
+});
+
+$('#chat-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  sendQuestion($('#chat-input').value);
+});
+
+document.querySelectorAll('.chip').forEach(btn => {
+  btn.addEventListener('click', () => sendQuestion(btn.dataset.q));
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.activeTab = btn.dataset.tab;
+    loadExplorer();
+  });
+});
+
+let searchTimer = null;
+$('#explorer-search').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadExplorer, 250);
+});
+
+$('#btn-status').addEventListener('click', async () => {
+  $('#modal-status').classList.remove('hidden');
+  const content = $('#status-content');
+  content.innerHTML = 'Verifica connessioni in corso...';
+  try {
+    const s = await refreshStatus();
+    const row = (label, ok, detail) => `
+      <div class="status-row">
+        <span><strong>${escapeHtml(label)}</strong></span>
+        <span>${ok ? '🟢 Attivo' : '🔴 Non configurato'} ${detail ? `(${escapeHtml(detail)})` : ''}</span>
+      </div>`;
+    content.innerHTML =
+      row('Groq AI', s.groqConfigured, s.groqConfigured ? s.groqModel : 'Non configurato') +
+      row('Gemini AI', s.geminiConfigured, s.geminiConfigured ? s.geminiModel : 'Non configurato') +
+      row('Nuovo Cruscotto', s.cruscotto?.connected, `${s.cruscotto?.commesseCount || 0} commesse`) +
+      row('Gestione Cantieri', s.cantieri?.connected, `${s.cantieri?.cantieriCount || 0} cantieri`) +
+      row('Giobby Live (Romagna)', s.giobbyLive?.romagnaConfigured, 'REST API') +
+      row('Giobby Live (Bologna)', s.giobbyLive?.bolognaConfigured, 'REST API') +
+      '<h4 style="margin:14px 0 6px">Altre App nel Drive</h4>' +
+      (s.driveApps || []).map(a => row(a.name, a.available, '')).join('');
+  } catch (err) {
+    content.innerHTML = `<p class="error-msg">${escapeHtml(err.message)}</p>`;
+  }
+});
+
+$('#btn-settings').addEventListener('click', () => {
+  $('#modal-settings').classList.remove('hidden');
+});
+
+document.querySelectorAll('.btn-close').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $(`#${btn.dataset.close}`).classList.add('hidden');
+  });
+});
+
+$('#groq-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = $('#groq-save-msg');
+  try {
+    const res = await api('/api/settings/groq', {
+      method: 'POST',
+      body: JSON.stringify({ apiKey: $('#groq-key-input').value })
+    });
+    msg.textContent = res.message;
+    $('#groq-key-input').value = '';
+    await refreshStatus();
+  } catch (err) {
+    msg.textContent = `Errore: ${err.message}`;
+  }
+});
+
+$('#gemini-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = $('#gemini-save-msg');
+  try {
+    const res = await api('/api/settings/gemini', {
+      method: 'POST',
+      body: JSON.stringify({ apiKey: $('#gemini-key-input').value })
+    });
+    msg.textContent = res.message;
+    $('#gemini-key-input').value = '';
+    await refreshStatus();
+  } catch (err) {
+    msg.textContent = `Errore: ${err.message}`;
+  }
+});
+
+// Check existing session on load
+(async () => {
+  try {
+    const me = await api('/api/auth/me');
+    if (me.ok && me.user) {
+      await enterApp(me.user);
+    }
+  } catch {}
+})();
+
+// ============================================================================
+// PILLAR SUITE: VIEW SWITCHING, MARGINALITA, RAPPORTINI, LISTINI, SCADENZE
+// ============================================================================
+
+function fmtEur(v) {
+  const n = Number(v) || 0;
+  return '€ ' + n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function switchView(view) {
+  state.activeView = view;
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  $('#view-ai').classList.toggle('hidden', view !== 'ai');
+  $('#view-marginalita').classList.toggle('hidden', view !== 'marginalita');
+  $('#view-genesy-stats').classList.toggle('hidden', view !== 'genesy-stats');
+  $('#view-rapportini').classList.toggle('hidden', view !== 'rapportini');
+  $('#view-scadenze').classList.toggle('hidden', view !== 'scadenze');
+
+  if (view === 'marginalita') loadMarginalita();
+  if (view === 'genesy-stats') loadGenesyStats();
+  if (view === 'rapportini') loadRapportiniAndListini();
+  if (view === 'scadenze') loadScadenze();
+}
+
+document.querySelectorAll('.view-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchView(btn.dataset.view));
+});
+
+async function loadMarginalita() {
+  const q = $('#marg-search').value.trim();
+  const tbody = $('#marg-tbody');
+  tbody.innerHTML = '<tr><td colspan="9">Calcolo marginalità in corso...</td></tr>';
+  try {
+    const data = await api(`/api/hub/marginalita?q=${encodeURIComponent(q)}&limit=60`);
+    const s = data.summary || {};
+    $('#marg-summary').innerHTML = `
+      <div class="sum-card"><div class="sum-label">Cantieri</div><div class="sum-val">${s.totale_cantieri || 0}</div></div>
+      <div class="sum-card"><div class="sum-label">Ricavi Previsti</div><div class="sum-val">${fmtEur(s.totale_ricavi)}</div></div>
+      <div class="sum-card"><div class="sum-label">Materiali (OF)</div><div class="sum-val">${fmtEur(s.totale_costi_materiali)}</div></div>
+      <div class="sum-card"><div class="sum-label">Mat. DDT (Stima)</div><div class="sum-val">${fmtEur(s.totale_materiali_ddt)}</div></div>
+      <div class="sum-card"><div class="sum-label">Posa Interna</div><div class="sum-val">${fmtEur(s.totale_posa_interna)}</div></div>
+      <div class="sum-card"><div class="sum-label">Posa Artigiani</div><div class="sum-val">${fmtEur(s.totale_posa_artigiani)}</div></div>
+      <div class="sum-card"><div class="sum-label">Margine Totale</div><div class="sum-val badge-ok">${fmtEur(s.totale_margine)}</div></div>
+      <div class="sum-card"><div class="sum-label">Fatturato (FTV)</div><div class="sum-val">${fmtEur(s.totale_fatturato_ftv)}</div></div>
+    `;
+    if (!data.cantieri || data.cantieri.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="11">Nessun cantiere trovato.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = '';
+    for (const c of data.cantieri) {
+      const tr = document.createElement('tr');
+      const pctStr = c.margine_pct !== null ? ` (${c.margine_pct}%)` : '';
+      const cls = c.margine_euro >= 0 ? 'badge-ok' : 'badge-err';
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(c.titolo)}</strong>${c.codice ? ` <code style="margin-left:4px">${escapeHtml(c.codice)}</code>` : ''}</td>
+        <td><code>${escapeHtml(c.codice || '-')}</code></td>
+        <td>${escapeHtml(c.stato_sal || '-')}</td>
+        <td>${fmtEur(c.ricavo_previsto)}</td>
+        <td>${fmtEur(c.costo_materiali_of)}${c.fonte_costo_materiali && c.fonte_costo_materiali !== 'N/D' ? ` <span class="muted-small">(${escapeHtml(c.fonte_costo_materiali)})</span>` : ''}</td>
+        <td><strong>${fmtEur(c.costo_materiali_ddt)}</strong> <span class="muted-small">(${c.docs_count?.DDT || 0} DDT)</span></td>
+        <td>${fmtEur(c.costo_posa_interno)}</td>
+        <td>${fmtEur(c.costo_posa_artigiani)}</td>
+        <td class="${cls}"><strong>${fmtEur(c.margine_euro)}</strong>${escapeHtml(pctStr)}</td>
+        <td>${fmtEur(c.fatturato_ftv)}</td>
+        <td><button class="btn-ghost btn-detail" type="button" style="padding:3px 8px">🔍 Esplora</button></td>
+      `;
+      tr.querySelector('.btn-detail').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openMarginalitaDetail(c);
+      });
+      tbody.appendChild(tr);
+    }
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="11" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+function openMarginalitaDetail(c) {
+  $('#marg-detail-title').textContent = `${c.titolo} ${c.codice ? `[${c.codice}]` : ''}`;
+  const ddts = c.ddt_dettaglio || [];
+  let ddtHtml = '';
+  if (ddts.length === 0) {
+    ddtHtml = '<p class="muted-small">Nessun DDT collegato a questo codice commessa.</p>';
+  } else {
+    ddtHtml = ddts.map(d => {
+      const righe = (d.rows || []).map(r => `
+        <tr>
+          <td>${escapeHtml(r.description)}</td>
+          <td>${r.qty} ${escapeHtml(r.uom)}</td>
+          <td>${r.unit_price > 0 ? fmtEur(r.unit_price) : '-'}</td>
+          <td><strong>${fmtEur(r.total)}</strong></td>
+          <td class="muted-small">${escapeHtml(r.source)}</td>
+        </tr>
+      `).join('');
+      return `
+        <div style="margin-bottom:12px">
+          <div><strong>DDT #${escapeHtml(d.doc_number || '-')}</strong> (${escapeHtml(d.doc_date || '')}) — <span class="muted-small">${escapeHtml(d.reference || '')}</span></div>
+          <div class="table-wrap" style="margin-top:6px">
+            <table class="data-table">
+              <thead><tr><th>Articolo</th><th>Q.tà</th><th>Prezzo Unit.</th><th>Totale Stimato</th><th>Fonte</th></tr></thead>
+              <tbody>${righe || '<tr><td colspan="5">Nessuna riga con quantità</td></tr>'}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  $('#marg-detail-body').innerHTML = `
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+      <span class="pill">Ricavo: <b>${fmtEur(c.ricavo_previsto)}</b></span>
+      <span class="pill">OF: <b>${fmtEur(c.costo_materiali_of)}</b></span>
+      <span class="pill">DDT Stimato: <b>${fmtEur(c.costo_materiali_ddt)}</b></span>
+      <span class="pill">Margine: <b>${fmtEur(c.margine_euro)}</b></span>
+      <span class="pill">FTV: <b>${fmtEur(c.fatturato_ftv)}</b></span>
+    </div>
+    <h4 style="margin:8px 0">Materiali in DDT (${ddts.length} documenti)</h4>
+    ${ddtHtml}
+    <div style="margin-top:14px;text-align:right">
+      <button id="btn-ask-ai-detail" class="btn-primary" type="button">🤖 Chiedi analisi completa all'AI</button>
+    </div>
+  `;
+  $('#btn-ask-ai-detail').addEventListener('click', () => {
+    $('#modal-marg-detail').classList.add('hidden');
+    switchView('ai');
+    sendQuestion(`Incrocia i dati del cantiere "${c.titolo}" (${c.codice || c.id}) con ordini, DDT, fatturazione Giobby e marginalità.`);
+  });
+  $('#modal-marg-detail').classList.remove('hidden');
+}
+
+$('#marg-refresh')?.addEventListener('click', loadMarginalita);
+let margTimer = null;
+$('#marg-search')?.addEventListener('input', () => {
+  clearTimeout(margTimer);
+  margTimer = setTimeout(loadMarginalita, 300);
+});
+
+function populateEsecutoreSelect() {
+  const tipo = $('#rap-tipo').value;
+  const sel = $('#rap-esecutore');
+  sel.innerHTML = '';
+  if (!state.listini) return;
+  if (tipo === 'interno') {
+    const opt = document.createElement('option');
+    opt.value = 'interno';
+    opt.textContent = `${state.listini.interno?.nome || 'Personale Interno'} (€${state.listini.interno?.tariffa_oraria || 28}/h)`;
+    sel.appendChild(opt);
+  } else {
+    for (const art of (state.listini.artigiani || [])) {
+      const opt = document.createElement('option');
+      opt.value = art.id;
+      opt.textContent = `${art.nome} (€${art.tariffa_oraria}/h)`;
+      sel.appendChild(opt);
+    }
+  }
+}
+
+$('#rap-tipo')?.addEventListener('change', populateEsecutoreSelect);
+
+function renderListiniBox() {
+  const box = $('#listini-box');
+  if (!state.listini) return;
+  const isAdmin = state.user?.role === 'ADMIN';
+  $('#listini-role-hint').textContent = isAdmin ? 'Admin: puoi modificare le tariffe orarie' : 'Sola lettura';
+
+  const renderMq = (mqObj) => Object.entries(mqObj || {}).map(([k, v]) => `${k}: €${v}`).join(' · ');
+  let html = `
+    <div class="listino-card">
+      <strong>👷 ${escapeHtml(state.listini.interno?.nome || 'Personale Interno')}</strong>
+      <div class="muted-small" style="margin-top:4px">
+        Tariffa oraria: <b>€${state.listini.interno?.tariffa_oraria || 28}/h</b>
+        ${isAdmin ? `<button class="btn-ghost" style="margin-left:8px;padding:2px 8px" onclick="window.__editRate('interno')">Modifica €/h</button>` : ''}
+      </div>
+      <div class="muted-small" style="margin-top:4px">Mq: ${escapeHtml(renderMq(state.listini.interno?.tariffe_mq))}</div>
+    </div>
+  `;
+  for (const art of (state.listini.artigiani || [])) {
+    html += `
+      <div class="listino-card">
+        <strong>🧰 ${escapeHtml(art.nome)}</strong>
+        <div class="muted-small" style="margin-top:4px">
+          Tariffa oraria: <b>€${art.tariffa_oraria}/h</b>
+          ${isAdmin ? `<button class="btn-ghost" style="margin-left:8px;padding:2px 8px" onclick="window.__editRate('${escapeHtml(art.id)}')">Modifica €/h</button>` : ''}
+        </div>
+        <div class="muted-small" style="margin-top:4px">Mq: ${escapeHtml(renderMq(art.tariffe_mq))}</div>
+      </div>
+    `;
+  }
+  box.innerHTML = html;
+}
+
+window.__editRate = async (targetId) => {
+  const val = prompt('Inserisci la nuova tariffa oraria (€/h):');
+  if (val === null) return;
+  const num = Number(val);
+  if (!Number.isFinite(num) || num <= 0) return alert('Importo non valido');
+  if (targetId === 'interno') {
+    state.listini.interno.tariffa_oraria = num;
+  } else {
+    const art = (state.listini.artigiani || []).find(a => a.id === targetId);
+    if (art) art.tariffa_oraria = num;
+  }
+  await api('/api/hub/listini', {
+    method: 'POST',
+    body: JSON.stringify({ listini_posa: state.listini })
+  });
+  renderListiniBox();
+  populateEsecutoreSelect();
+};
+
+async function loadRapportiniAndListini() {
+  if (!$('#rap-data').value) {
+    $('#rap-data').value = new Date().toISOString().slice(0, 10);
+  }
+  const [listRes, rapRes, cantRes] = await Promise.all([
+    api('/api/hub/listini'),
+    api('/api/hub/rapportini'),
+    state.cantieriCache.length ? Promise.resolve({ cantieri: state.cantieriCache }) : api('/api/cantieri?limit=50')
+  ]);
+  state.listini = listRes.listini_posa;
+  state.cantieriCache = cantRes.cantieri || [];
+
+  const dl = $('#cantieri-datalist');
+  dl.innerHTML = '';
+  for (const c of state.cantieriCache) {
+    const opt = document.createElement('option');
+    opt.value = c.codice_commessa ? `${c.nome} (${c.codice_commessa})` : c.nome;
+    dl.appendChild(opt);
+  }
+
+  populateEsecutoreSelect();
+  renderListiniBox();
+
+  const tbody = $('#rap-tbody');
+  const items = rapRes.rapportini || [];
+  if (items.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9">Nessun rapportino registrato.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = '';
+  for (const r of items) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(r.data)}</td>
+      <td>${escapeHtml(r.cantiere_nome || r.quote_code)}</td>
+      <td>${r.tipo_esecutore === 'artigiano' ? '🧰 Artigiano' : '👷 Interno'}</td>
+      <td>${escapeHtml(r.esecutore_nome)}</td>
+      <td>${escapeHtml(r.tipo_lavorazione)}</td>
+      <td>${r.ore_lavorate}h / ${r.mq_posati}mq</td>
+      <td><strong>${fmtEur(r.costo_calcolato)}</strong> <span class="muted-small">(${escapeHtml(r.criterio_calcolo || '')})</span></td>
+      <td>${escapeHtml(r.note)}</td>
+      <td><button class="btn-ghost" type="button" onclick="window.__delRap('${escapeHtml(r.id)}')">Elimina</button></td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+window.__delRap = async (id) => {
+  await api(`/api/hub/rapportini/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  loadRapportiniAndListini();
+};
+
+$('#rap-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const rawCant = $('#rap-cantiere').value.trim();
+  const match = rawCant.match(/\(([^)]+)\)$/);
+  const quoteCode = match ? match[1] : '';
+  const cantObj = state.cantieriCache.find(c => rawCant.toLowerCase().includes((c.nome || '').toLowerCase()));
+  const sel = $('#rap-esecutore');
+  const esecNome = sel.options[sel.selectedIndex]?.textContent?.split(' (€')[0] || '';
+
+  const res = await api('/api/hub/rapportini', {
+    method: 'POST',
+    body: JSON.stringify({
+      cantiere_id: cantObj?.id || '',
+      cantiere_nome: rawCant,
+      quote_code: cantObj?.codice_commessa || quoteCode,
+      data: $('#rap-data').value,
+      tipo_esecutore: $('#rap-tipo').value,
+      esecutore_id: sel.value,
+      esecutore_nome: esecNome,
+      tipo_lavorazione: $('#rap-lav').value,
+      ore_lavorate: Number($('#rap-ore').value) || 0,
+      mq_posati: Number($('#rap-mq').value) || 0,
+      note: $('#rap-note').value.trim()
+    })
+  });
+  $('#rap-msg').textContent = `Salvato! Costo calcolato: ${fmtEur(res.rapportino.costo_calcolato)}`;
+  $('#rap-note').value = '';
+  loadRapportiniAndListini();
+});
+
+async function loadScadenze() {
+  const data = await api('/api/hub/scadenze');
+  const tbody = $('#scad-tbody');
+  const items = data.scadenze || [];
+  if (items.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8">Nessuna scadenza registrata.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = '';
+  for (const s of items) {
+    const cls = s.stato === 'SCADUTO' ? 'badge-err' : s.stato === 'IN_SCADENZA' ? 'badge-warn' : 'badge-ok';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="${cls}"><strong>${escapeHtml(s.stato)}</strong></td>
+      <td>${escapeHtml(s.tipo)}</td>
+      <td>${escapeHtml(s.soggetto)}</td>
+      <td>${escapeHtml(s.cantiere_nome || '-')}</td>
+      <td>${escapeHtml(s.data_scadenza)}</td>
+      <td>${s.giorni_residui !== null ? `${s.giorni_residui} gg` : '-'}</td>
+      <td>${escapeHtml(s.note)}</td>
+      <td><button class="btn-ghost" type="button" onclick="window.__delScad('${escapeHtml(s.id)}')">Elimina</button></td>
+    `;
+    tbody.appendChild(tr);
+  }
+}
+
+window.__delScad = async (id) => {
+  await api(`/api/hub/scadenze/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  loadScadenze();
+};
+
+$('#scad-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  await api('/api/hub/scadenze', {
+    method: 'POST',
+    body: JSON.stringify({
+      tipo: $('#scad-tipo').value,
+      soggetto: $('#scad-soggetto').value.trim(),
+      cantiere_nome: $('#scad-cantiere').value.trim(),
+      data_scadenza: $('#scad-data').value,
+      note: $('#scad-note').value.trim()
+    })
+  });
+  $('#scad-soggetto').value = '';
+  $('#scad-cantiere').value = '';
+  $('#scad-note').value = '';
+  loadScadenze();
+});
+
+async function loadGenesyStats() {
+  const sede = $('#gstats-sede').value;
+  const from = $('#gstats-from').value;
+  const to = $('#gstats-to').value;
+  $('#gstats-summary').innerHTML = '<div class="muted-small">Caricamento statistiche da Genesy...</div>';
+  try {
+    const d = await api(`/api/genesy/stats?sede=${encodeURIComponent(sede)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    if (!d.ok) {
+      $('#gstats-summary').innerHTML = `<div class="error-msg">${escapeHtml(d.error || 'Errore')}</div>`;
+      return;
+    }
+    const s = d.summary || {};
+    $('#gstats-summary').innerHTML = `
+      <div class="sum-card"><div class="sum-label">Preventivi Validi</div><div class="sum-val">${s.totale_preventivi || 0}</div></div>
+      <div class="sum-card"><div class="sum-label">Valore Preventivato</div><div class="sum-val">${fmtEur(s.valore_preventivato)}</div></div>
+      <div class="sum-card"><div class="sum-label">Ordini Chiusi</div><div class="sum-val badge-ok">${s.ordini_chiusi || 0}</div></div>
+      <div class="sum-card"><div class="sum-label">Valore Chiuso</div><div class="sum-val badge-ok">${fmtEur(s.valore_chiuso)}</div></div>
+      <div class="sum-card"><div class="sum-label">Tasso Conversione</div><div class="sum-val">${s.tasso_conversione_pct || 0}%</div></div>
+      <div class="sum-card"><div class="sum-label">Ticket Medio Chiuso</div><div class="sum-val">${fmtEur(s.ticket_medio_chiuso)}</div></div>
+    `;
+    $('#gstats-agents').innerHTML = (d.by_agent || []).map(a => `
+      <tr>
+        <td><strong>${escapeHtml(a.agent)}</strong></td>
+        <td>${a.preventivi}</td>
+        <td>${a.chiusi}</td>
+        <td>${a.conversione_pct}%</td>
+        <td>${fmtEur(a.valore_chiuso)}</td>
+      </tr>
+    `).join('');
+    $('#gstats-months').innerHTML = (d.by_month || []).map(m => `
+      <tr>
+        <td><code>${escapeHtml(m.month)}</code></td>
+        <td>${m.preventivi}</td>
+        <td>${m.chiusi}</td>
+        <td>${fmtEur(m.valore_totale)}</td>
+        <td>${fmtEur(m.valore_chiuso)}</td>
+      </tr>
+    `).join('');
+    $('#gstats-zones').innerHTML = (d.by_zone || []).map(z => `
+      <tr>
+        <td>${escapeHtml(z.zone)}</td>
+        <td>${z.preventivi}</td>
+        <td>${z.chiusi}</td>
+        <td>${fmtEur(z.valore_chiuso)}</td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    $('#gstats-summary').innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+$('#gstats-refresh')?.addEventListener('click', loadGenesyStats);
+$('#gstats-sede')?.addEventListener('change', loadGenesyStats);

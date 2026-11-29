@@ -1,0 +1,13 @@
+{
+  "name": "ai-hub-commesse-cantieri",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Hub AI centralizzato per interrogare commesse, cantieri, Giobby e le app del Drive Antigravity",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

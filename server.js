@@ -1,0 +1,352 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadConfig, saveGeminiKey, saveEnvKey } from './lib/env.js';
+import {
+  resolvePinAuth,
+  createSessionToken,
+  verifySessionToken,
+  extractBearerToken
+} from './lib/auth.js';
+import {
+  getCruscottoStatus,
+  getCruscottoKpis,
+  searchCommesse,
+  getCommessaDetail
+} from './lib/connectors/cruscotto.js';
+import { getCantieriStatus, searchCantieri, getCantiereDetail } from './lib/connectors/cantieri.js';
+import { getGiobbyLiveStatus } from './lib/connectors/giobby-live.js';
+import { getDriveAppsStatus } from './lib/connectors/drive-apps.js';
+import { runAiQuery } from './lib/ai-engine.js';
+import {
+  readPillarStore,
+  writePillarStore,
+  addRapportino,
+  deleteRapportino,
+  addScadenza,
+  deleteScadenza
+} from './lib/genesy-hub-store.js';
+import { computeMarginalitaAndCashflow, listScadenzeWithStatus } from './lib/genesy-hub-engine.js';
+import { getGenesyStatistiche } from './lib/connectors/genesy-stats.js';
+import { isSupabasePillarReady, sbSelect, sbInsert, sbDelete } from './lib/supabase-genesy-hub.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const PUBLIC_DIR = path.join(__dirname, 'public');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png'
+};
+
+function sendJson(res, status, payload, extraHeaders = {}) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    ...extraHeaders
+  });
+  res.end(JSON.stringify(payload));
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    req.on('data', chunk => {
+      raw += chunk;
+      if (raw.length > 5 * 1024 * 1024) reject(new Error('Payload troppo grande'));
+    });
+    req.on('end', () => {
+      try {
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch (e) {
+        reject(e);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function getAuthenticatedUser(req, config) {
+  const token = extractBearerToken(req);
+  if (!token) return null;
+  return verifySessionToken(token, config);
+}
+
+const loginAttempts = new Map();
+
+function checkLoginRateLimit(ip) {
+  const now = Date.now();
+  const entry = loginAttempts.get(ip);
+  if (!entry || (now - entry.firstAt) > 15 * 60 * 1000) {
+    return { allowed: true };
+  }
+  if (entry.count >= 10) {
+    return { allowed: false, retryAfterSec: Math.ceil((15 * 60 * 1000 - (now - entry.firstAt)) / 1000) };
+  }
+  return { allowed: true };
+}
+
+function recordFailedLogin(ip) {
+  const now = Date.now();
+  const entry = loginAttempts.get(ip);
+  if (!entry || (now - entry.firstAt) > 15 * 60 * 1000) {
+    loginAttempts.set(ip, { count: 1, firstAt: now });
+  } else {
+    entry.count++;
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  const config = loadConfig();
+  const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
+  const urlPath = parsedUrl.pathname;
+
+  if (urlPath === '/api/health' && req.method === 'GET') {
+    return sendJson(res, 200, { ok: true, status: 'up', ts: new Date().toISOString() });
+  }
+
+  if (urlPath.startsWith('/api/')) {
+    try {
+      // 1. Auth endpoints
+      if (urlPath === '/api/auth/login' && req.method === 'POST') {
+        const clientIp = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+        const rl = checkLoginRateLimit(clientIp);
+        if (!rl.allowed) {
+          return sendJson(res, 429, { ok: false, error: `Troppi tentativi falliti. Riprova tra ${rl.retryAfterSec} secondi.` });
+        }
+        const body = await readJsonBody(req);
+        const authRes = resolvePinAuth(body.pin, config);
+        if (!authRes.ok) {
+          recordFailedLogin(clientIp);
+          return sendJson(res, 401, { ok: false, error: authRes.error });
+        }
+        loginAttempts.delete(clientIp);
+        const token = createSessionToken(authRes, config);
+        return sendJson(
+          res,
+          200,
+          { ok: true, token, user: { role: authRes.role, user: authRes.user, label: authRes.label } },
+          { 'Set-Cookie': `ai_hub_token=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=86400` }
+        );
+      }
+
+      if (urlPath === '/api/auth/logout' && req.method === 'POST') {
+        return sendJson(
+          res,
+          200,
+          { ok: true },
+          { 'Set-Cookie': 'ai_hub_token=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0' }
+        );
+      }
+
+      const user = getAuthenticatedUser(req, config);
+      if (!user) {
+        return sendJson(res, 401, { ok: false, error: 'Autenticazione richiesta.' });
+      }
+
+      if (urlPath === '/api/auth/me' && req.method === 'GET') {
+        return sendJson(res, 200, { ok: true, user });
+      }
+
+      // 2. Status & Settings
+      if (urlPath === '/api/status' && req.method === 'GET') {
+        return sendJson(res, 200, {
+          ok: true,
+          geminiConfigured: Boolean(String(config.GEMINI_API_KEY || '').trim()),
+          geminiModel: config.GEMINI_MODEL || 'gemini-2.5-flash',
+          groqConfigured: Boolean(String(config.GROQ_API_KEY || '').trim()),
+          groqModel: config.GROQ_MODEL || 'openai/gpt-oss-120b',
+          cruscotto: getCruscottoStatus(config),
+          cantieri: getCantieriStatus(config),
+          giobbyLive: getGiobbyLiveStatus(config),
+          driveApps: getDriveAppsStatus(config)
+        });
+      }
+
+      if (urlPath === '/api/settings/gemini' && req.method === 'POST') {
+        if (user.role !== 'ADMIN') {
+          return sendJson(res, 403, { ok: false, error: 'Solo Admin può modificare le impostazioni.' });
+        }
+        const body = await readJsonBody(req);
+        const key = String(body.apiKey || '').trim();
+        if (!key) {
+          return sendJson(res, 400, { ok: false, error: 'API Key non valida.' });
+        }
+        saveGeminiKey(key);
+        return sendJson(res, 200, { ok: true, message: 'GEMINI_API_KEY salvata in .env.local' });
+      }
+
+      if (urlPath === '/api/settings/groq' && req.method === 'POST') {
+        if (user.role !== 'ADMIN') {
+          return sendJson(res, 403, { ok: false, error: 'Solo Admin può modificare le impostazioni.' });
+        }
+        const body = await readJsonBody(req);
+        const key = String(body.apiKey || '').trim();
+        if (!key) {
+          return sendJson(res, 400, { ok: false, error: 'API Key Groq non valida.' });
+        }
+        saveEnvKey('GROQ_API_KEY', key);
+        return sendJson(res, 200, { ok: true, message: 'GROQ_API_KEY salvata in .env.local' });
+      }
+
+      // 3. KPIs & Data Explorer
+      if (urlPath === '/api/kpis' && req.method === 'GET') {
+        return sendJson(res, 200, getCruscottoKpis(user, config));
+      }
+
+      if (urlPath === '/api/commesse' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const status = parsedUrl.searchParams.get('status') || '';
+        const sede = parsedUrl.searchParams.get('sede') || '';
+        const limit = Number(parsedUrl.searchParams.get('limit')) || 25;
+        return sendJson(res, 200, searchCommesse({ query: q, status, sede, limit }, user, config));
+      }
+
+      if (urlPath.startsWith('/api/commesse/') && req.method === 'GET') {
+        const id = decodeURIComponent(urlPath.slice('/api/commesse/'.length));
+        return sendJson(res, 200, getCommessaDetail(id, user, config));
+      }
+
+      if (urlPath === '/api/cantieri' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const limit = Number(parsedUrl.searchParams.get('limit')) || 25;
+        return sendJson(res, 200, searchCantieri({ query: q, limit }, user, config));
+      }
+
+      if (urlPath.startsWith('/api/cantieri/') && req.method === 'GET') {
+        const id = decodeURIComponent(urlPath.slice('/api/cantieri/'.length));
+        return sendJson(res, 200, getCantiereDetail(id, user, config));
+      }
+
+      // 4. Genesy Hub Suite (Marginalità, Listini Posa, Rapportini, Scadenzario)
+      if (urlPath === '/api/hub/marginalita' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const stato = parsedUrl.searchParams.get('stato') || '';
+        const limit = Number(parsedUrl.searchParams.get('limit')) || 60;
+        return sendJson(res, 200, computeMarginalitaAndCashflow({ query: q, stato, limit }, user, config));
+      }
+
+      if (urlPath === '/api/hub/listini' && req.method === 'GET') {
+        const store = readPillarStore(config);
+        return sendJson(res, 200, { ok: true, listini_posa: store.listini_posa });
+      }
+
+      if (urlPath === '/api/hub/listini' && req.method === 'POST') {
+        if (user.role !== 'ADMIN') {
+          return sendJson(res, 403, { ok: false, error: 'Solo Admin può modificare i listini posa.' });
+        }
+        const body = await readJsonBody(req);
+        const store = readPillarStore(config);
+        if (body.listini_posa) {
+          store.listini_posa = body.listini_posa;
+          writePillarStore(store);
+        }
+        return sendJson(res, 200, { ok: true, listini_posa: store.listini_posa });
+      }
+
+      if (urlPath === '/api/hub/rapportini' && req.method === 'GET') {
+        let items = (await isSupabasePillarReady(config))
+          ? (await sbSelect('gh_rapportini_posa', 'created_at', config)) || []
+          : (readPillarStore(config).rapportini_posa || []);
+        if (user.role !== 'ADMIN') {
+          const me = String(user.user || '').toLowerCase();
+          items = items.filter(r => String(r.created_by || '').toLowerCase() === me);
+        }
+        return sendJson(res, 200, { ok: true, rapportini: items });
+      }
+
+      if (urlPath === '/api/hub/rapportini' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const created = addRapportino(body, user, config);
+        if (await isSupabasePillarReady(config)) {
+          await sbInsert('gh_rapportini_posa', created, config);
+        }
+        return sendJson(res, 200, { ok: true, rapportino: created });
+      }
+
+      if (urlPath.startsWith('/api/hub/rapportini/') && req.method === 'DELETE') {
+        const id = decodeURIComponent(urlPath.slice('/api/hub/rapportini/'.length));
+        const okLocal = deleteRapportino(id, config);
+        const okSb = (await isSupabasePillarReady(config)) ? await sbDelete('gh_rapportini_posa', id, config) : false;
+        return sendJson(res, (okLocal || okSb) ? 200 : 404, { ok: okLocal || okSb });
+      }
+
+      if (urlPath === '/api/hub/scadenze' && req.method === 'GET') {
+        if (await isSupabasePillarReady(config)) {
+          const rows = (await sbSelect('gh_scadenze_sicurezza', 'data_scadenza', config)) || [];
+          const now = Date.now();
+          const scadenze = rows.map(s => {
+            const expMs = Date.parse(s.data_scadenza);
+            const giorni_residui = Number.isNaN(expMs) ? null : Math.ceil((expMs - now) / (24 * 60 * 60 * 1000));
+            const stato = giorni_residui === null ? 'DA_VERIFICARE' : giorni_residui < 0 ? 'SCADUTO' : giorni_residui <= 30 ? 'IN_SCADENZA' : 'VALIDO';
+            return { ...s, giorni_residui, stato };
+          });
+          return sendJson(res, 200, { ok: true, scadenze });
+        }
+        return sendJson(res, 200, { ok: true, scadenze: listScadenzeWithStatus(config) });
+      }
+
+      if (urlPath === '/api/hub/scadenze' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const created = addScadenza(body, user, config);
+        if (await isSupabasePillarReady(config)) {
+          await sbInsert('gh_scadenze_sicurezza', created, config);
+        }
+        return sendJson(res, 200, { ok: true, scadenza: created });
+      }
+
+      if (urlPath.startsWith('/api/hub/scadenze/') && req.method === 'DELETE') {
+        const id = decodeURIComponent(urlPath.slice('/api/hub/scadenze/'.length));
+        const okLocal = deleteScadenza(id, config);
+        const okSb = (await isSupabasePillarReady(config)) ? await sbDelete('gh_scadenze_sicurezza', id, config) : false;
+        return sendJson(res, (okLocal || okSb) ? 200 : 404, { ok: okLocal || okSb });
+      }
+
+      if (urlPath === '/api/genesy/stats' && req.method === 'GET') {
+        const sede = parsedUrl.searchParams.get('sede') || 'romagna';
+        const fromDate = parsedUrl.searchParams.get('from') || '';
+        const toDate = parsedUrl.searchParams.get('to') || '';
+        return sendJson(res, 200, await getGenesyStatistiche({ sede, fromDate, toDate }, user, config));
+      }
+
+      // 5. AI Query Engine
+      if (urlPath === '/api/query' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const question = String(body.question || '').trim();
+        if (!question) {
+          return sendJson(res, 400, { ok: false, error: 'Inserisci una domanda.' });
+        }
+        const result = await runAiQuery(question, body.history || [], user, config);
+        return sendJson(res, 200, result);
+      }
+
+      return sendJson(res, 404, { ok: false, error: 'Endpoint non trovato.' });
+    } catch (err) {
+      return sendJson(res, 500, { ok: false, error: err.message || 'Errore interno del server' });
+    }
+  }
+
+  // Static files
+  let reqFile = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+  reqFile = path.normalize(reqFile).replace(/^(\.\.[/\\])+/, '');
+  const fullPath = path.join(PUBLIC_DIR, reqFile);
+  if (!fullPath.startsWith(PUBLIC_DIR) || !fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Not Found');
+  }
+  const ext = path.extname(fullPath).toLowerCase();
+  res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+  fs.createReadStream(fullPath).pipe(res);
+});
+
+const cfg = loadConfig();
+const PORT = Number(cfg.PORT) || 4180;
+const HOST = cfg.HOST || (process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
+server.listen(PORT, HOST, () => {
+  console.log(`🚀 Hub AI Commesse & Cantieri avviato su http://${HOST}:${PORT}`);
+});
