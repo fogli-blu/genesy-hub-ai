@@ -49,6 +49,7 @@
       <button class="view-btn active" data-view="ai" type="button">🤖 Assistente AI</button>
       <button class="view-btn" data-view="marginalita" type="button">📊 Marginalità &amp; Cash Flow</button>
       <button class="view-btn" data-view="genesy-stats" type="button">📈 Statistiche Genesy</button>
+      <button class="view-btn" data-view="calendario-pose" type="button">📅 Calendario Pose</button>
       <button class="view-btn" data-view="rapportini" type="button">🛠️ Rapportini &amp; Listini Posa</button>
       <button class="view-btn" data-view="scadenze" type="button">🛡️ Scadenze &amp; Sicurezza</button>
     </nav>
@@ -244,6 +245,33 @@
             </tr>
           </thead>
           <tbody id="scad-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW: CALENDARIO POSE -->
+    <section id="view-calendario-pose" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap">
+        <input id="cal-search" type="search" placeholder="Cerca cantiere, cliente, codice o posatore..." />
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+          <input id="cal-confermate" type="checkbox" style="width:auto" /> Solo confermate
+        </label>
+        <button id="cal-refresh" class="btn-ghost" type="button">Aggiorna</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Data Posa</th>
+              <th>Cantiere / Cliente</th>
+              <th>Codice</th>
+              <th>Posatore</th>
+              <th>Indirizzo</th>
+              <th>Stato</th>
+              <th>Merce</th>
+            </tr>
+          </thead>
+          <tbody id="cal-tbody"></tbody>
         </table>
       </div>
     </section>

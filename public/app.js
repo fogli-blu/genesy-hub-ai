@@ -375,11 +375,13 @@ function switchView(view) {
   $('#view-ai').classList.toggle('hidden', view !== 'ai');
   $('#view-marginalita').classList.toggle('hidden', view !== 'marginalita');
   $('#view-genesy-stats').classList.toggle('hidden', view !== 'genesy-stats');
+  $('#view-calendario-pose').classList.toggle('hidden', view !== 'calendario-pose');
   $('#view-rapportini').classList.toggle('hidden', view !== 'rapportini');
   $('#view-scadenze').classList.toggle('hidden', view !== 'scadenze');
 
   if (view === 'marginalita') loadMarginalita();
   if (view === 'genesy-stats') loadGenesyStats();
+  if (view === 'calendario-pose') loadCalendarioPose();
   if (view === 'rapportini') loadRapportiniAndListini();
   if (view === 'scadenze') loadScadenze();
 }
@@ -755,3 +757,47 @@ async function loadGenesyStats() {
 
 $('#gstats-refresh')?.addEventListener('click', loadGenesyStats);
 $('#gstats-sede')?.addEventListener('change', loadGenesyStats);
+
+async function loadCalendarioPose() {
+  const q = $('#cal-search').value.trim();
+  const soloConf = $('#cal-confermate').checked;
+  const tbody = $('#cal-tbody');
+  tbody.innerHTML = '<tr><td colspan="7">Caricamento calendario pose...</td></tr>';
+  try {
+    const data = await api(`/api/hub/calendario-pose?q=${encodeURIComponent(q)}&confermate=${soloConf}&limit=100`);
+    if (!data.pose || data.pose.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7">Nessuna posa trovata.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = '';
+    for (const p of data.pose) {
+      const tr = document.createElement('tr');
+      tr.style.cursor = 'pointer';
+      const dateStr = p.data_fine && p.data_fine !== p.data_inizio ? `${p.data_inizio} → ${p.data_fine}` : p.data_inizio;
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(dateStr || '-')}</strong></td>
+        <td><strong>${escapeHtml(p.titolo)}</strong></td>
+        <td><code>${escapeHtml(p.codice || '-')}</code></td>
+        <td>${escapeHtml(p.posatore)}</td>
+        <td>${escapeHtml(p.indirizzo || '-')}</td>
+        <td>${p.confermato ? '<span class="badge-ok">✅ Confermata</span>' : '<span class="badge-warn">⏳ Prevista</span>'}</td>
+        <td>${p.is_consegnato ? '✅ Consegnata' : '📦 In attesa'}</td>
+      `;
+      tr.addEventListener('click', () => {
+        switchView('ai');
+        sendQuestion(`Incrocia i dati del cantiere "${p.titolo}" (${p.codice || p.id}) con calendario posa, materiali e documenti Giobby.`);
+      });
+      tbody.appendChild(tr);
+    }
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="7" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+$('#cal-refresh')?.addEventListener('click', loadCalendarioPose);
+$('#cal-confermate')?.addEventListener('change', loadCalendarioPose);
+let calTimer = null;
+$('#cal-search')?.addEventListener('input', () => {
+  clearTimeout(calTimer);
+  calTimer = setTimeout(loadCalendarioPose, 300);
+});

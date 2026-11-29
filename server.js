@@ -27,7 +27,7 @@ import {
   addScadenza,
   deleteScadenza
 } from './lib/genesy-hub-store.js';
-import { computeMarginalitaAndCashflow, listScadenzeWithStatus } from './lib/genesy-hub-engine.js';
+import { computeMarginalitaAndCashflow, listScadenzeWithStatus, getCalendarioPose } from './lib/genesy-hub-engine.js';
 import { getGenesyStatistiche } from './lib/connectors/genesy-stats.js';
 import { isSupabasePillarReady, sbSelect, sbInsert, sbDelete } from './lib/supabase-genesy-hub.js';
 
@@ -305,6 +305,14 @@ const server = http.createServer(async (req, res) => {
         const okLocal = deleteScadenza(id, config);
         const okSb = (await isSupabasePillarReady(config)) ? await sbDelete('gh_scadenze_sicurezza', id, config) : false;
         return sendJson(res, (okLocal || okSb) ? 200 : 404, { ok: okLocal || okSb });
+      }
+
+      if (urlPath === '/api/hub/calendario-pose' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const posatore = parsedUrl.searchParams.get('posatore') || '';
+        const soloConfermate = parsedUrl.searchParams.get('confermate') === 'true';
+        const limit = Number(parsedUrl.searchParams.get('limit')) || 80;
+        return sendJson(res, 200, getCalendarioPose({ query: q, posatore, soloConfermate, limit }, user, config));
       }
 
       if (urlPath === '/api/genesy/stats' && req.method === 'GET') {
