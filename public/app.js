@@ -268,6 +268,86 @@ document.querySelectorAll('.chip').forEach(btn => {
   btn.addEventListener('click', () => sendQuestion(btn.dataset.q));
 });
 
+const SAVED_QUERIES_KEY = 'hub_ai_saved_queries_v1';
+const DEFAULT_SAVED_QUERIES = [
+  { id: 'def-ftv', label: '🧾 FTV non pagate', query: 'Mostrami tutti i clienti con fatture FTV non pagate o parziali ordinati per importo da incassare.' },
+  { id: 'def-pag-live', label: '💶 Pagamenti Live Cliente', query: 'Mostrami da Giobby live lo stato pagamenti e acconti di <CLIENTE> con data invio, importo e data pagamento per ogni fattura.' },
+  { id: 'def-costi-4', label: '🧱 Costi 4 voci', query: 'Analizza i costi della commessa <COMMESSA> suddivisi in costo materiale, prodotti da magazzino, lavorazioni esterne e altro.' },
+  { id: 'def-match', label: '🔗 Abbina Giobby liberi', query: 'Trova e abbina i documenti Giobby non ancora associati alle commesse senza associazione.' }
+];
+
+function loadSavedQueries() {
+  try {
+    const raw = localStorage.getItem(SAVED_QUERIES_KEY);
+    if (!raw) {
+      localStorage.setItem(SAVED_QUERIES_KEY, JSON.stringify(DEFAULT_SAVED_QUERIES));
+      return DEFAULT_SAVED_QUERIES.slice();
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return DEFAULT_SAVED_QUERIES.slice();
+  }
+}
+
+function saveQueriesList(list) {
+  localStorage.setItem(SAVED_QUERIES_KEY, JSON.stringify(list));
+}
+
+function renderSavedQueries() {
+  const container = $('#saved-queries-list');
+  if (!container) return;
+  const list = loadSavedQueries();
+  if (list.length === 0) {
+    container.innerHTML = '<span class="muted-small">Nessuna query salvata</span>';
+    return;
+  }
+  container.innerHTML = list.map(item => `
+    <span class="saved-chip" title="${escapeHtml(item.query)}">
+      <button class="saved-chip-run" data-id="${escapeHtml(item.id)}" type="button">${escapeHtml(item.label)}</button>
+      <button class="saved-chip-del" data-del="${escapeHtml(item.id)}" type="button" title="Elimina">&times;</button>
+    </span>
+  `).join('');
+
+  container.querySelectorAll('.saved-chip-run').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = loadSavedQueries().find(x => x.id === btn.dataset.id);
+      if (!item) return;
+      if (/<[A-Z_]+>/.test(item.query)) {
+        const input = $('#chat-input');
+        input.value = item.query;
+        input.focus();
+      } else {
+        sendQuestion(item.query);
+      }
+    });
+  });
+
+  container.querySelectorAll('.saved-chip-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const next = loadSavedQueries().filter(x => x.id !== btn.dataset.del);
+      saveQueriesList(next);
+      renderSavedQueries();
+    });
+  });
+}
+
+function promptAndSaveQuery(prefillQuery = '') {
+  const query = (prefillQuery || prompt('Scrivi il testo della query da salvare (puoi usare <CLIENTE> o <COMMESSA> come segnaposto):') || '').trim();
+  if (!query) return;
+  const defaultLabel = query.length > 26 ? `${query.slice(0, 26)}...` : query;
+  const label = (prompt('Nome breve per il pulsante:', defaultLabel) || '').trim();
+  if (!label) return;
+  const list = loadSavedQueries();
+  list.unshift({ id: `q-${Date.now()}`, label, query });
+  saveQueriesList(list.slice(0, 30));
+  renderSavedQueries();
+}
+
+$('#btn-save-query')?.addEventListener('click', () => promptAndSaveQuery($('#chat-input')?.value || ''));
+$('#btn-save-current-query')?.addEventListener('click', () => promptAndSaveQuery($('#chat-input')?.value || ''));
+renderSavedQueries();
+
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));

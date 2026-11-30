@@ -77,6 +77,12 @@
           <button class="chip" data-q="Cerca su Giobby live gli ultimi ordini fornitori (OF)" type="button">🔄 Giobby Live (OF)</button>
         </div>
 
+        <div class="saved-queries-bar">
+          <span class="saved-label">⭐ Salvate:</span>
+          <div id="saved-queries-list" class="saved-queries-list"></div>
+          <button id="btn-save-query" class="btn-save-chip" type="button" title="Salva una nuova query">+ Salva query</button>
+        </div>
+
         <div id="chat-messages" class="chat-messages">
           <div class="msg msg-assistant">
             <div class="msg-body">
@@ -88,6 +94,7 @@
 
         <form id="chat-form" class="chat-input-bar">
           <input id="chat-input" type="text" placeholder="Fai una domanda (es. Stato cantiere Rossi, DDT collegati, materiali mancanti...)" required />
+          <button id="btn-save-current-query" type="button" class="btn-ghost" title="Salva questa query nei preferiti">⭐</button>
           <button id="chat-send" type="submit" class="btn-primary">Invia</button>
         </form>
       </section>
