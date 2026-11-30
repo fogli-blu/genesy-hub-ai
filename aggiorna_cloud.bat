@@ -4,10 +4,14 @@ cd /d "%~dp0"
 title Aggiorna Genesy Hub su GitHub e Render
 
 set GIT="C:\Program Files\Git\cmd\git.exe"
+if not exist %GIT% set GIT="%LOCALAPPDATA%\Microsoft\WinGet\Packages\Git.MinGit_Microsoft.Winget.Source_8wekyb3d8bbwe\cmd\git.exe"
+if not exist %GIT% (
+    for /f "delims=" %%i in ('where git 2^>nul') do set GIT="%%i"
+)
 set NODE="C:\Program Files\nodejs\node.exe"
 
 if not exist %GIT% (
-    echo ERRORE: Git non trovato in C:\Program Files\Git\cmd\git.exe
+    echo ERRORE: Git non trovato.
     pause
     exit /b 1
 )
