@@ -25,9 +25,17 @@ import {
   addRapportino,
   deleteRapportino,
   addScadenza,
-  deleteScadenza
+  deleteScadenza,
+  saveDdtPriceOverride,
+  upsertManualEconomicEntry,
+  deleteManualEconomicEntry
 } from './lib/genesy-hub-store.js';
-import { computeMarginalitaAndCashflow, listScadenzeWithStatus, getCalendarioPose } from './lib/genesy-hub-engine.js';
+import {
+  computeMarginalitaAndCashflow,
+  getCantiereEconomicDetail,
+  listScadenzeWithStatus,
+  getCalendarioPose
+} from './lib/genesy-hub-engine.js';
 import { getGenesyStatistiche } from './lib/connectors/genesy-stats.js';
 import { isSupabasePillarReady, sbSelect, sbInsert, sbDelete } from './lib/supabase-genesy-hub.js';
 
@@ -224,11 +232,105 @@ const server = http.createServer(async (req, res) => {
       }
 
       // 4. Genesy Hub Suite (Marginalità, Listini Posa, Rapportini, Scadenzario)
+      const csvCell = (val) => {
+        if (typeof val === 'number') return String(val).replace('.', ',');
+        const s = String(val ?? '').replace(/\r?\n/g, ' ');
+        return `"${s.replace(/"/g, '""')}"`;
+      };
+      const sendCsv = (filename, rows) => {
+        const body = '\uFEFF' + rows.map(r => r.map(csvCell).join(';')).join('\r\n');
+        res.writeHead(200, {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="${filename}"`,
+          'Cache-Control': 'no-store'
+        });
+        res.end(body);
+      };
+
       if (urlPath === '/api/hub/marginalita' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
         const stato = parsedUrl.searchParams.get('stato') || '';
         const limit = Number(parsedUrl.searchParams.get('limit')) || 60;
         return sendJson(res, 200, computeMarginalitaAndCashflow({ query: q, stato, limit }, user, config));
+      }
+
+      if (urlPath === '/api/hub/marginalita/export.csv' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const stato = parsedUrl.searchParams.get('stato') || '';
+        const data = computeMarginalitaAndCashflow({ query: q, stato, limit: 200 }, user, config);
+        const rows = [
+          ['Cantiere / Cliente', 'Codice', 'Agente', 'Stato SAL', 'Ricavo Previsto (€)', 'Fatturato Reale FTV (€)', 'Costi Materiali OF (€)', 'Stima Materiali DDT (€)', 'Posa Interna (€)', 'Posa Artigiani (€)', 'Costi Manuali (€)', 'Costo Totale (€)', 'Margine Previsto (€)', 'Guadagno Realizzato (€)', 'Margine %']
+        ];
+        for (const c of (data.cantieri || [])) {
+          rows.push([
+            c.titolo, c.codice, c.agente, c.stato_sal,
+            c.ricavo_previsto, c.fatturato_ftv, c.costo_materiali_of, c.costo_materiali_ddt,
+            c.costo_posa_interno, c.costo_posa_artigiani, c.costo_manuale || 0,
+            c.costo_totale, c.margine_euro, c.guadagno_realizzato ?? 0, c.margine_pct ?? ''
+          ]);
+        }
+        return sendCsv(`marginalita_cantieri_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico' && req.method === 'GET') {
+        const id = parsedUrl.searchParams.get('id') || '';
+        const liveFta = parsedUrl.searchParams.get('live_fta') === '1';
+        const sede = parsedUrl.searchParams.get('sede') || 'romagna';
+        const out = await getCantiereEconomicDetail(id, { liveFta, sede }, user, config);
+        return sendJson(res, out.ok ? 200 : 404, out);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/export.csv' && req.method === 'GET') {
+        const id = parsedUrl.searchParams.get('id') || '';
+        const liveFta = parsedUrl.searchParams.get('live_fta') === '1';
+        const out = await getCantiereEconomicDetail(id, { liveFta }, user, config);
+        if (!out.ok) return sendJson(res, 404, out);
+        const c = out.cantiere;
+        const rows = [
+          ['REPORT ECONOMICO CANTIERE', c.titolo, c.codice || ''],
+          ['Ricavo Previsto (€)', c.ricavo_previsto, 'Fatturato Reale (€)', c.fatturato_ftv, 'Costi Totali (€)', c.costo_totale, 'Guadagno Realizzato (€)', c.guadagno_realizzato],
+          [],
+          ['=== DOCUMENTI DI VENDITA ==='],
+          ['Tipo', 'Numero', 'Data', 'Cliente / Soggetto', 'Descrizione', 'Importo (€)', 'Stato', 'Fonte'],
+          ...out.vendite.map(v => [v.tipo, v.doc_number, v.doc_date, v.partner, v.description, v.amount, v.status, v.source]),
+          [],
+          ['=== DOCUMENTI E COSTI DI ACQUISTO ==='],
+          ['Tipo', 'Numero', 'Data', 'Fornitore / Esecutore', 'Descrizione', 'Importo (€)', 'Stato', 'Fonte'],
+          ...out.acquisti.map(a => [a.tipo, a.doc_number, a.doc_date, a.partner, a.description, a.amount, a.status, a.source]),
+          [],
+          ['=== DETTAGLIO RIGHE DDT ==='],
+          ['DDT', 'Data', 'Codice Articolo', 'Articolo', 'Q.tà', 'U.M.', 'Prezzo Unit. (€)', 'Totale (€)', 'Fonte']
+        ];
+        for (const d of (out.ddt_dettaglio || [])) {
+          for (const r of (d.rows || [])) {
+            rows.push([d.doc_number, d.doc_date, r.code, r.description, r.qty, r.uom, r.unit_price, r.total, r.source]);
+          }
+        }
+        const safeCode = String(c.codice || c.id || 'cantiere').replace(/[^a-z0-9_-]/gi, '_');
+        return sendCsv(`cantiere_${safeCode}_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/ddt-price' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        saveDdtPriceOverride(body, user, config);
+        const out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: body.live_fta === true }, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/manual-entry' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const saved = upsertManualEconomicEntry(body, user, config);
+        if (!saved) return sendJson(res, 400, { ok: false, error: 'Dati non validi' });
+        const out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: body.live_fta === true }, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/manual-entry' && req.method === 'DELETE') {
+        const cid = parsedUrl.searchParams.get('cantiere_id') || '';
+        const id = parsedUrl.searchParams.get('id') || '';
+        const deleted = deleteManualEconomicEntry(cid, id, config);
+        const out = await getCantiereEconomicDetail(cid, { liveFta: false }, user, config);
+        return sendJson(res, deleted && out.ok ? 200 : 404, out);
       }
 
       if (urlPath === '/api/hub/listini' && req.method === 'GET') {

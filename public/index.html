@@ -106,6 +106,7 @@
       <div class="toolbar">
         <input id="marg-search" type="search" placeholder="Filtra cantiere, cliente o codice..." />
         <button id="marg-refresh" class="btn-ghost" type="button">Aggiorna</button>
+        <button id="marg-export-csv" class="btn-ghost" type="button">📥 Esporta Excel (CSV)</button>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -329,9 +330,9 @@
 
   <!-- MODAL DETTAGLIO MARGINALITA / DDT -->
   <div id="modal-marg-detail" class="modal hidden">
-    <div class="modal-card" style="max-width:780px">
+    <div class="modal-card" style="max-width:1120px">
       <div class="modal-header">
-        <h3 id="marg-detail-title">Dettaglio Cantiere &amp; Materiali DDT</h3>
+        <h3 id="marg-detail-title">Dettaglio Economico Cantiere (Vendite vs Acquisti)</h3>
         <button class="btn-close" data-close="modal-marg-detail" type="button">&times;</button>
       </div>
       <div id="marg-detail-body" class="modal-body"></div>

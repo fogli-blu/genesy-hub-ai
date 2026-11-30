@@ -448,6 +448,42 @@ input:focus { border-color: var(--accent); }
   padding: 12px 14px;
 }
 .sum-card .sum-label { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+.inline-input {
+  width: 92px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12.5px;
+}
+.inline-input.missing { border-color: var(--warn); background: rgba(245,158,11,0.08); }
+.manual-add-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding: 8px;
+  background: rgba(255,255,255,0.02);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+.manual-add-row input, .manual-add-row select {
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12.5px;
+}
+.econ-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 14px 0 6px;
+  gap: 8px;
+}
+.econ-section-head h4 { margin: 0; font-size: 14px; }
 .sum-card .sum-val { font-size: 18px; font-weight: 700; }
 .toolbar { display: flex; gap: 10px; margin-bottom: 12px; }
 .toolbar input { max-width: 380px; }

@@ -520,60 +520,288 @@ async function loadMarginalita() {
   }
 }
 
-function openMarginalitaDetail(c) {
+async function downloadCsvWithAuth(url, fallbackName) {
+  const headers = state.token ? { Authorization: `Bearer ${state.token}` } : {};
+  const res = await fetch(url, { headers });
+  if (!res.ok) throw new Error(`Errore export (${res.status})`);
+  const blob = await res.blob();
+  const disp = res.headers.get('Content-Disposition') || '';
+  const m = disp.match(/filename="([^"]+)"/i);
+  const filename = m ? m[1] : fallbackName;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+async function openMarginalitaDetail(c) {
   $('#marg-detail-title').textContent = `${c.titolo} ${c.codice ? `[${c.codice}]` : ''}`;
-  const ddts = c.ddt_dettaglio || [];
-  let ddtHtml = '';
-  if (ddts.length === 0) {
-    ddtHtml = '<p class="muted-small">Nessun DDT collegato a questo codice commessa.</p>';
-  } else {
-    ddtHtml = ddts.map(d => {
-      const righe = (d.rows || []).map(r => `
-        <tr>
-          <td>${escapeHtml(r.description)}</td>
-          <td>${r.qty} ${escapeHtml(r.uom)}</td>
-          <td>${r.unit_price > 0 ? fmtEur(r.unit_price) : '-'}</td>
-          <td><strong>${fmtEur(r.total)}</strong></td>
-          <td class="muted-small">${escapeHtml(r.source)}</td>
-        </tr>
-      `).join('');
+  $('#marg-detail-body').innerHTML = '<div class="loading">Caricamento griglie Acquisti / Vendite e FTA Giobby...</div>';
+  $('#modal-marg-detail').classList.remove('hidden');
+
+  try {
+    const detail = await api(`/api/hub/cantiere-economico?id=${encodeURIComponent(c.id)}&live_fta=1`);
+    renderCantiereEconomicModal(detail);
+  } catch (err) {
+    $('#marg-detail-body').innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function renderCantiereEconomicModal(detail) {
+  const c = detail.cantiere;
+  const vendite = detail.vendite || [];
+  const acquisti = detail.acquisti || [];
+  const ddts = detail.ddt_dettaglio || [];
+
+  const totVenditeRealizzate = vendite
+    .filter(v => v.counts_in_realized)
+    .reduce((s, v) => s + (Number(v.amount) || 0), 0);
+  const totAcquistiGriglia = acquisti.reduce((s, a) => s + (Number(a.amount) || 0), 0);
+
+  const fmtDocLink = (num, url) => {
+    const label = escapeHtml(num || '-');
+    return url
+      ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="Apri documento su Giobby">${label} ↗</a>`
+      : label;
+  };
+
+  const venditeRows = vendite.map(v => `
+    <tr class="${v.is_dubbio ? 'row-warn' : ''}">
+      <td><span class="pill">${escapeHtml(v.tipo)}</span></td>
+      <td>${fmtDocLink(v.doc_number, v.giobby_url)}</td>
+      <td>${escapeHtml(v.doc_date || '-')}</td>
+      <td>${escapeHtml(v.partner || '-')}</td>
+      <td>${escapeHtml(v.description || '-')}</td>
+      <td><strong>${fmtEur(v.amount)}</strong>${v.counts_in_realized ? '' : ' <span class="muted-small">(non sommato)</span>'}</td>
+      <td class="muted-small">${escapeHtml(v.source || '')}</td>
+      <td>${v.is_manual ? `<button class="btn-ghost btn-del-man" data-id="${escapeHtml(v.id)}" type="button" style="padding:2px 6px">✕</button>` : ''}</td>
+    </tr>
+  `).join('');
+
+  const acquistiRows = acquisti.map(a => `
+    <tr>
+      <td><span class="pill">${escapeHtml(a.tipo)}</span></td>
+      <td>${fmtDocLink(a.doc_number, a.giobby_url)}</td>
+      <td>${escapeHtml(a.doc_date || '-')}</td>
+      <td>${escapeHtml(a.partner || '-')}</td>
+      <td>${escapeHtml(a.description || '-')}</td>
+      <td><strong>${fmtEur(a.amount)}</strong></td>
+      <td class="muted-small">${escapeHtml(a.source || '')}</td>
+      <td>${a.is_manual ? `<button class="btn-ghost btn-del-man" data-id="${escapeHtml(a.id)}" type="button" style="padding:2px 6px">✕</button>` : ''}</td>
+    </tr>
+  `).join('');
+
+  const ddtHtml = ddts.length === 0
+    ? '<p class="muted-small">Nessun DDT collegato a questo cantiere.</p>'
+    : ddts.map(d => {
+      const righe = (d.rows || []).map(r => {
+        const isMissing = !r.unit_price || r.unit_price <= 0;
+        return `
+          <tr>
+            <td>${r.code ? `<code>${escapeHtml(r.code)}</code>` : '<span class="muted-small">-</span>'}</td>
+            <td>${escapeHtml(r.description)}</td>
+            <td>${r.qty} ${escapeHtml(r.uom)}</td>
+            <td>
+              <div style="display:flex;gap:4px;align-items:center">
+                <input class="inline-input ${isMissing ? 'missing' : ''} ddt-price-input"
+                       type="number" step="0.01" min="0"
+                       value="${r.unit_price > 0 ? r.unit_price : ''}"
+                       placeholder="0.00"
+                       data-doc="${escapeHtml(d.doc_number || '')}"
+                       data-key="${escapeHtml(r.row_key || '')}" />
+                <button class="btn-ghost btn-save-ddt-price" type="button" style="padding:3px 7px" title="Salva prezzo manuale">💾</button>
+              </div>
+            </td>
+            <td><strong>${fmtEur(r.total)}</strong></td>
+            <td class="muted-small">${escapeHtml(r.source)}</td>
+          </tr>
+        `;
+      }).join('');
       return `
         <div style="margin-bottom:12px">
-          <div><strong>DDT #${escapeHtml(d.doc_number || '-')}</strong> (${escapeHtml(d.doc_date || '')}) — <span class="muted-small">${escapeHtml(d.reference || '')}</span></div>
+          <div><strong>DDT #${fmtDocLink(d.doc_number || '-', d.giobby_url)}</strong> (${escapeHtml(d.doc_date || '')}) — <span class="muted-small">${escapeHtml(d.reference || '')} · Totale: <b>${fmtEur(d.total_estimated)}</b></span></div>
           <div class="table-wrap" style="margin-top:6px">
             <table class="data-table">
-              <thead><tr><th>Articolo</th><th>Q.tà</th><th>Prezzo Unit.</th><th>Totale Stimato</th><th>Fonte</th></tr></thead>
-              <tbody>${righe || '<tr><td colspan="5">Nessuna riga con quantità</td></tr>'}</tbody>
+              <thead><tr><th>Codice</th><th>Articolo</th><th>Q.tà</th><th>Prezzo Unit. (€)</th><th>Totale</th><th>Fonte</th></tr></thead>
+              <tbody>${righe || '<tr><td colspan="6">Nessuna riga con quantità</td></tr>'}</tbody>
             </table>
           </div>
         </div>
       `;
     }).join('');
-  }
+
+  const guadReal = Number(c.guadagno_realizzato ?? 0);
+  const guadClass = guadReal >= 0 ? 'badge-ok' : 'badge-err';
 
   $('#marg-detail-body').innerHTML = `
-    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">
-      <span class="pill">Ricavo: <b>${fmtEur(c.ricavo_previsto)}</b></span>
-      <span class="pill">OF: <b>${fmtEur(c.costo_materiali_of)}</b></span>
-      <span class="pill">DDT Stimato: <b>${fmtEur(c.costo_materiali_ddt)}</b></span>
-      <span class="pill">Margine: <b>${fmtEur(c.margine_euro)}</b></span>
-      <span class="pill">FTV: <b>${fmtEur(c.fatturato_ftv)}</b></span>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="pill">Ricavo Previsto: <b>${fmtEur(c.ricavo_previsto)}</b></span>
+        <span class="pill">Fatturato Reale (FTV+Man): <b>${fmtEur(totVenditeRealizzate)}</b></span>
+        <span class="pill">Costi Totali: <b>${fmtEur(c.costo_totale)}</b></span>
+        <span class="pill ${guadClass}">Guadagno Realizzato: <b>${fmtEur(guadReal)}</b></span>
+        <span class="pill">Margine Previsto: <b>${fmtEur(c.margine_euro)}</b></span>
+      </div>
+      <button id="btn-export-cantiere-csv" class="btn-ghost" type="button">📥 Esporta Excel Cantiere</button>
     </div>
-    <h4 style="margin:8px 0">Materiali in DDT (${ddts.length} documenti)</h4>
+
+    <div class="econ-section-head">
+      <h4>📈 Documenti di Vendita (${vendite.length})</h4>
+      <span class="muted-small">Totale fatturato reale: <b>${fmtEur(totVenditeRealizzate)}</b></span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Tipo</th><th>N° Doc</th><th>Data</th><th>Cliente</th><th>Descrizione</th><th>Importo</th><th>Fonte</th><th></th></tr></thead>
+        <tbody>${venditeRows || '<tr><td colspan="8" class="muted-small">Nessun documento di vendita collegato</td></tr>'}</tbody>
+      </table>
+    </div>
+    <form id="form-manual-vendita" class="manual-add-row">
+      <select name="tipo">
+        <option value="FTV Manuale">FTV Manuale</option>
+        <option value="Acconto Manuale">Acconto</option>
+        <option value="Rettifica Vendita">Rettifica</option>
+      </select>
+      <input name="doc_number" type="text" placeholder="N° Doc" style="width:85px" />
+      <input name="doc_date" type="date" value="${new Date().toISOString().slice(0, 10)}" />
+      <input name="description" type="text" placeholder="Descrizione vendita mancante..." style="flex:1;min-width:150px" required />
+      <input name="amount" type="number" step="0.01" placeholder="Importo €" style="width:105px" required />
+      <button class="btn-primary" type="submit" style="padding:5px 10px">+ Aggiungi Vendita</button>
+    </form>
+
+    <div class="econ-section-head">
+      <h4>📉 Documenti &amp; Costi di Acquisto (${acquisti.length})</h4>
+      <span class="muted-small">${escapeHtml(detail.fta_source || '')} · Somma voci in griglia: <b>${fmtEur(totAcquistiGriglia)}</b></span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Tipo</th><th>N° Doc</th><th>Data</th><th>Fornitore / Esecutore</th><th>Descrizione</th><th>Importo</th><th>Fonte</th><th></th></tr></thead>
+        <tbody>${acquistiRows || '<tr><td colspan="8" class="muted-small">Nessun documento di acquisto collegato</td></tr>'}</tbody>
+      </table>
+    </div>
+    <form id="form-manual-acquisto" class="manual-add-row">
+      <select name="tipo">
+        <option value="FTA Manuale">FTA / Fattura Acquisto</option>
+        <option value="Materiale Manuale">Materiale</option>
+        <option value="Posa Manuale">Posa / Artigiano</option>
+        <option value="Trasporto / Altro">Trasporto / Altro</option>
+      </select>
+      <input name="doc_number" type="text" placeholder="N° Doc" style="width:85px" />
+      <input name="doc_date" type="date" value="${new Date().toISOString().slice(0, 10)}" />
+      <input name="partner" type="text" placeholder="Fornitore" style="width:130px" />
+      <input name="description" type="text" placeholder="Descrizione costo mancante..." style="flex:1;min-width:140px" required />
+      <input name="amount" type="number" step="0.01" placeholder="Importo €" style="width:105px" required />
+      <button class="btn-primary" type="submit" style="padding:5px 10px">+ Aggiungi Costo</button>
+    </form>
+
+    <div class="econ-section-head">
+      <h4>📦 Materiali in DDT — Prezzi digitabili manualmente (${ddts.length} documenti)</h4>
+    </div>
     ${ddtHtml}
+
     <div style="margin-top:14px;text-align:right">
       <button id="btn-ask-ai-detail" class="btn-primary" type="button">🤖 Chiedi analisi completa all'AI</button>
     </div>
   `;
-  $('#btn-ask-ai-detail').addEventListener('click', () => {
+
+  $('#btn-export-cantiere-csv')?.addEventListener('click', async () => {
+    try {
+      await downloadCsvWithAuth(
+        `/api/hub/cantiere-economico/export.csv?id=${encodeURIComponent(c.id)}&live_fta=1`,
+        `cantiere_${c.codice || c.id}.csv`
+      );
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  const bindManualForm = (formId, side) => {
+    $(formId)?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(ev.target);
+      try {
+        const updated = await api('/api/hub/cantiere-economico/manual-entry', {
+          method: 'POST',
+          body: JSON.stringify({
+            cantiere_id: c.id,
+            side,
+            tipo: fd.get('tipo'),
+            doc_number: fd.get('doc_number'),
+            doc_date: fd.get('doc_date'),
+            partner: fd.get('partner') || '',
+            description: fd.get('description'),
+            amount: Number(fd.get('amount')) || 0,
+            live_fta: true
+          })
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  };
+  bindManualForm('#form-manual-vendita', 'vendita');
+  bindManualForm('#form-manual-acquisto', 'acquisto');
+
+  $('#marg-detail-body').querySelectorAll('.btn-del-man').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        const updated = await api(
+          `/api/hub/cantiere-economico/manual-entry?cantiere_id=${encodeURIComponent(c.id)}&id=${encodeURIComponent(btn.dataset.id)}`,
+          { method: 'DELETE' }
+        );
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
+
+  $('#marg-detail-body').querySelectorAll('.btn-save-ddt-price').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const inp = btn.parentElement.querySelector('.ddt-price-input');
+      try {
+        const updated = await api('/api/hub/cantiere-economico/ddt-price', {
+          method: 'POST',
+          body: JSON.stringify({
+            cantiere_id: c.id,
+            doc_number: inp.dataset.doc,
+            row_key: inp.dataset.key,
+            unit_price: inp.value,
+            live_fta: true
+          })
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
+
+  $('#btn-ask-ai-detail')?.addEventListener('click', () => {
     $('#modal-marg-detail').classList.add('hidden');
     switchView('ai');
     sendQuestion(`Incrocia i dati del cantiere "${c.titolo}" (${c.codice || c.id}) con ordini, DDT, fatturazione Giobby e marginalità.`);
   });
-  $('#modal-marg-detail').classList.remove('hidden');
 }
 
 $('#marg-refresh')?.addEventListener('click', loadMarginalita);
+$('#marg-export-csv')?.addEventListener('click', async () => {
+  const q = $('#marg-search')?.value?.trim() || '';
+  try {
+    await downloadCsvWithAuth(
+      `/api/hub/marginalita/export.csv?q=${encodeURIComponent(q)}`,
+      `marginalita_cantieri.csv`
+    );
+  } catch (err) {
+    alert(err.message);
+  }
+});
 let margTimer = null;
 $('#marg-search')?.addEventListener('input', () => {
   clearTimeout(margTimer);
