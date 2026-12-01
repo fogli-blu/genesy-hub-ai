@@ -35,8 +35,10 @@ function renderMarkdown(md) {
   let inList = false;
 
   const formatInline = (s) => s
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/&lt;br\s*\/?&gt;/gi, '<br>');
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
@@ -458,12 +460,16 @@ function switchView(view) {
   $('#view-calendario-pose').classList.toggle('hidden', view !== 'calendario-pose');
   $('#view-rapportini').classList.toggle('hidden', view !== 'rapportini');
   $('#view-scadenze').classList.toggle('hidden', view !== 'scadenze');
+  $('#view-storico-ai').classList.toggle('hidden', view !== 'storico-ai');
+  $('#view-inventario').classList.toggle('hidden', view !== 'inventario');
 
   if (view === 'marginalita') loadMarginalita();
   if (view === 'genesy-stats') loadGenesyStats();
   if (view === 'calendario-pose') loadCalendarioPose();
   if (view === 'rapportini') loadRapportiniAndListini();
   if (view === 'scadenze') loadScadenze();
+  if (view === 'storico-ai') loadStoricoAiView();
+  if (view === 'inventario') loadInventarioBilancio(false);
 }
 
 document.querySelectorAll('.view-btn').forEach(btn => {
@@ -1108,4 +1114,285 @@ let calTimer = null;
 $('#cal-search')?.addEventListener('input', () => {
   clearTimeout(calTimer);
   calTimer = setTimeout(loadCalendarioPose, 300);
+});
+
+const STORICO_STATE_BADGE = {
+  SALDO_PAGATO: '<span class="badge-ok">✅ Saldo pagato (Pronta)</span>',
+  FTV_DIRETTA_PAGATA: '<span class="badge-ok">✅ FTV pagata (Pronta)</span>',
+  SALDO_DA_INCASSARE: '<span class="badge-warn">⏳ Saldo da incassare</span>',
+  SOLO_ACCONTO: '<span class="badge-warn">📄 Solo acconto</span>',
+  FTV_SENZA_CODICE: '<span class="muted-small">FTV senza INT/EST</span>',
+  NESSUNA_FTV: '<span class="muted-small">Nessuna FTV</span>',
+  GIA_IN_STORICO_AI: '<span class="badge-ok">🗄️ In Storico AI</span>'
+};
+
+function renderFtvBadges(items) {
+  if (!items || items.length === 0) return '<span class="muted-small">-</span>';
+  return items.map(it => {
+    const cls = it.pay_state === 'pagata' ? 'badge-ok' : it.pay_state === 'parziale' ? 'badge-warn' : 'badge-err';
+    const icon = it.pay_state === 'pagata' ? '🟢' : it.pay_state === 'parziale' ? '🟡' : '🔴';
+    const label = it.pay_state === 'pagata' ? 'Pagata' : it.pay_state === 'parziale' ? 'Parziale' : 'Inviata';
+    const docText = `FTV ${escapeHtml(it.doc_number || '?')}`;
+    const docLink = it.giobby_url
+      ? `<a href="${escapeHtml(it.giobby_url)}" target="_blank" rel="noopener noreferrer" title="Apri su Giobby" style="color:inherit;text-decoration:underline">${docText} ↗</a>`
+      : docText;
+    return `<div style="margin-bottom:3px"><span class="${cls}">${icon} ${docLink} · ${fmtEur(it.amount)} · ${label}</span> <span class="muted-small">(${escapeHtml(it.doc_date || '-')})</span></div>`;
+  }).join('');
+}
+
+async function loadStoricoAiView() {
+  await Promise.all([loadStoricoAiPreview(), loadStoricoAiArchived()]);
+}
+
+async function loadStoricoAiPreview() {
+  const q = $('#storico-search')?.value.trim() || '';
+  const filter = $('#storico-filter')?.value || 'all';
+  const tbody = $('#storico-preview-tbody');
+  const confirmBtn = $('#storico-confirm-btn');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="12">Analisi fatturazione e pagamenti 2025/2026 in corso...</td></tr>';
+  try {
+    const data = await api(`/api/hub/storico-ai/preview?fromYear=2025&toYear=2026&q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`);
+    const s = data.summary || {};
+    $('#storico-summary').innerHTML = `
+      <div class="summary-card"><span>Fatturato 2025–26</span><strong>${fmtEur(s.totale_fatturato_eur)}</strong></div>
+      <div class="summary-card"><span>Totale Incassato</span><strong class="pos">${fmtEur(s.totale_incassato_eur)}</strong></div>
+      <div class="summary-card"><span>Acconti da incassare</span><strong class="neg">${fmtEur(s.acconti_da_incassare_eur)} (${s.acconti_da_incassare || 0})</strong></div>
+      <div class="summary-card"><span>Saldi da incassare</span><strong class="neg">${fmtEur(s.saldi_da_incassare_eur)} (${s.saldo_da_incassare || 0})</strong></div>
+      <div class="summary-card"><span>Pronte Storico AI</span><strong class="pos">${s.pronte_per_storico_ai || 0}</strong></div>
+    `;
+    const eligibleCount = Number(data.eligible_count) || 0;
+    if (confirmBtn) {
+      confirmBtn.disabled = eligibleCount === 0;
+      confirmBtn.textContent = `✅ Conferma Archiviazione in Storico AI (${eligibleCount})`;
+    }
+    const rows = data.rows || [];
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="12">Nessuna commessa trovata per i filtri selezionati.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = '';
+    for (const r of rows.slice(0, 200)) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><code>${escapeHtml(r.commessa)}</code></td>
+        <td><strong>${escapeHtml(r.cliente)}</strong></td>
+        <td>${escapeHtml(String(r.anno))}</td>
+        <td>${escapeHtml(r.tipo_lavoro)}</td>
+        <td>${renderFtvBadges(r.acconti_1_items)}</td>
+        <td>${renderFtvBadges(r.acconti_2_items)}</td>
+        <td>${renderFtvBadges(r.saldo_items)}</td>
+        <td>${renderFtvBadges(r.altre_ftv_items)}</td>
+        <td>${fmtEur(r.totale_fatturato)}</td>
+        <td class="pos">${fmtEur(r.totale_incassato)}</td>
+        <td class="${r.totale_da_incassare > 0 ? 'neg' : ''}">${fmtEur(r.totale_da_incassare)}</td>
+        <td>${STORICO_STATE_BADGE[r.stato_chiusura] || escapeHtml(r.stato_chiusura)}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="12" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function loadStoricoAiArchived() {
+  const tbody = $('#storico-archived-tbody');
+  if (!tbody) return;
+  try {
+    const data = await api('/api/hub/storico-ai');
+    const items = data.items || [];
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" class="muted-small">Nessuna commessa ancora archiviata in Storico AI.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = '';
+    for (const it of items) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><code>${escapeHtml(it.quote_code || it.commessa_key)}</code></td>
+        <td><strong>${escapeHtml(it.cliente || '-')}</strong></td>
+        <td>${escapeHtml(it.tipo_lavoro || '-')}</td>
+        <td><code>${escapeHtml(it.saldo_code || '-')}</code></td>
+        <td>${fmtDocLink(it.ftv_number || '-', it.giobby_url)}</td>
+        <td>${escapeHtml(it.ftv_date || '-')}</td>
+        <td>${fmtEur(it.ftv_amount)}</td>
+        <td class="muted-small">${escapeHtml(String(it.archived_at || '').slice(0, 10))}</td>
+        <td><button class="btn-ghost btn-restore-storico" type="button">Ripristina</button></td>
+      `;
+      tr.querySelector('.btn-restore-storico')?.addEventListener('click', async () => {
+        await api(`/api/hub/storico-ai/${encodeURIComponent(it.commessa_key)}`, { method: 'DELETE' });
+        await loadStoricoAiView();
+      });
+      tbody.appendChild(tr);
+    }
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="9" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+$('#storico-preview-btn')?.addEventListener('click', loadStoricoAiPreview);
+$('#storico-filter')?.addEventListener('change', loadStoricoAiPreview);
+$('#storico-export-csv')?.addEventListener('click', async () => {
+  const q = $('#storico-search')?.value.trim() || '';
+  const filter = $('#storico-filter')?.value || 'all';
+  try {
+    await downloadCsvWithAuth(
+      `/api/hub/storico-ai/export.csv?fromYear=2025&toYear=2026&q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`,
+      'fatturazione_storico_ai_2025_2026.csv'
+    );
+  } catch (err) {
+    alert(err.message);
+  }
+});
+let storicoTimer = null;
+$('#storico-search')?.addEventListener('input', () => {
+  clearTimeout(storicoTimer);
+  storicoTimer = setTimeout(loadStoricoAiPreview, 300);
+});
+$('#storico-confirm-btn')?.addEventListener('click', async () => {
+  const btn = $('#storico-confirm-btn');
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+  try {
+    await api('/api/hub/storico-ai/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ fromYear: 2025, toYear: 2026 })
+    });
+    await loadStoricoAiView();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+function renderInventarioRows(tbody, list) {
+  if (!tbody) return;
+  if (!list || list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9">Nessun articolo trovato.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = '';
+  for (const it of list) {
+    const tr = document.createElement('tr');
+    if (it.escluso) tr.style.opacity = '0.5';
+    const noteHtml = it.rettifica_note ? `<div class="muted-small">📝 ${escapeHtml(it.rettifica_note)}</div>` : '';
+    tr.innerHTML = `
+      <td><code>${escapeHtml(it.codice)}</code></td>
+      <td><strong>${escapeHtml(it.descrizione)}</strong>${noteHtml}</td>
+      <td class="muted-small">${escapeHtml(it.categoria)}</td>
+      <td>${escapeHtml(it.um)}</td>
+      <td><strong>${Number(it.giacenza || 0).toLocaleString('it-IT', { maximumFractionDigits: 2 })}</strong>${it.rettificato ? ' <span class="badge-warn">Rett.</span>' : ''}</td>
+      <td>${it.senza_prezzo ? '<span class="badge-err">N/D</span>' : fmtEur(it.prezzo_unitario)}</td>
+      <td class="${it.senza_prezzo || it.escluso ? 'muted-small' : 'pos'}"><strong>${fmtEur(it.valore_totale)}</strong></td>
+      <td class="muted-small">${escapeHtml(it.fonte_prezzo)}</td>
+      <td style="white-space:nowrap">
+        <button class="btn-ghost btn-inv-edit" type="button" title="Rettifica">✏️</button>
+        ${it.rettificato ? '<button class="btn-ghost btn-inv-reset" type="button" title="Ripristina Giobby">↩️</button>' : ''}
+      </td>
+    `;
+    tr.querySelector('.btn-inv-edit')?.addEventListener('click', () => {
+      $('#inv-ret-title').textContent = `Rettifica: ${it.codice} (${it.magazzino_cod})`;
+      $('#inv-ret-mag').value = it.magazzino_cod;
+      $('#inv-ret-cod').value = it.codice;
+      $('#inv-ret-qty').value = it.giacenza;
+      $('#inv-ret-price').value = it.prezzo_unitario;
+      $('#inv-ret-exclude').checked = Boolean(it.escluso);
+      $('#inv-ret-note').value = it.rettifica_note || '';
+      $('#inv-rettifica-modal').classList.remove('hidden');
+    });
+    tr.querySelector('.btn-inv-reset')?.addEventListener('click', async () => {
+      await api(`/api/hub/inventario-bilancio/rettifica/${encodeURIComponent(it.rettifica_key)}`, { method: 'DELETE' });
+      await loadInventarioBilancio(false);
+    });
+    tbody.appendChild(tr);
+  }
+}
+
+async function loadInventarioBilancio(forceRefresh = false) {
+  const q = $('#inv-search')?.value.trim() || '';
+  const storage = $('#inv-storage')?.value || 'all';
+  const onlyNoPrice = Boolean($('#inv-no-price')?.checked);
+  const includeExcluded = Boolean($('#inv-include-excluded')?.checked);
+  const tbodyG26 = $('#inv-tbody-g26');
+  const tbodyMb = $('#inv-tbody-mb');
+  const cardG26 = $('#inv-card-g26');
+  const cardMb = $('#inv-card-mb');
+  if (!tbodyG26 || !tbodyMb) return;
+
+  if (cardG26) cardG26.classList.toggle('hidden', storage === 'MB');
+  if (cardMb) cardMb.classList.toggle('hidden', storage === 'G26');
+  tbodyG26.innerHTML = '<tr><td colspan="9">Caricamento G26 da Giobby...</td></tr>';
+  tbodyMb.innerHTML = '<tr><td colspan="9">Caricamento Magazzino Base da Giobby...</td></tr>';
+
+  try {
+    const data = await api(`/api/hub/inventario-bilancio?storage=${encodeURIComponent(storage)}&q=${encodeURIComponent(q)}&onlyNoPrice=${onlyNoPrice}&includeExcluded=${includeExcluded}&refresh=${forceRefresh}&limit=1500`);
+    const s = data.summary || {};
+    $('#inv-summary').innerHTML = `
+      <div class="summary-card"><span>Valore Totale Bilancio</span><strong class="pos">${fmtEur(s.valore_totale_bilancio)}</strong></div>
+      <div class="summary-card"><span>G26 Giacenza 26 (${s.g26_articoli || 0} art.)</span><strong>${fmtEur(s.g26_valore)}</strong></div>
+      <div class="summary-card"><span>MB Magazzino Base (${s.mb_articoli || 0} art.)</span><strong>${fmtEur(s.mb_valore)}</strong></div>
+      <div class="summary-card"><span>Articoli Totali</span><strong>${s.totale_articoli || 0}</strong></div>
+      <div class="summary-card"><span>Senza Prezzo</span><strong class="${s.articoli_senza_prezzo > 0 ? 'neg' : ''}">${s.articoli_senza_prezzo || 0}</strong></div>
+    `;
+    const items = data.items || [];
+    const g26Items = items.filter(x => x.magazzino_cod === 'G26');
+    const mbItems = items.filter(x => x.magazzino_cod === 'MB');
+
+    if ($('#inv-title-g26')) {
+      $('#inv-title-g26').textContent = `📦 G26 — GIACENZA 26 (${g26Items.length} articoli · ${fmtEur(s.g26_valore)})`;
+    }
+    if ($('#inv-title-mb')) {
+      $('#inv-title-mb').textContent = `🏭 MB — MAGAZZINO BASE PR (${mbItems.length} articoli · ${fmtEur(s.mb_valore)})`;
+    }
+
+    renderInventarioRows(tbodyG26, g26Items);
+    renderInventarioRows(tbodyMb, mbItems);
+  } catch (err) {
+    tbodyG26.innerHTML = `<tr><td colspan="9" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+    tbodyMb.innerHTML = `<tr><td colspan="9" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+$('#inv-ret-cancel')?.addEventListener('click', () => $('#inv-rettifica-modal')?.classList.add('hidden'));
+$('#inv-ret-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/hub/inventario-bilancio/rettifica', {
+      method: 'POST',
+      body: JSON.stringify({
+        magazzino_cod: $('#inv-ret-mag').value,
+        codice: $('#inv-ret-cod').value,
+        giacenza: $('#inv-ret-qty').value,
+        prezzo_unitario: $('#inv-ret-price').value,
+        exclude: $('#inv-ret-exclude').checked,
+        note: $('#inv-ret-note').value
+      })
+    });
+    $('#inv-rettifica-modal').classList.add('hidden');
+    await loadInventarioBilancio(false);
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+$('#inv-refresh')?.addEventListener('click', () => loadInventarioBilancio(true));
+$('#inv-storage')?.addEventListener('change', () => loadInventarioBilancio(false));
+$('#inv-no-price')?.addEventListener('change', () => loadInventarioBilancio(false));
+$('#inv-include-excluded')?.addEventListener('change', () => loadInventarioBilancio(false));
+let invTimer = null;
+$('#inv-search')?.addEventListener('input', () => {
+  clearTimeout(invTimer);
+  invTimer = setTimeout(() => loadInventarioBilancio(false), 300);
+});
+$('#inv-export-csv')?.addEventListener('click', async () => {
+  const q = $('#inv-search')?.value.trim() || '';
+  const storage = $('#inv-storage')?.value || 'all';
+  const onlyNoPrice = Boolean($('#inv-no-price')?.checked);
+  try {
+    await downloadCsvWithAuth(
+      `/api/hub/inventario-bilancio/export.csv?storage=${encodeURIComponent(storage)}&q=${encodeURIComponent(q)}&onlyNoPrice=${onlyNoPrice}`,
+      'inventario_bilancio_g26_mb.csv'
+    );
+  } catch (err) {
+    alert(err.message);
+  }
 });

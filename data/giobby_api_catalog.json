@@ -1,0 +1,5227 @@
+{
+  "fetchedAt": "2026-12-01T09:23:46.751Z",
+  "basePath": "",
+  "host": "",
+  "totalEndpoints": 320,
+  "endpoints": [
+    {
+      "path": "/accounting/accountmovements",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get account movements list",
+          "tags": [
+            "Accounting"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create manual account movement",
+          "tags": [
+            "Accounting"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update manual account movement",
+          "tags": [
+            "Accounting"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/accounting/accountmovementtypes",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns all account movement types list",
+          "tags": [
+            "Accounting"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create account movement type",
+          "tags": [
+            "Accounting"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/accounting/accountmovementtypes/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns an account movement type",
+          "tags": [
+            "Accounting"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update an account movement type",
+          "tags": [
+            "Accounting"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/accounting/{idDoc}/accountmovements",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete manual account movement",
+          "tags": [
+            "Accounting"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/asset",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the asset list",
+          "tags": [
+            "Asset"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new asset",
+          "tags": [
+            "Asset"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/asset/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the asset by id",
+          "tags": [
+            "Asset"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the asset",
+          "tags": [
+            "Asset"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/asset/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the asset",
+          "tags": [
+            "Asset"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/asset/{id}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted asset",
+          "tags": [
+            "Asset"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/attributes",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the list of custom attributes",
+          "tags": [
+            "Attribute"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create attributes",
+          "tags": [
+            "Attribute"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/attributes/productattributes",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the list of the product's characteristics",
+          "tags": [
+            "Attribute"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create products' characteristic",
+          "tags": [
+            "Attribute"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update products' characteristic",
+          "tags": [
+            "Attribute"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/attributes/productattributes/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete products' cahracteristic",
+          "tags": [
+            "Attribute"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/biztype",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the biz type list",
+          "tags": [
+            "BizType"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new biz type",
+          "tags": [
+            "BizType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/biztype/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Return the biz type by id",
+          "tags": [
+            "BizType"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the biz type",
+          "tags": [
+            "BizType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/biztype/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the biz type",
+          "tags": [
+            "BizType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/biztype/{id}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted biz type",
+          "tags": [
+            "BizType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/bupauth",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the bup auth list",
+          "tags": [
+            "BupAuth"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new bup auth",
+          "tags": [
+            "BupAuth"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/bupauth/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Return a bup auth by id",
+          "tags": [
+            "BupAuth"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the bup auth",
+          "tags": [
+            "BupAuth"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete the bup auth",
+          "tags": [
+            "BupAuth"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/businessunit",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the Business Unit List",
+          "tags": [
+            "BusinessUnit"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a New Business Unit",
+          "tags": [
+            "BusinessUnit"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/businessunit/{idBu}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Return a Business Unit by ID",
+          "tags": [
+            "BusinessUnit"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the Business Unit",
+          "tags": [
+            "BusinessUnit"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete the Business Unit",
+          "tags": [
+            "BusinessUnit"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/businessunit/{idBu}/enable",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Enable the Business Unit",
+          "tags": [
+            "BusinessUnit"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/businessunit/{idBu}/storage",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the Business Unit Storage List",
+          "tags": [
+            "BusinessUnit"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a New Storage for Business Unit",
+          "tags": [
+            "BusinessUnit"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/businessunit/{idBu}/storage/{idStorage}",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the Storage of Business Unit",
+          "tags": [
+            "BusinessUnit"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/businessunitpoint",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the Business Unit Point List",
+          "tags": [
+            "BusinessUnitPoint"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new Business Unit Point",
+          "tags": [
+            "BusinessUnitPoint"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/businessunitpoint/{idBup}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Return a Business Unit Point by ID",
+          "tags": [
+            "BusinessUnitPoint"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the Business Unit Point",
+          "tags": [
+            "BusinessUnitPoint"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete the Business Unit Point",
+          "tags": [
+            "BusinessUnitPoint"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/businessunitpoint/{idBup}/enable",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Enable the Business Unit Point",
+          "tags": [
+            "BusinessUnitPoint"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/businessunitpoint/{idBup}/storage",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the Business Unit Storage List",
+          "tags": [
+            "BusinessUnitPoint"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a New Storage for Business Unit Point",
+          "tags": [
+            "BusinessUnitPoint"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/businessunitpoint/{idBup}/storage/{idStorage}",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the Storage of Business Unit Point",
+          "tags": [
+            "BusinessUnitPoint"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/calendars",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the list of Calendars visible by the logged in user",
+          "tags": [
+            "Calendar"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new Calendar",
+          "tags": [
+            "Calendar"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/calendars/events",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the list of all programmed events, on all the calendars visible to the logged in user",
+          "tags": [
+            "Calendar"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new Event on the calendar",
+          "tags": [
+            "Calendar"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/calendars/events/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns an event",
+          "tags": [
+            "Calendar"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a Calendar Event",
+          "tags": [
+            "Calendar"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete an Event from the Calendar",
+          "tags": [
+            "Calendar"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/calendars/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a Calendar visible by the logged in user",
+          "tags": [
+            "Calendar"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a Calendar",
+          "tags": [
+            "Calendar"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a Calendar",
+          "tags": [
+            "Calendar"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/cities",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the cities list",
+          "tags": [
+            "City"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new city",
+          "tags": [
+            "City"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/cities/{name}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Return a city by name",
+          "tags": [
+            "City"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/cities/{name}/{zip}/{country}",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Update the city",
+          "tags": [
+            "City"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete the city",
+          "tags": [
+            "City"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/cities/{name}/{zip}/{country}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted city",
+          "tags": [
+            "City"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companies/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the public data of a company registered on Giobby",
+          "tags": [
+            "Company"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/accountcenter",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns Account Centers' list",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create an Account Center",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/accountcenter/{idAccountCenter}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns an Account Center",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update an Account Center",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete an Account Center",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/accountcode",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns all account codes",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create or Restore an account code and his childs",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/accountcode/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns an account code and his childs",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update an account code",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete an account code",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/bank",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Return bank and cashdesk list",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a Bank/Cashdesk",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/bank/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a Bank/Cashdesk",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a Bank/Cashdesk",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a Bank/Cashdesk",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/bupnumerators",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns BU id, BU name, BUP id, BUP name, Numerator",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new numerator",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/bupnumerators/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns BU id, BU name, BUP id, BUP name, Numerator",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a numerator",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a numerator",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/currencychange",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the the currency exchange list",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new currency exchange",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/currencychange/{idSourceCurr}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the currency exchange",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/currencychange/{source}/{date}",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Update the currency exchange",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete the currency exchange",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/docnumerator",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns all document numerators",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update an existing document numerator",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/docnumeratordaily",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns all daily document numerators",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update an existing document numerator",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/taxs",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the VAT values ​​per business unit",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a vat configuration",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/taxs/{idTax}",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Update a vat configuration",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a vat configuration",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/taxs/{idVat}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the VAT values ​​for a specific business unit",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/vat",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the VAT list",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Upsert vat",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/vat/{idVat}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the VAT informations",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a vat",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/companysettings/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the company settings by id",
+          "tags": [
+            "CompanySettings"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the company settings",
+          "tags": [
+            "CompanySettings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/contacts",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the contact list",
+          "tags": [
+            "Contact"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Creates a contact",
+          "tags": [
+            "Contact"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/contacts/sources",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns Contact source list",
+          "tags": [
+            "Contact"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/contacts/{idcontact}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a contact",
+          "tags": [
+            "Contact"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Deletes a Contact",
+          "tags": [
+            "Contact"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "summary": "Partial update for the specified contact",
+          "tags": [
+            "Contact"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/contacts/{idcontact}/offices",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the office list of the Contact",
+          "tags": [
+            "Contact"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Creates a new office for the Contact",
+          "tags": [
+            "Contact"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/contacts/{idcontact}/offices/{idoffice}",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Updates data of the Contact's Office",
+          "tags": [
+            "Contact"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Dissociates the Office from a Contact",
+          "tags": [
+            "Contact"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/contacts/{idcontact}/subcontacts",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the list of companies/people related on the contact",
+          "tags": [
+            "Contact"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Associates a company/person on the Contact",
+          "tags": [
+            "Contact"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/contacts/{idcontact}/subcontacts/{idsubcontact}",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Dissociates a company/person related on the Contact",
+          "tags": [
+            "Contact"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/contacts/{id}",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Updates data for the specified contact",
+          "tags": [
+            "Contact"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/contacts/{id}/photo",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Set a new image for the Contact",
+          "tags": [
+            "Contact"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/contactsroles",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the contact role list",
+          "tags": [
+            "ContactRole"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new contact role",
+          "tags": [
+            "ContactRole"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/contactsroles/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the contact role by id",
+          "tags": [
+            "ContactRole"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the contact role",
+          "tags": [
+            "ContactRole"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/contactsroles/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the contact role",
+          "tags": [
+            "ContactRole"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/contactsroles/{id}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted contact role",
+          "tags": [
+            "ContactRole"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/countries",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the countries list",
+          "tags": [
+            "Country"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new country",
+          "tags": [
+            "Country"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/countries/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a country by id",
+          "tags": [
+            "Country"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the country",
+          "tags": [
+            "Country"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete the country",
+          "tags": [
+            "Country"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/countries/{id}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted country",
+          "tags": [
+            "Country"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/crmaccounts",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Abilita il CRM su un contatto",
+          "tags": [
+            "Crm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/crmaccounts/report",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce il report descrittivo di tutti gli account crm",
+          "tags": [
+            "Crm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/crmaccounts/tasks",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce tutti i task. Se il parametro alsoActivities è true vengono inclusi anche le attività",
+          "tags": [
+            "Crm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/crmaccounts/{idParent}/activities",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce tutte le attività di un crm o di un'opportunità",
+          "tags": [
+            "Crm"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Crea un'attività",
+          "tags": [
+            "Crm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/crmaccounts/{idParent}/activities-attachments",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Allega una file (immagine) ad un Crm o Opportunità",
+          "tags": [
+            "Crm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/crmaccounts/{idParent}/activities/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce un'attività di un crm o di un'opportunità",
+          "tags": [
+            "Crm"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Modifica un'attività di un crm o di un'opportunità",
+          "tags": [
+            "Crm"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Elimina un'attività di un crm o di un'opportunità",
+          "tags": [
+            "Crm"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "summary": "",
+          "tags": [
+            "Crm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/crmaccounts/{idParent}/tasks",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Crea un task di un crm o di un'opportunità",
+          "tags": [
+            "Crm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/crmaccounts/{idParent}/tasks/{id}",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Modifica un task attività di un crm o di un'opportunità",
+          "tags": [
+            "Crm"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Elimina un task di un crm o di un'opportunità",
+          "tags": [
+            "Crm"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "summary": "",
+          "tags": [
+            "Crm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/crmaccounts/{idTask}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce le informazioni di un task",
+          "tags": [
+            "Crm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/crmaccounts/{idcrmaccount}/report",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce il report descrittivo di un account crm",
+          "tags": [
+            "Crm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/crmaccounts/{idcrmaccount}/tasks",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce tutti i task di un account crm. Se il parametro alsoActivities è true vengono inclusi anche le attività",
+          "tags": [
+            "Crm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/currencies",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the list of currencies",
+          "tags": [
+            "Currency"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new currency",
+          "tags": [
+            "Currency"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/currencies/{code}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the currency",
+          "tags": [
+            "Currency"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the currency",
+          "tags": [
+            "Currency"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete the currency",
+          "tags": [
+            "Currency"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/customers",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the Customers list",
+          "tags": [
+            "Customer"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Creates a customer",
+          "tags": [
+            "Customer"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/customers/{idCustomer}/quota",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get customer quota",
+          "tags": [
+            "Customer"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Creates or updates customer quota",
+          "tags": [
+            "Customer"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/customers/{idCustomer}/quota/{idMaterial}",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Deletes a customer quota",
+          "tags": [
+            "Customer"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/customers/{idcustomer}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce un Cliente",
+          "tags": [
+            "Customer"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Aggiorna dati Cliente e dati Contatto",
+          "tags": [
+            "Customer"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Elimina un Cliente",
+          "tags": [
+            "Customer"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "summary": "Aggiorna alcuni campi del Cliente",
+          "tags": [
+            "Customer"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/customers/{idcustomer}/report",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce alcuni dati sul fatturato e pagamenti",
+          "tags": [
+            "Customer"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/customertype",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the list of customer types",
+          "tags": [
+            "CustomerType"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new customer type",
+          "tags": [
+            "CustomerType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/customertype/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the customer type by id",
+          "tags": [
+            "CustomerType"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the customer type",
+          "tags": [
+            "CustomerType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/customertype/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the customer type",
+          "tags": [
+            "CustomerType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/customertype/{id}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted customer type",
+          "tags": [
+            "CustomerType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/deliveredbytype",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the shipping via list",
+          "tags": [
+            "DeliveredByType"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new shipping via",
+          "tags": [
+            "DeliveredByType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/deliveredbytype/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the shipping via by id",
+          "tags": [
+            "DeliveredByType"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the shipping via",
+          "tags": [
+            "DeliveredByType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/deliveredbytype/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the shipping via",
+          "tags": [
+            "DeliveredByType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/deliveredbytype/{id}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted shipping via",
+          "tags": [
+            "DeliveredByType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/deliverychargeto",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the shipping charge list",
+          "tags": [
+            "DeliveryChargeTo"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new shipping charge",
+          "tags": [
+            "DeliveryChargeTo"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/deliverychargeto/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the shipping charge by id",
+          "tags": [
+            "DeliveryChargeTo"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the shipping charge",
+          "tags": [
+            "DeliveryChargeTo"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/deliverychargeto/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the shipping charge",
+          "tags": [
+            "DeliveryChargeTo"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/deliverychargeto/{id}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted shipping charge",
+          "tags": [
+            "DeliveryChargeTo"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/deliveryreasontype",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the delivery reason type list",
+          "tags": [
+            "DeliveryReasonType"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new delivery reason type",
+          "tags": [
+            "DeliveryReasonType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/deliveryreasontype/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the delivery reason type by id",
+          "tags": [
+            "DeliveryReasonType"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the delivery reason type",
+          "tags": [
+            "DeliveryReasonType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/deliveryreasontype/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the delivery reason type",
+          "tags": [
+            "DeliveryReasonType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/deliveryreasontype/{id}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted delivery reason type",
+          "tags": [
+            "DeliveryReasonType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/ecommerce/notifies",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista delle notifiche Ecommerce",
+          "tags": [
+            "Ecommerce"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/ecommerce/notifies/unread",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista delle notifiche Ecommerce non lette",
+          "tags": [
+            "Ecommerce"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/ecommerce/notifies/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce una notifica Ecommerce",
+          "tags": [
+            "Ecommerce"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Segna una notifica Ecommerce come letta",
+          "tags": [
+            "Ecommerce"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoice/active/list",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get Active EInvoices List",
+          "tags": [
+            "EInvoice"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoice/active/{idArchivium}/notifications",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get notifications for Active EInvoice",
+          "tags": [
+            "EInvoice"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoice/active/{idArchivium}/p7m",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get Active EInvoice P7M",
+          "tags": [
+            "EInvoice"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoice/active/{idArchivium}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get Active EInvoice PDF",
+          "tags": [
+            "EInvoice"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoice/active/{idArchivium}/xml",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get Active EInvoice XML",
+          "tags": [
+            "EInvoice"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoice/active/{idDocType}/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get EInvoice XML from repofile",
+          "tags": [
+            "EInvoice"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoice/passive/list",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get Passive EInvoices List",
+          "tags": [
+            "EInvoice"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoice/passive/{idArchivium}/notifications",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get notifications for Passive EInvoice",
+          "tags": [
+            "EInvoice"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoice/passive/{idArchivium}/p7m",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get Passive EInvoice P7M",
+          "tags": [
+            "EInvoice"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoice/passive/{idArchivium}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get Pasive EInvoice PDF",
+          "tags": [
+            "EInvoice"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoice/passive/{idArchivium}/xml",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get Pasive EInvoice XML",
+          "tags": [
+            "EInvoice"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoice/passive/{idBu}/sync",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Sync Passive EInvoices from Archivium",
+          "tags": [
+            "EInvoice"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoicemapping",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the e-invoice mapping list",
+          "tags": [
+            "EInvoiceMapping"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new e-invoice mapping",
+          "tags": [
+            "EInvoiceMapping"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/einvoicemapping/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Return a e-invoice mapping by id",
+          "tags": [
+            "EInvoiceMapping"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the e-invoice mapping",
+          "tags": [
+            "EInvoiceMapping"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete the e-invoice mapping",
+          "tags": [
+            "EInvoiceMapping"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/emails",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista delle Email",
+          "tags": [
+            "Email"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/goodsappearancetype",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the goods appearance type list",
+          "tags": [
+            "GoodsAppearanceType"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new goods appearance type",
+          "tags": [
+            "GoodsAppearanceType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/goodsappearancetype/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the goods appearance type by id",
+          "tags": [
+            "GoodsAppearanceType"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the goods appearance type",
+          "tags": [
+            "GoodsAppearanceType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/goodsappearancetype/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the goods appearance type",
+          "tags": [
+            "GoodsAppearanceType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/goodsappearancetype/{id}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted goods appearance type",
+          "tags": [
+            "GoodsAppearanceType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/loggeduser",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la informazioni su l'utente loggato",
+          "tags": [
+            "LoggedUser"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/loggeduser/changelanguage",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Permette di cambiare la lingua database e interfaccia dell'utente loggato",
+          "tags": [
+            "LoggedUser"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/loggeduser/devicetoken",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Associa il device toke (smarthpone) a l'utente (notifiche mobile)",
+          "tags": [
+            "LoggedUser"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/loggeduser/devicetoken/{id}",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Cancella il token device (smartphone) associato a l'utente",
+          "tags": [
+            "LoggedUser"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/loggeduser/image",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Imposta una immagine profilo per l'utente loggato",
+          "tags": [
+            "LoggedUser"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/loggeduser/logout",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Esegue il logout dell'utente",
+          "tags": [
+            "LoggedUser"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/lots",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the lots list",
+          "tags": [
+            "Lot"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new lot",
+          "tags": [
+            "Lot"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/lots/{idLot}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce molto",
+          "tags": [
+            "Lot"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Aggiorna dati lotto",
+          "tags": [
+            "Lot"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/lots/{idlot}",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Elimina molto",
+          "tags": [
+            "Lot"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/machineDataTracking",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the Storages list",
+          "tags": [
+            "MachineDataTracking"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new machine data tracking",
+          "tags": [
+            "MachineDataTracking"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/machineDataTracking/list",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create new machine data tracking by a list",
+          "tags": [
+            "MachineDataTracking"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/machineDataTracking/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Return Machine data tracking",
+          "tags": [
+            "MachineDataTracking"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update Machine data tracking",
+          "tags": [
+            "MachineDataTracking"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete Machine data tracking",
+          "tags": [
+            "MachineDataTracking"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/messagegroups",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista (id) di tutte le chat dell'utente loggato",
+          "tags": [
+            "MessageGroups"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/messagegroups/{idGroup}",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Dato l'id di un gruppo segna tutto il thread dei messaggi come letti",
+          "tags": [
+            "MessageGroups"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/messagegroups/{id}",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Elimina tutto il thread dei messaggi",
+          "tags": [
+            "MessageGroups"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/messages",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce tutti i messaggi dell'utente loggato",
+          "tags": [
+            "Message"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Crea e invia un messaggio",
+          "tags": [
+            "Message"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/messages/contacts",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista dei contatti a cui è possibile inviare un messaggio",
+          "tags": [
+            "Message"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/messages/unread",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce solo i messaggi non letti dell'utente loggato",
+          "tags": [
+            "Message"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/messages/{idmessage}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce un messaggio specifico",
+          "tags": [
+            "Message"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a message",
+          "tags": [
+            "Message"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/messages/{id}",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Segna un messaggio specifico a letto",
+          "tags": [
+            "Message"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/notifications",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Scarica le notifiche globali e messaggi, provenienti da aziende esterne",
+          "tags": [
+            "GlobalNotification"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/officesType",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the list of office types (contact locations)",
+          "tags": [
+            "OfficeType"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new office type",
+          "tags": [
+            "OfficeType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/officesType/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the office type by id",
+          "tags": [
+            "OfficeType"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the office type",
+          "tags": [
+            "OfficeType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/officesType/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the office type",
+          "tags": [
+            "OfficeType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/officesType/{id}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted office type",
+          "tags": [
+            "OfficeType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/paymentterms",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the list of payment terms with the configuration lines.",
+          "tags": [
+            "PaymentTerm"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new payment term",
+          "tags": [
+            "PaymentTerm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/paymentterms/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the payment term",
+          "tags": [
+            "PaymentTerm"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the payment term",
+          "tags": [
+            "PaymentTerm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/paymentterms/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the payment term",
+          "tags": [
+            "PaymentTerm"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/paymenttype",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the payment type list",
+          "tags": [
+            "PaymentType"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new payment type",
+          "tags": [
+            "PaymentType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/paymenttype/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the payment type",
+          "tags": [
+            "PaymentType"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the payment type",
+          "tags": [
+            "PaymentType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/paymenttype/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the payment type",
+          "tags": [
+            "PaymentType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/paymenttype/{id}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted payment type",
+          "tags": [
+            "PaymentType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/personalactivities",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista delle attività personali",
+          "tags": [
+            "PersonalActivity"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Crea una nuova attività personale",
+          "tags": [
+            "PersonalActivity"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/personalactivities/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce una attività personale",
+          "tags": [
+            "PersonalActivity"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Aggiorna una attività personale",
+          "tags": [
+            "PersonalActivity"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Cancellazione di una attività personale",
+          "tags": [
+            "PersonalActivity"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "summary": "Update parziale su attività personale, da utilizzare per esempio per aggiornare solo lo stato a Completato",
+          "tags": [
+            "PersonalActivity"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/plugins/archivium/{idBu}/settings",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get Archivium business unit info",
+          "tags": [
+            "Plugin"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/plugins/bindcommerce/updatestock",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Richiesta aggiornamento giacenze",
+          "tags": [
+            "Plugin"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/pricelists",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista di:  1.Listini dello schema (versioni) -  2.Listini Cliente e Fornitore",
+          "tags": [
+            "Pricelist"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new pricelist",
+          "tags": [
+            "Pricelist"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/pricelists/pricelists/{id}/pricelistpos/{idMaterial}",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Update the pricelist pos",
+          "tags": [
+            "Pricelist"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete the pricelist pos",
+          "tags": [
+            "Pricelist"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/pricelists/schemes",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista di degli Schemi di Listini",
+          "tags": [
+            "Pricelist"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/pricelists/schemes/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce uno Schema",
+          "tags": [
+            "Pricelist"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/pricelists/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns price list rows",
+          "tags": [
+            "Pricelist"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update Pricelist",
+          "tags": [
+            "Pricelist"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a price list",
+          "tags": [
+            "Pricelist"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/pricelists/{id}/pricelistpos",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a new pricelist pos",
+          "tags": [
+            "Pricelist"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/procurementtype",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the procurement type list",
+          "tags": [
+            "ProcurementType"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new procurement type",
+          "tags": [
+            "ProcurementType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/procurementtype/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the procurement type by id",
+          "tags": [
+            "ProcurementType"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the procurement type",
+          "tags": [
+            "ProcurementType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/procurementtype/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the procurement type",
+          "tags": [
+            "ProcurementType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/procurementtype/{id}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted procurement type",
+          "tags": [
+            "ProcurementType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/products",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the list of all the Products / Services in the Price List",
+          "tags": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/products/product",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create new Product/Service",
+          "tags": [
+            "Product"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a Product/Service",
+          "tags": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/products/variants",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Aggiorna la lista delle combinazioni delle Caratteristiche (es. Taglie, Colori, ...) sul Prodotto",
+          "tags": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/products/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get a Product/Service",
+          "tags": [
+            "Product"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a Product/Service",
+          "tags": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/products/{id}/media",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Aggiunge una nuova immagine, presente nella galleria immagini, al prodotto/servizio",
+          "tags": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/products/{id}/variants",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista delle combinazioni delle Caratteristiche (es. Taglie, Colori, ...) sul Prodotto",
+          "tags": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/products/{id}/{idAttributeCombination}/bom",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a product bom",
+          "tags": [
+            "Product"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Upsert a product bom",
+          "tags": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/productsgroups",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista: Categorie di prodotti e servizi",
+          "tags": [
+            "ProductGroup"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new ProductGroup",
+          "tags": [
+            "ProductGroup"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/productsgroups/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce una Categoria",
+          "tags": [
+            "ProductGroup"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Aggiorna productGroup",
+          "tags": [
+            "ProductGroup"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a Product Group",
+          "tags": [
+            "ProductGroup"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/producttype",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the product type list",
+          "tags": [
+            "ProductType"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new product type",
+          "tags": [
+            "ProductType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/producttype/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the product type by id",
+          "tags": [
+            "ProductType"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update the product type",
+          "tags": [
+            "ProductType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/producttype/{id}/delete",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete the product type",
+          "tags": [
+            "ProductType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/producttype/{id}/recover",
+      "methods": [
+        {
+          "method": "PATCH",
+          "summary": "Recover the deleted product type",
+          "tags": [
+            "ProductType"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/goodreceiptstoinvoice",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create invoice from good receipts",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/goodsreceipt",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce tutte le entrate merci DDT",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Creates a goods receipt",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/goodsreceipt/{idDoc}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce il pdf di un DDT",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/invoices",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce tutte le fatture (di acquisto)",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Creates a purchase invoice",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/invoices/openbalance",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the vendors' open balance",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/invoices/{idDoc}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce il pdf di una fattura (di acquisto)",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/invoices/{id}/payments",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Crea i pagamenti di una fattura di acquisto",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/offers",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get the purchase offers' list",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a purchase offer",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/offers/{idDoc}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce il pdf di un preventivo (di acquisto)",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/orders",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get purchase orders' list",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Creates a purchase order",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/orders/{idDoc}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce il pdf di un ordine (di acquisto)",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/tickets",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get the purchase tickets' list",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a purchase ticket",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/vendorpayment",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns all vendor payments",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a vendor payment",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/vendorpayment/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a vendor payment from id",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/writeoff",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get all purchase writeoffs",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a purchase writeoff",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{idDoc}/attachment",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce l'allegato di un documento",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Allega un file (immagine) ad un documento",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Rimuove un allegato dal documento",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{idDoc}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce il pdf di un documenento di acquisto",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{idDoc}/vendorpayment",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a vendor payment from idDoc",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/goodreceipttoreturn",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create vendor return from good receipt",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/goodsreceipt",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a goods receipt",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a goods receipt",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a goods receipt",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/invoices",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a purchase invoice",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a purchase invoice",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a purhase invoice",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/invoicetocreditnote",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create purchase credit note from purchase invoice",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/invoicetoselfinvoice",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create self document from purchase invoice/credit note",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/offers",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get a purchase offer",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Edit a purchase offer",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a Purchase offer",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/offerstogoodsreceipt",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create good receipt from purchase offer",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/offerstoinvoice",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create purchase invoice from purchase offer",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/offerstoorder",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create purchase order from purchase offer",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/offerstosaleoffer",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a Sale Offer from a Purchase Offer",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/offerstosaleorder",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a Sale Order from a Purchase Offer",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/orders",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get a purchase order",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a purchase order",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a purchase order",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/orderstogoodsreceipt",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create good receipt from purchase order",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/orderstoinvoice",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create purchase invoice from purchase order",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/orderstosaleoffer",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a Sale Offer from a Purchase Order",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/orderstosaleorder",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a Sale Order from a Purchase Order",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/tickets",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get a purchase ticket",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a purchase ticket",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a purchase ticket",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/tickettowriteoff",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Storna uno Scontrino di Acquisto",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/vendorpayment",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Update a vendor payment",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete vendor payment",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/purchases/{id}/writeoff",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get a purchase writeoff",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a purchase writeoff",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a purchase writeoff",
+          "tags": [
+            "PuchaseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/repofile/{fileId}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce un file dell'Azienda, tra cui le immagini degli utenti aziendali.",
+          "tags": [
+            "RepoFile"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/repomedia/images",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Carica una nuova foto nella galleria immagini",
+          "tags": [
+            "RepoMedia"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/repomedia/{fileId}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce un file della galleria immagini, compresi i loghi delle aziende presenti sul marketplace",
+          "tags": [
+            "RepoMedia"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/customerpayment",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns all customer payments",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a customer payment",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/customerpayment/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a customer payment from id",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/goodissuestoinvoice",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create invoice from good issue",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/goodsissue",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns all goods issues (only headers)",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a goods issue",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/goodsissue/{idDoc}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce il PDF del DDT-Uscita merci",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/invoices",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista delle fatture di vendita (solo testata)",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Creates a sales invoice",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/invoices/openbalance",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the customers' open balance",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/invoices/{idDoc}/einvoice",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Crea fattura elettronica",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/invoices/{idDoc}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce il PDF di una Fattura,Scontrino e Ricevuta,Note debito e Note credito",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/invoices/{id}/payments",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Crea i pagamenti di una fattura di vendita",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/offers",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista dei Preventivi di vendita",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Crea un nuovo Preventivo di Vendita",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/offers/{idDoc}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce il pdf di un preventivo (di vendita)",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/orders",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns all sales orders",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Creates a sales order",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/orders/{idDoc}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce il pdf di un ordine (di vendita)",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/orderstogoodsissue",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create good issue from orders",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/orderstoinvoice",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create invoice from orders",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/reports",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns reports about sales",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/tickets",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista degli scontrini",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Creates a sales tickets",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/writeoff",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get all sale writeoffs",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a sale writeoff",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{idDoc}/attachment",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce gli allegato di un documento",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Allega un file (immagine) ad un documento",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Elimina l'allegato dal documento",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{idDoc}/customerpayment",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a customer payment from idDoc",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{idDoc}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Genera il pdf di un documento di vendita",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/customerpayment",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Update a customer payment",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a customer payment",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/goodissuestoproformainvoice",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a proforma invoice from good issue",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/goodissuetoinvoice",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create invoice from good issue",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/goodissuetoreturn",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create customer return from good issue",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/goodsissue",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a goods issue",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a goods issue",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a goods issue",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/invoices",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a sales invoice",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a sales invoice",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Elimina una fattura di vendita",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/invoicetocreditnote",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create credit note from invoice",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/offers",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce un preventivo (di vendita)",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Modifica un preventivo (di vendita)",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Elimina un preventivo (di vendita)",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/offerstogoodsissue",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create good issue from sale offer",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/offerstoinvoice",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Crea una Fattura da un Preventivo",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/offerstoorder",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Crea un Ordine da un Preventivo",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/offerstopurchaseoffer",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a Purchase Offer from a Sale Offer",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/offerstopurchaseorder",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a Purchase Order from a Sale Offer",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/orders",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce un Ordine di vendita",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Modifica un ordine (di vendita)",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Elimina un ordine (di vendita)",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/orderspayments",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Registra il totale dell'ordine di vendita come anticipo",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/orderstogoodsissue",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create good issue from sale order",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/orderstoinvoice",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Crea una Fattura da un Ordine",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/orderstoproformainvoice",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a proforma invoice from sale order",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/orderstopurchaseoffer",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a Purchase Offer from a Sale Order",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/orderstopurchaseorder",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a Purchase Order from a Sale Order",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/orderstoticket",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Crea uno Scontrino da un Ordine",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/proformainvoicetoinvoice",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create an invoice from a proforma invoice",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/tickets",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce uno scontrino",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Modifica uno scontrino (di vendita)",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Elimina uno scontrino",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/tickettowriteoff",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Storna uno Scontrino di Vendita",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/sales/{id}/writeoff",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get a sale writeoff",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a sale writeoff",
+          "tags": [
+            "SaleDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a sale writeoff",
+          "tags": [
+            "SaleDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/settings",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get settings",
+          "tags": [
+            "Settings"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Upsert setting",
+          "tags": [
+            "Settings"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/shipping/shippingcosts",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the list of all the Shipping Costs",
+          "tags": [
+            "Shipping"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new Shipping Cost",
+          "tags": [
+            "Shipping"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/shipping/shippingcosts/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a Shipping Cost",
+          "tags": [
+            "Shipping"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a Shipping Cost",
+          "tags": [
+            "Shipping"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a Shipping Cost",
+          "tags": [
+            "Shipping"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/shipping/shippingtype",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the list of all the Shipping Types",
+          "tags": [
+            "Shipping"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new Shipping Type",
+          "tags": [
+            "Shipping"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/shipping/shippingtype/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a shipping type",
+          "tags": [
+            "Shipping"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a Shipping Type",
+          "tags": [
+            "Shipping"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a Shipping Type",
+          "tags": [
+            "Shipping"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/social",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista dei post social pubblici",
+          "tags": [
+            "Social"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/social/notifies",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista delle notifiche social",
+          "tags": [
+            "Social"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/social/notifies/unread",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce le notifiche social non lette",
+          "tags": [
+            "Social"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/social/notifies/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce una notifica social",
+          "tags": [
+            "Social"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/stocks",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a new stock",
+          "tags": [
+            "Stock"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Aggiorna stock",
+          "tags": [
+            "Stock"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/stocks/avaibility",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la Disponibilità di un prodotto (tiene conto anche della merce impegnata)",
+          "tags": [
+            "Stock"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/stocks/avaibility/report",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns Analysis of Stock Availability",
+          "tags": [
+            "Stock"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/storageLocations",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the storage locations' list",
+          "tags": [
+            "StorageLocation"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new storage location",
+          "tags": [
+            "StorageLocation"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/storageLocations/{idLocation}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns a storage location",
+          "tags": [
+            "StorageLocation"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a storage location",
+          "tags": [
+            "StorageLocation"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a storage location",
+          "tags": [
+            "StorageLocation"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/storages",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Returns the Storages list",
+          "tags": [
+            "Storage"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new storage",
+          "tags": [
+            "Storage"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/storages/{idStorage}/storageLocations",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a new storage location",
+          "tags": [
+            "Storage"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/storages/{idStorage}/storageLocations/{idLocation}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Return a storage location",
+          "tags": [
+            "Storage"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a storage location",
+          "tags": [
+            "Storage"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete storage location",
+          "tags": [
+            "Storage"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/storages/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Return Storage",
+          "tags": [
+            "Storage"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update Storage",
+          "tags": [
+            "Storage"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete Storage",
+          "tags": [
+            "Storage"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/tasks/notifies",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista delle notifiche sui Progetti",
+          "tags": [
+            "Task"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/tasks/notifies/unread",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista delle notifiche non lette, dei Progetti",
+          "tags": [
+            "Task"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/tasks/notifies/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce una notifica del Progetto",
+          "tags": [
+            "Task"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/tilby/sales",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Creates sales coming from Tilby",
+          "tags": [
+            "Tilby Sales"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/um",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get the measurement units' list",
+          "tags": [
+            "Um"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new measurement unit",
+          "tags": [
+            "Um"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/um/{idUm}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get a measurement unit",
+          "tags": [
+            "Um"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a measurement unit",
+          "tags": [
+            "Um"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a measurement unit",
+          "tags": [
+            "Um"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/users",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista di tutti gli utenti presenti nel sistema",
+          "tags": [
+            "User"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Create a new user",
+          "tags": [
+            "User"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/users/agentcommission",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get agents' commissions",
+          "tags": [
+            "User"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Add agent commission",
+          "tags": [
+            "User"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/users/agentcommission/{idUser}/{idBu}/{idMaterial}/{idCustomer}/{idMaterialGroup}/{dscFrom}/{dscTo}",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Delete an agent commission",
+          "tags": [
+            "User"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/users/{idUser}/authprofiles",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Add authorization profile to user",
+          "tags": [
+            "User"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/users/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce un utente",
+          "tags": [
+            "User"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update an existing user",
+          "tags": [
+            "User"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete an existing user",
+          "tags": [
+            "User"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/vatsettlement",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Return Vat Settlement list",
+          "tags": [
+            "VatSettlement"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Generate a Vat Settlement",
+          "tags": [
+            "VatSettlement"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/vatsettlement/{id}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Return a Vat Settlement",
+          "tags": [
+            "VatSettlement"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Update a Vat Settlement",
+          "tags": [
+            "VatSettlement"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a Vat Settlement",
+          "tags": [
+            "VatSettlement"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/vatsettlement/{id}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Return a Vat Settlement's PDF",
+          "tags": [
+            "VatSettlement"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/vendors",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce la lista dei Fornitori",
+          "tags": [
+            "Vendor"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Creazione Fornitore con annesso Contatto",
+          "tags": [
+            "Vendor"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/vendors/{idVendor}/quota",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get vendor quota",
+          "tags": [
+            "Vendor"
+          ]
+        },
+        {
+          "method": "POST",
+          "summary": "Creates or update vendor quota",
+          "tags": [
+            "Vendor"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/vendors/{idVendor}/quota/{idMaterial}",
+      "methods": [
+        {
+          "method": "DELETE",
+          "summary": "Deletes a vendor quota",
+          "tags": [
+            "Vendor"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/vendors/{idvendor}",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce un Fornitore",
+          "tags": [
+            "Vendor"
+          ]
+        },
+        {
+          "method": "PUT",
+          "summary": "Aggiorna dati Fornitore e dati Contatto",
+          "tags": [
+            "Vendor"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Elimina un Fornitore",
+          "tags": [
+            "Vendor"
+          ]
+        },
+        {
+          "method": "PATCH",
+          "summary": "Aggiorna alcuni campi del Fornitore",
+          "tags": [
+            "Vendor"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/vendors/{idvendor}/report",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Restituisce alcuni dati sul fatturato e pagamenti",
+          "tags": [
+            "Vendor"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/warehouse/backflushing",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get all backflushings",
+          "tags": [
+            "WarehouseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/warehouse/internalmovement",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get all internal material movement documents",
+          "tags": [
+            "WarehouseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/warehouse/materialmovement",
+      "methods": [
+        {
+          "method": "POST",
+          "summary": "Create a material movement document",
+          "tags": [
+            "WarehouseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/warehouse/rectification",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get all rectifications",
+          "tags": [
+            "WarehouseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/warehouse/{idDoc}/pdf",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get a material movement document pdf",
+          "tags": [
+            "WarehouseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/warehouse/{id}/backflushing",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get a backflushing",
+          "tags": [
+            "WarehouseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/warehouse/{id}/internalmovement",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get an internal material movement document",
+          "tags": [
+            "WarehouseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/warehouse/{id}/materialmovement",
+      "methods": [
+        {
+          "method": "PUT",
+          "summary": "Update a material movement document",
+          "tags": [
+            "WarehouseDocument"
+          ]
+        },
+        {
+          "method": "DELETE",
+          "summary": "Delete a material movement",
+          "tags": [
+            "WarehouseDocument"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/warehouse/{id}/rectification",
+      "methods": [
+        {
+          "method": "GET",
+          "summary": "Get a rectification",
+          "tags": [
+            "WarehouseDocument"
+          ]
+        }
+      ]
+    }
+  ]
+}

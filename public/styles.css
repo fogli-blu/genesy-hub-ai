@@ -487,10 +487,10 @@ input:focus { border-color: var(--accent); }
 .sum-card .sum-val { font-size: 18px; font-weight: 700; }
 .toolbar { display: flex; gap: 10px; margin-bottom: 12px; }
 .toolbar input { max-width: 380px; }
-.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.table-wrap { overflow: auto; max-height: 68vh; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .data-table th, .data-table td { padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; }
-.data-table th { background: var(--surface-2); color: var(--muted); font-size: 12px; }
+.data-table th { position: sticky; top: 0; z-index: 2; background: var(--surface-2); color: var(--muted); font-size: 12px; box-shadow: inset 0 -1px 0 var(--border); }
 .data-table tr:hover td { background: rgba(255,255,255,0.03); }
 .card {
   background: var(--surface);

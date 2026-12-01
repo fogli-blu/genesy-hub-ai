@@ -16,9 +16,21 @@ import {
   getCommessaDetail
 } from './lib/connectors/cruscotto.js';
 import { getCantieriStatus, searchCantieri, getCantiereDetail } from './lib/connectors/cantieri.js';
-import { getGiobbyLiveStatus } from './lib/connectors/giobby-live.js';
+import {
+  getGiobbyLiveStatus,
+  getGiobbyBilancioInventario,
+  saveInventarioRettifica,
+  deleteInventarioRettifica,
+  warmGiobbyCache
+} from './lib/connectors/giobby-live.js';
 import { getDriveAppsStatus } from './lib/connectors/drive-apps.js';
 import { runAiQuery } from './lib/ai-engine.js';
+import {
+  getStoricoAiList,
+  analyzePagamentiIntEstFromMarginalita,
+  archiveToStoricoAi,
+  removeFromStoricoAi
+} from './lib/storico-ai.js';
 import {
   readPillarStore,
   writePillarStore,
@@ -113,6 +125,11 @@ const server = http.createServer(async (req, res) => {
   const config = loadConfig();
   const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
   const urlPath = parsedUrl.pathname;
+
+  if (urlPath === '/favicon.ico') {
+    res.writeHead(204);
+    return res.end();
+  }
 
   if (urlPath === '/api/health' && req.method === 'GET') {
     return sendJson(res, 200, { ok: true, status: 'up', ts: new Date().toISOString() });
@@ -417,6 +434,129 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, getCalendarioPose({ query: q, posatore, soloConfermate, limit }, user, config));
       }
 
+      if (urlPath === '/api/hub/inventario-bilancio' && req.method === 'GET') {
+        const storage = parsedUrl.searchParams.get('storage') || 'all';
+        const query = parsedUrl.searchParams.get('q') || '';
+        const sede = parsedUrl.searchParams.get('sede') || 'romagna';
+        const onlyNoPrice = parsedUrl.searchParams.get('onlyNoPrice') === 'true';
+        const includeExcluded = parsedUrl.searchParams.get('includeExcluded') === 'true';
+        const refresh = parsedUrl.searchParams.get('refresh') === 'true';
+        const limit = Number(parsedUrl.searchParams.get('limit')) || 1000;
+        return sendJson(res, 200, await getGiobbyBilancioInventario({ storage, query, sede, onlyNoPrice, includeExcluded, refresh, limit }, user, config));
+      }
+
+      if (urlPath === '/api/hub/inventario-bilancio/rettifica' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = saveInventarioRettifica(body, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath.startsWith('/api/hub/inventario-bilancio/rettifica/') && req.method === 'DELETE') {
+        const key = decodeURIComponent(urlPath.slice('/api/hub/inventario-bilancio/rettifica/'.length));
+        const out = deleteInventarioRettifica(key, config);
+        return sendJson(res, out.ok ? 200 : 404, out);
+      }
+
+      if (urlPath === '/api/hub/inventario-bilancio/export.csv' && req.method === 'GET') {
+        const storage = parsedUrl.searchParams.get('storage') || 'all';
+        const query = parsedUrl.searchParams.get('q') || '';
+        const sede = parsedUrl.searchParams.get('sede') || 'romagna';
+        const onlyNoPrice = parsedUrl.searchParams.get('onlyNoPrice') === 'true';
+        const data = await getGiobbyBilancioInventario({ storage, query, sede, onlyNoPrice, limit: 2000 }, user, config);
+        if (!data.ok) return sendJson(res, 500, data);
+        const csvRows = [
+          ['Magazzino Cod.', 'Magazzino', 'Codice Articolo', 'Descrizione', 'Categoria', 'Fornitore', 'UM', 'Giacenza', 'Disponibile', 'Impegnata', 'Prezzo Unit. (€)', 'Valore Totale (€)', 'Fonte Prezzo']
+        ];
+        for (const it of (data.items || [])) {
+          csvRows.push([
+            it.magazzino_cod,
+            it.magazzino,
+            it.codice,
+            it.descrizione,
+            it.categoria,
+            it.fornitore,
+            it.um,
+            it.giacenza,
+            it.disponibile,
+            it.impegnata,
+            it.prezzo_unitario,
+            it.valore_totale,
+            it.fonte_prezzo
+          ]);
+        }
+        return sendCsv(res, 'inventario_bilancio_g26_mb.csv', csvRows);
+      }
+
+      if (urlPath === '/api/hub/storico-ai' && req.method === 'GET') {
+        const items = getStoricoAiList(config);
+        return sendJson(res, 200, { ok: true, total: items.length, items });
+      }
+
+      if (urlPath === '/api/hub/storico-ai/preview' && req.method === 'GET') {
+        const fromYear = Number(parsedUrl.searchParams.get('fromYear')) || 2025;
+        const toYear = Number(parsedUrl.searchParams.get('toYear')) || 2026;
+        const query = parsedUrl.searchParams.get('q') || '';
+        const onlyEligible = parsedUrl.searchParams.get('onlyEligible') === 'true';
+        const billingFilter = parsedUrl.searchParams.get('filter') || '';
+        const m = computeMarginalitaAndCashflow({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, user, config);
+        const scan = analyzePagamentiIntEstFromMarginalita(m, { fromYear, toYear, query, onlyEligible, billingFilter }, config);
+        return sendJson(res, 200, scan);
+      }
+
+      if (urlPath === '/api/hub/storico-ai/export.csv' && req.method === 'GET') {
+        const fromYear = Number(parsedUrl.searchParams.get('fromYear')) || 2025;
+        const toYear = Number(parsedUrl.searchParams.get('toYear')) || 2026;
+        const query = parsedUrl.searchParams.get('q') || '';
+        const billingFilter = parsedUrl.searchParams.get('filter') || '';
+        const m = computeMarginalitaAndCashflow({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, user, config);
+        const scan = analyzePagamentiIntEstFromMarginalita(m, { fromYear, toYear, query, billingFilter }, config);
+        if (!scan.ok) return sendJson(res, 500, scan);
+        const csvRows = [
+          ['Commessa', 'Cliente', 'Anno', 'Lavoro', '1° Acconto', '2° Acconto', 'Saldo', 'Altre FTV', 'Fatturato (€)', 'Incassato (€)', 'Da Incassare (€)', 'Stato']
+        ];
+        for (const r of (scan.rows || [])) {
+          const altreStr = (r.altre_ftv_items || [])
+            .map(x => `FTV ${x.doc_number || '?'} (${x.doc_date || '-'}) €${Number(x.amount || 0).toFixed(2)} [${x.pay_label}]`)
+            .join('; ') || '-';
+          csvRows.push([
+            r.commessa,
+            r.cliente,
+            r.anno,
+            r.tipo_lavoro,
+            r.acconto_1,
+            r.acconto_2,
+            r.saldo,
+            altreStr,
+            r.totale_fatturato,
+            r.totale_incassato,
+            r.totale_da_incassare,
+            r.stato_chiusura
+          ]);
+        }
+        return sendCsv(res, 'fatturazione_storico_ai_2025_2026.csv', csvRows);
+      }
+
+      if (urlPath === '/api/hub/storico-ai/confirm' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const fromYear = Number(body.fromYear) || 2025;
+        const toYear = Number(body.toYear) || 2026;
+        const keys = Array.isArray(body.commessa_keys) ? body.commessa_keys : [];
+        const m = computeMarginalitaAndCashflow({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, user, config);
+        const scan = analyzePagamentiIntEstFromMarginalita(m, { fromYear, toYear, onlyEligible: true }, config);
+        if (!scan.ok) return sendJson(res, 500, scan);
+        const filterSet = keys.length > 0 ? new Set(keys.map(k => String(k || '').toLowerCase().trim())) : null;
+        const toArchive = filterSet
+          ? scan.eligible_items.filter(x => filterSet.has(x.commessa_key) || filterSet.has(String(x.quote_code || '').toLowerCase()))
+          : scan.eligible_items;
+        return sendJson(res, 200, archiveToStoricoAi(toArchive, user, config));
+      }
+
+      if (urlPath.startsWith('/api/hub/storico-ai/') && req.method === 'DELETE') {
+        const key = decodeURIComponent(urlPath.slice('/api/hub/storico-ai/'.length));
+        const out = removeFromStoricoAi(key, config);
+        return sendJson(res, out.ok ? 200 : 404, out);
+      }
+
       if (urlPath === '/api/genesy/stats' && req.method === 'GET') {
         const sede = parsedUrl.searchParams.get('sede') || 'romagna';
         const fromDate = parsedUrl.searchParams.get('from') || '';
@@ -459,4 +599,7 @@ const PORT = Number(cfg.PORT) || 4180;
 const HOST = cfg.HOST || (process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
 server.listen(PORT, HOST, () => {
   console.log(`🚀 Hub AI Commesse & Cantieri avviato su http://${HOST}:${PORT}`);
+  setTimeout(() => {
+    warmGiobbyCache(cfg).catch(() => {});
+  }, 1500);
 });

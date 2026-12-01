@@ -52,6 +52,8 @@
       <button class="view-btn" data-view="calendario-pose" type="button">📅 Calendario Pose</button>
       <button class="view-btn" data-view="rapportini" type="button">🛠️ Rapportini &amp; Listini Posa</button>
       <button class="view-btn" data-view="scadenze" type="button">🛡️ Scadenze &amp; Sicurezza</button>
+      <button class="view-btn" data-view="storico-ai" type="button">💶 Fatturazione &amp; Storico AI</button>
+      <button class="view-btn" data-view="inventario" type="button">📦 Inventario Bilancio</button>
     </nav>
 
     <main id="view-ai" class="main-grid">
@@ -326,6 +328,154 @@
         </div>
       </div>
     </section>
+
+    <!-- VIEW: FATTURAZIONE & STORICO AI (2025/2026) -->
+    <section id="view-storico-ai" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="storico-search" type="search" placeholder="Cerca commessa o cliente..." />
+        <select id="storico-filter" style="max-width:270px">
+          <option value="all">Tutte le commesse 2025/2026</option>
+          <option value="acconti_da_incassare">🔴 Acconti inviati da incassare</option>
+          <option value="acconti_pagati_no_saldo">🟡 Acconti pagati (in attesa saldo)</option>
+          <option value="saldi_da_incassare">⏳ Saldi inviati da incassare</option>
+          <option value="saldi_pagati">✅ Saldi pagati (Pronte per Storico AI)</option>
+          <option value="nessuna_ftv">⚪ Nessuna FTV emessa</option>
+        </select>
+        <button id="storico-preview-btn" class="btn-ghost" type="button">🔍 Aggiorna</button>
+        <button id="storico-export-csv" class="btn-ghost" type="button">📥 Esporta CSV</button>
+        <button id="storico-confirm-btn" class="btn-primary" type="button" disabled>✅ Conferma Archiviazione in Storico AI (0)</button>
+      </div>
+      <div id="storico-summary" class="summary-cards"></div>
+      <div class="card" style="margin-bottom:14px">
+        <h3>Stato Fatturazione &amp; Pagamenti 2025/2026 (INT* / EST*)</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Commessa</th>
+                <th>Cliente</th>
+                <th>Anno</th>
+                <th>Lavoro</th>
+                <th>1° Acconto</th>
+                <th>2° Acconto</th>
+                <th>Saldo</th>
+                <th>Altre FTV</th>
+                <th>Fatturato</th>
+                <th>Incassato</th>
+                <th>Da Incassare</th>
+                <th>Stato</th>
+              </tr>
+            </thead>
+            <tbody id="storico-preview-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Commesse Archiviate in Storico AI (escluse dalle ricerche ordinarie)</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Commessa</th>
+                <th>Cliente</th>
+                <th>Lavoro</th>
+                <th>Codice Saldo</th>
+                <th>FTV</th>
+                <th>Data FTV</th>
+                <th>Importo</th>
+                <th>Archiviata il</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="storico-archived-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: INVENTARIO BILANCIO (G26 + MB) -->
+    <section id="view-inventario" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="inv-search" type="search" placeholder="Cerca codice, descrizione, categoria o fornitore..." />
+        <select id="inv-storage" style="max-width:250px">
+          <option value="all">G26 + Magazzino Base (MB)</option>
+          <option value="G26">Solo G26 (Giacenza 26)</option>
+          <option value="MB">Solo MB (Magazzino Base PR)</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+          <input id="inv-no-price" type="checkbox" style="width:auto" /> Solo senza prezzo
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+          <input id="inv-include-excluded" type="checkbox" style="width:auto" /> Mostra esclusi
+        </label>
+        <button id="inv-refresh" class="btn-ghost" type="button">🔄 Aggiorna Live</button>
+        <button id="inv-export-csv" class="btn-primary" type="button">📥 Esporta CSV Bilancio</button>
+      </div>
+      <div id="inv-summary" class="summary-cards"></div>
+      <div id="inv-card-g26" class="card" style="margin-bottom:14px">
+        <h3 id="inv-title-g26">📦 G26 — GIACENZA 26</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Codice</th>
+                <th>Descrizione</th>
+                <th>Categoria</th>
+                <th>UM</th>
+                <th>Giacenza</th>
+                <th>Prezzo Unit.</th>
+                <th>Valore Totale</th>
+                <th>Fonte Prezzo</th>
+                <th>Rettifica</th>
+              </tr>
+            </thead>
+            <tbody id="inv-tbody-g26"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="inv-card-mb" class="card">
+        <h3 id="inv-title-mb">🏭 MB — MAGAZZINO BASE PR</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Codice</th>
+                <th>Descrizione</th>
+                <th>Categoria</th>
+                <th>UM</th>
+                <th>Giacenza</th>
+                <th>Prezzo Unit.</th>
+                <th>Valore Totale</th>
+                <th>Fonte Prezzo</th>
+                <th>Rettifica</th>
+              </tr>
+            </thead>
+            <tbody id="inv-tbody-mb"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL RETTIFICA INVENTARIO -->
+    <div id="inv-rettifica-modal" class="modal hidden">
+      <div class="modal-card">
+        <h3 id="inv-ret-title">Rettifica Articolo Bilancio</h3>
+        <form id="inv-ret-form" class="form-stack">
+          <input id="inv-ret-mag" type="hidden" />
+          <input id="inv-ret-cod" type="hidden" />
+          <label>Giacenza rettificata <input id="inv-ret-qty" type="number" step="any" placeholder="Lascia vuoto per usare Giobby" /></label>
+          <label>Prezzo Unitario (€) <input id="inv-ret-price" type="number" step="any" placeholder="Lascia vuoto per usare Giobby" /></label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input id="inv-ret-exclude" type="checkbox" style="width:auto" /> Escludi dal calcolo bilancio
+          </label>
+          <label>Nota rettifica <input id="inv-ret-note" type="text" placeholder="Es. Giacenza reale da conta fisica" /></label>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+            <button id="inv-ret-cancel" class="btn-ghost" type="button">Annulla</button>
+            <button type="submit" class="btn-primary">Salva Rettifica</button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL DETTAGLIO MARGINALITA / DDT -->
