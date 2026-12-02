@@ -1492,24 +1492,31 @@ function renderInventarioRows(tbody, list) {
       <td class="muted-small">${escapeHtml(it.fonte_prezzo)}</td>
       <td style="white-space:nowrap">
         <button class="btn-ghost btn-inv-edit" type="button" title="Rettifica">✏️</button>
-        ${it.possibile_uscito && !it.escluso ? '<button class="btn-ghost btn-inv-quick-exclude" type="button" title="Escludi dal bilancio (già uscito)">🗄️</button>' : ''}
+        ${!it.escluso ? '<button class="btn-ghost btn-inv-quick-exclude" type="button" title="Sposta in Storico / Escludi dal bilancio">🗄️</button>' : ''}
         ${it.rettificato ? '<button class="btn-ghost btn-inv-reset" type="button" title="Ripristina Giobby">↩️</button>' : ''}
       </td>
     `;
     tr.querySelector('.btn-inv-quick-exclude')?.addEventListener('click', async () => {
-      const pu = it.possibile_uscito;
-      await api('/api/hub/inventario-bilancio/rettifica', {
-        method: 'POST',
-        body: JSON.stringify({
-          magazzino_cod: it.magazzino_cod,
-          codice: it.codice,
-          giacenza: it.giacenza,
-          prezzo_unitario: it.prezzo_unitario,
-          exclude: true,
-          note: `Escluso: cliente ${pu.cliente} (${pu.commessa || '-'} · ${pu.stato})`
-        })
-      });
-      await loadInventarioBilancio(false);
+      try {
+        const pu = it.possibile_uscito;
+        const note = pu
+          ? `Spostato in Storico: cliente ${pu.cliente} (${pu.commessa || '-'} · ${pu.stato})`
+          : 'Spostato in Storico Inventario';
+        await api('/api/hub/inventario-bilancio/rettifica', {
+          method: 'POST',
+          body: JSON.stringify({
+            magazzino_cod: it.magazzino_cod,
+            codice: it.codice,
+            giacenza: it.giacenza,
+            prezzo_unitario: it.prezzo_unitario,
+            exclude: true,
+            note
+          })
+        });
+        await loadInventarioBilancio(false);
+      } catch (err) {
+        alert(`Errore spostamento in storico: ${err.message}`);
+      }
     });
     tr.querySelector('.btn-inv-edit')?.addEventListener('click', () => {
       $('#inv-ret-title').textContent = `Rettifica: ${it.codice} (${it.magazzino_cod})`;
@@ -1547,19 +1554,23 @@ async function loadInventarioBilancio(forceRefresh = false) {
   tbodyMb.innerHTML = '<tr><td colspan="9">Caricamento Magazzino Base da Giobby...</td></tr>';
 
   try {
-    const data = await api(`/api/hub/inventario-bilancio?storage=${encodeURIComponent(storage)}&q=${encodeURIComponent(q)}&onlyNoPrice=${onlyNoPrice}&includeExcluded=${includeExcluded}&onlyPossibleOut=${onlyPossibleOut}&refresh=${forceRefresh}&limit=1500`);
+    const data = await api(`/api/hub/inventario-bilancio?storage=${encodeURIComponent(storage)}&q=${encodeURIComponent(q)}&onlyNoPrice=${onlyNoPrice}&includeExcluded=true&onlyPossibleOut=${onlyPossibleOut}&refresh=${forceRefresh}&limit=1500`);
     const s = data.summary || {};
+    const allItems = data.items || [];
+    const excludedItems = allItems.filter(x => x.escluso);
+    const visibleItems = includeExcluded ? allItems : allItems.filter(x => !x.escluso);
+
     $('#inv-summary').innerHTML = `
       <div class="summary-card"><span>Valore Totale Bilancio</span><strong class="pos">${fmtEur(s.valore_totale_bilancio)}</strong></div>
       <div class="summary-card"><span>G26 Giacenza 26 (${s.g26_articoli || 0} art.)</span><strong>${fmtEur(s.g26_valore)}</strong></div>
       <div class="summary-card"><span>MB Magazzino Base (${s.mb_articoli || 0} art.)</span><strong>${fmtEur(s.mb_valore)}</strong></div>
-      <div class="summary-card"><span>Articoli Totali</span><strong>${s.totale_articoli || 0}</strong></div>
+      <div class="summary-card"><span>Articoli Attivi</span><strong>${(s.g26_articoli || 0) + (s.mb_articoli || 0)}</strong></div>
       <div class="summary-card"><span>Possibili Usciti</span><strong class="badge-warn">${s.possibili_usciti || 0}</strong></div>
+      <div class="summary-card"><span>In Storico / Esclusi</span><strong>${excludedItems.length}</strong></div>
       <div class="summary-card"><span>Senza Prezzo</span><strong class="${s.articoli_senza_prezzo > 0 ? 'neg' : ''}">${s.articoli_senza_prezzo || 0}</strong></div>
     `;
-    const items = data.items || [];
-    const g26Items = items.filter(x => x.magazzino_cod === 'G26');
-    const mbItems = items.filter(x => x.magazzino_cod === 'MB');
+    const g26Items = visibleItems.filter(x => x.magazzino_cod === 'G26');
+    const mbItems = visibleItems.filter(x => x.magazzino_cod === 'MB');
 
     if ($('#inv-title-g26')) {
       $('#inv-title-g26').textContent = `📦 G26 — GIACENZA 26 (${g26Items.length} articoli · ${fmtEur(s.g26_valore)})`;
@@ -1570,6 +1581,32 @@ async function loadInventarioBilancio(forceRefresh = false) {
 
     renderInventarioRows(tbodyG26, g26Items);
     renderInventarioRows(tbodyMb, mbItems);
+
+    const cardStorico = $('#inv-card-storico');
+    const tbodyStorico = $('#inv-tbody-storico');
+    if (cardStorico && tbodyStorico) {
+      cardStorico.classList.toggle('hidden', excludedItems.length === 0);
+      if ($('#inv-title-storico')) {
+        $('#inv-title-storico').textContent = `🗄️ Storico Inventario / Articoli Esclusi dal Bilancio (${excludedItems.length})`;
+      }
+      tbodyStorico.innerHTML = '';
+      for (const it of excludedItems) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><code>${escapeHtml(it.magazzino_cod)}</code></td>
+          <td><code>${escapeHtml(it.codice)}</code></td>
+          <td><strong>${escapeHtml(it.descrizione)}</strong></td>
+          <td>${Number(it.giacenza || 0).toLocaleString('it-IT', { maximumFractionDigits: 2 })} ${escapeHtml(it.um)}</td>
+          <td class="muted-small">${escapeHtml(it.rettifica_note || '-')}</td>
+          <td><button class="btn-ghost btn-inv-restore" type="button">↩️ Ripristina</button></td>
+        `;
+        tr.querySelector('.btn-inv-restore')?.addEventListener('click', async () => {
+          await api(`/api/hub/inventario-bilancio/rettifica/${encodeURIComponent(it.rettifica_key)}`, { method: 'DELETE' });
+          await loadInventarioBilancio(false);
+        });
+        tbodyStorico.appendChild(tr);
+      }
+    }
   } catch (err) {
     tbodyG26.innerHTML = `<tr><td colspan="9" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
     tbodyMb.innerHTML = `<tr><td colspan="9" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
