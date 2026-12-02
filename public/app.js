@@ -1155,6 +1155,70 @@ function renderFtvBadges(items) {
   }).join('');
 }
 
+function setStoricoDisplayMode(mode) {
+  const isGrid = mode !== 'table';
+  $('#storico-mode-grid')?.classList.toggle('active', isGrid);
+  $('#storico-mode-table')?.classList.toggle('active', !isGrid);
+  $('#storico-grid-wrap')?.classList.toggle('hidden', !isGrid);
+  $('#storico-table-wrap')?.classList.toggle('hidden', isGrid);
+}
+
+function renderBillingCard(r) {
+  const tot = Number(r.totale_fatturato) || 0;
+  const inc = Number(r.totale_incassato) || 0;
+  const daInc = Number(r.totale_da_incassare) || 0;
+  const pct = tot > 0 ? Math.min(100, Math.round((inc / tot) * 100)) : 0;
+  const stateHtml = STORICO_STATE_BADGE[r.stato_chiusura] || escapeHtml(r.stato_chiusura);
+
+  const card = document.createElement('div');
+  card.className = 'billing-card';
+  card.innerHTML = `
+    <div class="billing-card-head">
+      <div>
+        <div class="billing-card-client">${escapeHtml(r.cliente)}</div>
+        <div class="billing-card-meta"><code>${escapeHtml(r.commessa)}</code> · ${escapeHtml(String(r.anno))} · ${escapeHtml(r.tipo_lavoro)}</div>
+      </div>
+      <div>${stateHtml}</div>
+    </div>
+    <div class="billing-kpis">
+      <div>
+        <div class="billing-kpi-label">Fatturato</div>
+        <div class="billing-kpi-val">${fmtEur(tot)}</div>
+      </div>
+      <div>
+        <div class="billing-kpi-label">Incassato (${pct}%)</div>
+        <div class="billing-kpi-val pos">${fmtEur(inc)}</div>
+      </div>
+      <div>
+        <div class="billing-kpi-label">Da Incassare</div>
+        <div class="billing-kpi-val ${daInc > 0 ? 'neg' : ''}">${fmtEur(daInc)}</div>
+      </div>
+    </div>
+    <div class="billing-progress" title="Incassato ${pct}%">
+      <div class="billing-progress-bar" style="width:${pct}%"></div>
+    </div>
+    <div class="billing-steps">
+      <div class="billing-step">
+        <div class="billing-step-title">1° Acconto</div>
+        <div>${renderFtvBadges(r.acconti_1_items)}</div>
+      </div>
+      <div class="billing-step">
+        <div class="billing-step-title">2° Acconto</div>
+        <div>${renderFtvBadges(r.acconti_2_items)}</div>
+      </div>
+      <div class="billing-step">
+        <div class="billing-step-title">Saldo</div>
+        <div>${renderFtvBadges(r.saldo_items)}</div>
+      </div>
+      <div class="billing-step">
+        <div class="billing-step-title">Altre FTV</div>
+        <div>${renderFtvBadges(r.altre_ftv_items)}</div>
+      </div>
+    </div>
+  `;
+  return card;
+}
+
 async function loadStoricoAiView() {
   await Promise.all([loadStoricoAiPreview(), loadStoricoAiArchived()]);
 }
@@ -1163,9 +1227,11 @@ async function loadStoricoAiPreview() {
   const q = $('#storico-search')?.value.trim() || '';
   const filter = $('#storico-filter')?.value || 'all';
   const tbody = $('#storico-preview-tbody');
+  const grid = $('#storico-grid-wrap');
   const confirmBtn = $('#storico-confirm-btn');
   if (!tbody) return;
   tbody.innerHTML = '<tr><td colspan="12">Analisi fatturazione e pagamenti 2025/2026 in corso...</td></tr>';
+  if (grid) grid.innerHTML = '<div class="muted-small">Analisi fatturazione e pagamenti 2025/2026 in corso...</div>';
   try {
     const data = await api(`/api/hub/storico-ai/preview?fromYear=2025&toYear=2026&q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`);
     const s = data.summary || {};
@@ -1184,9 +1250,11 @@ async function loadStoricoAiPreview() {
     const rows = data.rows || [];
     if (rows.length === 0) {
       tbody.innerHTML = '<tr><td colspan="12">Nessuna commessa trovata per i filtri selezionati.</td></tr>';
+      if (grid) grid.innerHTML = '<div class="muted-small">Nessuna commessa trovata per i filtri selezionati.</div>';
       return;
     }
     tbody.innerHTML = '';
+    if (grid) grid.innerHTML = '';
     for (const r of rows.slice(0, 200)) {
       const tr = document.createElement('tr');
       tr.innerHTML = `
@@ -1204,9 +1272,11 @@ async function loadStoricoAiPreview() {
         <td>${STORICO_STATE_BADGE[r.stato_chiusura] || escapeHtml(r.stato_chiusura)}</td>
       `;
       tbody.appendChild(tr);
+      if (grid) grid.appendChild(renderBillingCard(r));
     }
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="12" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+    if (grid) grid.innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
   }
 }
 
@@ -1245,6 +1315,8 @@ async function loadStoricoAiArchived() {
   }
 }
 
+$('#storico-mode-grid')?.addEventListener('click', () => setStoricoDisplayMode('grid'));
+$('#storico-mode-table')?.addEventListener('click', () => setStoricoDisplayMode('table'));
 $('#storico-preview-btn')?.addEventListener('click', loadStoricoAiPreview);
 $('#storico-filter')?.addEventListener('change', loadStoricoAiPreview);
 $('#storico-export-csv')?.addEventListener('click', async () => {

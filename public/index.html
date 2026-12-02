@@ -351,8 +351,15 @@
       </div>
       <div id="storico-summary" class="summary-cards"></div>
       <div class="card" style="margin-bottom:14px">
-        <h3>Stato Fatturazione &amp; Pagamenti 2025/2026 (INT* / EST*)</h3>
-        <div class="table-wrap">
+        <div class="card-header-row">
+          <h3 style="margin:0">Stato Fatturazione &amp; Pagamenti 2025/2026 (INT* / EST*)</h3>
+          <div class="view-mode-switch" role="group" aria-label="Modalità visualizzazione">
+            <button id="storico-mode-grid" class="btn-ghost view-mode-btn active" type="button">🗂️ Griglia</button>
+            <button id="storico-mode-table" class="btn-ghost view-mode-btn" type="button">📋 Tabella</button>
+          </div>
+        </div>
+        <div id="storico-grid-wrap" class="billing-grid"></div>
+        <div id="storico-table-wrap" class="table-wrap hidden">
           <table class="data-table">
             <thead>
               <tr>
