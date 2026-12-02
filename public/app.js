@@ -880,6 +880,28 @@ function renderCantiereEconomicModal(detail) {
   });
 }
 
+$('#btn-sync-live')?.addEventListener('click', async () => {
+  const btn = $('#btn-sync-live');
+  if (!btn || btn.disabled) return;
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Sync Genesy + Giobby...';
+  try {
+    const res = await api('/api/hub/sync-live', { method: 'POST', body: '{}' });
+    btn.textContent = `✅ Sync OK (${res.commesseCount} comm.)`;
+    await loadExplorer();
+    if (state.activeView && state.activeView !== 'ai') {
+      switchView(state.activeView);
+    }
+    setTimeout(() => { btn.textContent = orig; }, 3500);
+  } catch (err) {
+    alert(`Errore sync live: ${err.message}`);
+    btn.textContent = orig;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 $('#marg-refresh')?.addEventListener('click', loadMarginalita);
 $('#marg-export-csv')?.addEventListener('click', async () => {
   const q = $('#marg-search')?.value?.trim() || '';

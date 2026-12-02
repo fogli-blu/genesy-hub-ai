@@ -27,6 +27,7 @@ import { getDriveAppsStatus } from './lib/connectors/drive-apps.js';
 import { getMagazzinoListiniOverview, saveConciliazionePrezzo } from './lib/magazzino-listini.js';
 import { getCicloCommessa } from './lib/ciclo-commessa.js';
 import { annotatePossibleOutItems } from './lib/inventario-usciti.js';
+import { syncDirectGenesyAndGiobby } from './lib/cruscotto-sync.js';
 import { buildXlsxBuffer } from './lib/excel-export.js';
 import { runAiQuery } from './lib/ai-engine.js';
 import {
@@ -455,6 +456,11 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, getCalendarioPose({ query: q, posatore, soloConfermate, limit }, user, config));
       }
 
+      if (urlPath === '/api/hub/sync-live' && req.method === 'POST') {
+        const out = await syncDirectGenesyAndGiobby(config);
+        return sendJson(res, out.ok ? 200 : 500, out);
+      }
+
       if (urlPath === '/api/hub/ciclo-commessa' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
         return sendJson(res, 200, await getCicloCommessa({ query: q }, user, config));
@@ -735,4 +741,10 @@ server.listen(PORT, HOST, () => {
   setTimeout(() => {
     warmGiobbyCache(cfg).catch(() => {});
   }, 1500);
+  setTimeout(() => {
+    syncDirectGenesyAndGiobby(cfg).catch(() => {});
+  }, 15000);
+  setInterval(() => {
+    syncDirectGenesyAndGiobby(cfg).catch(() => {});
+  }, 60 * 60 * 1000);
 });
