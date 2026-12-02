@@ -1651,6 +1651,149 @@
       "note": "",
       "updated_at": "2026-12-01T12:38:35.705Z",
       "updated_by": "Amministratore (Accesso Completo)"
+    },
+    "MB::FOGIEL FRANK BATT..": {
+      "key": "MB::FOGIEL FRANK BATT..",
+      "magazzino_cod": "MB",
+      "codice": "FOGIEL FRANK BATT..",
+      "giacenza": -72,
+      "prezzo_unitario": 0,
+      "exclude": true,
+      "note": "Auto-Storico (Saldo pagato): FOGIEL FRANK · 90YF · FTV 553 (2026-08-31) €4181.21 [Pagata]",
+      "updated_at": "2026-12-02T16:30:23.203Z",
+      "updated_by": "Auto-Sync Saldo"
+    },
+    "MB::LODOLA CHIARA BATT": {
+      "key": "MB::LODOLA CHIARA BATT",
+      "magazzino_cod": "MB",
+      "codice": "LODOLA CHIARA BATT",
+      "giacenza": 84,
+      "prezzo_unitario": 0,
+      "exclude": true,
+      "note": "Auto-Storico (Saldo pagato): LODOLA CHIARA · 385M · FTV 244 (2026-05-05) €3240.05 [Pagata]",
+      "updated_at": "2026-12-02T16:30:23.205Z",
+      "updated_by": "Auto-Sync Saldo"
+    },
+    "MB::NONNA PINA BATT": {
+      "key": "MB::NONNA PINA BATT",
+      "magazzino_cod": "MB",
+      "codice": "NONNA PINA BATT",
+      "giacenza": -24,
+      "prezzo_unitario": 0,
+      "exclude": true,
+      "note": "Auto-Storico (Saldo pagato): CASA FAMIGLIA PER ANZIANI \"NONNA PINA\" · T7FF · FTV 596 (2026-09-22) €1392.54 [Pagata]",
+      "updated_at": "2026-12-02T16:30:23.205Z",
+      "updated_by": "Auto-Sync Saldo"
+    },
+    "MB::CAMAGGI MATTEO BATT": {
+      "key": "MB::CAMAGGI MATTEO BATT",
+      "magazzino_cod": "MB",
+      "codice": "CAMAGGI MATTEO BATT",
+      "giacenza": 93.6,
+      "prezzo_unitario": 0,
+      "exclude": true,
+      "note": "Auto-Storico (Saldo pagato): CAMAGGI MATTEO · K0MI · FTV 358 (2026-06-22) €3954.89 [Pagata]",
+      "updated_at": "2026-12-02T16:30:23.205Z",
+      "updated_by": "Auto-Sync Saldo"
+    },
+    "MB::MONTANARI ANDREA BATT": {
+      "key": "MB::MONTANARI ANDREA BATT",
+      "magazzino_cod": "MB",
+      "codice": "MONTANARI ANDREA BATT",
+      "giacenza": 40.8,
+      "prezzo_unitario": 0,
+      "exclude": true,
+      "note": "Auto-Storico (Saldo pagato): Andrea Montanari · D4FM · FTV 693 (2026-10-26) €2076.14 [Pagata]",
+      "updated_at": "2026-12-02T16:30:23.205Z",
+      "updated_by": "Auto-Sync Saldo"
+    },
+    "MB::FOGIEL FRANK... BATT": {
+      "key": "MB::FOGIEL FRANK... BATT",
+      "magazzino_cod": "MB",
+      "codice": "FOGIEL FRANK... BATT",
+      "giacenza": -7.2,
+      "prezzo_unitario": 0,
+      "exclude": true,
+      "note": "Auto-Storico (Saldo pagato): FOGIEL FRANK · 90YF · FTV 553 (2026-08-31) €4181.21 [Pagata]",
+      "updated_at": "2026-12-02T16:30:23.205Z",
+      "updated_by": "Auto-Sync Saldo"
+    },
+    "MB::ANSELMI CHIARA BATT": {
+      "key": "MB::ANSELMI CHIARA BATT",
+      "magazzino_cod": "MB",
+      "codice": "ANSELMI CHIARA BATT",
+      "giacenza": -0.7,
+      "prezzo_unitario": 0,
+      "exclude": true,
+      "note": "Auto-Storico (Saldo pagato): CHIARA ANSELMI · 18JI · FTV 205 (2026-04-22) €1782.70 [Pagata]",
+      "updated_at": "2026-12-02T16:30:23.205Z",
+      "updated_by": "Auto-Sync Saldo"
+    },
+    "MB::FOGIEL FRANK BATT": {
+      "key": "MB::FOGIEL FRANK BATT",
+      "magazzino_cod": "MB",
+      "codice": "FOGIEL FRANK BATT",
+      "giacenza": 67.2,
+      "prezzo_unitario": 0,
+      "exclude": true,
+      "note": "Auto-Storico (Saldo pagato): FOGIEL FRANK · 90YF · FTV 553 (2026-08-31) €4181.21 [Pagata]",
+      "updated_at": "2026-12-02T16:30:23.205Z",
+      "updated_by": "Auto-Sync Saldo"
+    },
+    "MB::NONNA PINA BAT": {
+      "key": "MB::NONNA PINA BAT",
+      "magazzino_cod": "MB",
+      "codice": "NONNA PINA BAT",
+      "giacenza": -86.4,
+      "prezzo_unitario": 0,
+      "exclude": true,
+      "note": "Auto-Storico (Saldo pagato): CASA FAMIGLIA PER ANZIANI \"NONNA PINA\" · T7FF · FTV 596 (2026-09-22) €1392.54 [Pagata]",
+      "updated_at": "2026-12-02T16:30:23.206Z",
+      "updated_by": "Auto-Sync Saldo"
+    },
+    "MB::PERRONE DANIELA BATT": {
+      "key": "MB::PERRONE DANIELA BATT",
+      "magazzino_cod": "MB",
+      "codice": "PERRONE DANIELA BATT",
+      "giacenza": 7.2,
+      "prezzo_unitario": 0,
+      "exclude": true,
+      "note": "Auto-Storico (Saldo pagato): DANIELA PERRONE · P82M · FTV 156 (2026-03-30) €660.66 [Pagata]",
+      "updated_at": "2026-12-02T16:30:23.206Z",
+      "updated_by": "Auto-Sync Saldo"
+    },
+    "MB::AMADORI PAVIMEN ..batt": {
+      "key": "MB::AMADORI PAVIMEN ..batt",
+      "magazzino_cod": "MB",
+      "codice": "AMADORI PAVIMEN ..batt",
+      "giacenza": 25,
+      "prezzo_unitario": 0,
+      "exclude": true,
+      "note": "Auto-Storico (Saldo pagato): AMADORI PAVIMENTI DI AMADORI DENIS · M7F5 · -",
+      "updated_at": "2026-12-02T16:30:23.206Z",
+      "updated_by": "Auto-Sync Saldo"
+    },
+    "MB::NONNA PINA PARQ": {
+      "key": "MB::NONNA PINA PARQ",
+      "magazzino_cod": "MB",
+      "codice": "NONNA PINA PARQ",
+      "giacenza": -21.67,
+      "prezzo_unitario": 0,
+      "exclude": true,
+      "note": "Auto-Storico (Saldo pagato): CASA FAMIGLIA PER ANZIANI \"NONNA PINA\" · T7FF · FTV 596 (2026-09-22) €1392.54 [Pagata]",
+      "updated_at": "2026-12-02T16:30:23.208Z",
+      "updated_by": "Auto-Sync Saldo"
+    },
+    "MB::FOGIEL FRANK PARQ": {
+      "key": "MB::FOGIEL FRANK PARQ",
+      "magazzino_cod": "MB",
+      "codice": "FOGIEL FRANK PARQ",
+      "giacenza": -63.58,
+      "prezzo_unitario": 0,
+      "exclude": true,
+      "note": "Auto-Storico (Saldo pagato): FOGIEL FRANK · 90YF · FTV 553 (2026-08-31) €4181.21 [Pagata]",
+      "updated_at": "2026-12-02T16:30:23.211Z",
+      "updated_by": "Auto-Sync Saldo"
     }
   }
 }
