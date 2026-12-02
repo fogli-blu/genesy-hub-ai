@@ -35,6 +35,7 @@ function renderMarkdown(md) {
   let inList = false;
 
   const formatInline = (s) => s
+    .replace(/\b(20\d{2})-(\d{2})-(\d{2})\b/g, '$3/$2/$1')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
@@ -51,7 +52,11 @@ function renderMarkdown(md) {
         inTable = true;
         html += '<table><thead><tr>' + cells.map(c => `<th>${formatInline(c)}</th>`).join('') + '</tr></thead><tbody>';
       } else {
-        html += '<tr>' + cells.map(c => `<td>${formatInline(c)}</td>`).join('') + '</tr>';
+        html += '<tr>' + cells.map(c => {
+          const itFormatted = c.replace(/\b(20\d{2})-(\d{2})-(\d{2})\b/g, '$3/$2/$1');
+          const isShort = /^\d{2}\/\d{2}\/\d{4}$/.test(itFormatted) || /^€\s?[-0-9.,]+$/.test(itFormatted);
+          return `<td${isShort ? ' class="nowrap-cell"' : ''}>${formatInline(itFormatted)}</td>`;
+        }).join('') + '</tr>';
       }
       continue;
     } else if (inTable) {
