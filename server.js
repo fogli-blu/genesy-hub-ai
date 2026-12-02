@@ -26,6 +26,7 @@ import {
 import { getDriveAppsStatus } from './lib/connectors/drive-apps.js';
 import { getMagazzinoListiniOverview, saveConciliazionePrezzo } from './lib/magazzino-listini.js';
 import { getCicloCommessa } from './lib/ciclo-commessa.js';
+import { buildXlsxBuffer } from './lib/excel-export.js';
 import { runAiQuery } from './lib/ai-engine.js';
 import {
   getStoricoAiList,
@@ -265,6 +266,27 @@ const server = http.createServer(async (req, res) => {
         });
         res.end(body);
       };
+      const sendXlsx = (filename, { sheetName = 'Dati', headers = [], rows = [] }) => {
+        const buf = buildXlsxBuffer({ sheetName, headers, rows });
+        res.writeHead(200, {
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'Content-Disposition': `attachment; filename="${filename}"`,
+          'Content-Length': buf.length
+        });
+        res.end(buf);
+      };
+
+      const buildMarginalitaExportRows = (q, stato) => {
+        const data = computeMarginalitaAndCashflow({ query: q, stato, limit: 200 }, user, config);
+        const headers = ['Cantiere / Cliente', 'Codice', 'Agente', 'Stato SAL', 'Ricavo Previsto (€)', 'Fatturato Reale FTV (€)', 'Costi Materiali OF (€)', 'Stima Materiali DDT (€)', 'Posa Interna (€)', 'Posa Artigiani (€)', 'Costi Manuali (€)', 'Costo Totale (€)', 'Margine Previsto (€)', 'Guadagno Realizzato (€)', 'Margine %'];
+        const rows = (data.cantieri || []).map(c => [
+          c.titolo, c.codice, c.agente, c.stato_sal,
+          c.ricavo_previsto, c.fatturato_ftv, c.costo_materiali_of, c.costo_materiali_ddt,
+          c.costo_posa_interno, c.costo_posa_artigiani, c.costo_manuale || 0,
+          c.costo_totale, c.margine_euro, c.guadagno_realizzato ?? 0, c.margine_pct ?? ''
+        ]);
+        return { headers, rows };
+      };
 
       if (urlPath === '/api/hub/marginalita' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
@@ -276,19 +298,15 @@ const server = http.createServer(async (req, res) => {
       if (urlPath === '/api/hub/marginalita/export.csv' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
         const stato = parsedUrl.searchParams.get('stato') || '';
-        const data = computeMarginalitaAndCashflow({ query: q, stato, limit: 200 }, user, config);
-        const rows = [
-          ['Cantiere / Cliente', 'Codice', 'Agente', 'Stato SAL', 'Ricavo Previsto (€)', 'Fatturato Reale FTV (€)', 'Costi Materiali OF (€)', 'Stima Materiali DDT (€)', 'Posa Interna (€)', 'Posa Artigiani (€)', 'Costi Manuali (€)', 'Costo Totale (€)', 'Margine Previsto (€)', 'Guadagno Realizzato (€)', 'Margine %']
-        ];
-        for (const c of (data.cantieri || [])) {
-          rows.push([
-            c.titolo, c.codice, c.agente, c.stato_sal,
-            c.ricavo_previsto, c.fatturato_ftv, c.costo_materiali_of, c.costo_materiali_ddt,
-            c.costo_posa_interno, c.costo_posa_artigiani, c.costo_manuale || 0,
-            c.costo_totale, c.margine_euro, c.guadagno_realizzato ?? 0, c.margine_pct ?? ''
-          ]);
-        }
-        return sendCsv(`marginalita_cantieri_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+        const { headers, rows } = buildMarginalitaExportRows(q, stato);
+        return sendCsv(`marginalita_cantieri_${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
+      }
+
+      if (urlPath === '/api/hub/marginalita/export.xlsx' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const stato = parsedUrl.searchParams.get('stato') || '';
+        const { headers, rows } = buildMarginalitaExportRows(q, stato);
+        return sendXlsx(`marginalita_cantieri_${new Date().toISOString().slice(0, 10)}.xlsx`, { sheetName: 'Marginalita', headers, rows });
       }
 
       if (urlPath === '/api/hub/cantiere-economico' && req.method === 'GET') {
@@ -441,11 +459,50 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, await getCicloCommessa({ query: q }, user, config));
       }
 
+      if (urlPath === '/api/hub/ciclo-commessa/export.xlsx' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const data = await getCicloCommessa({ query: q }, user, config);
+        if (!data.ok) return sendJson(res, 500, data);
+        if (data.mode === 'list') {
+          const headers = ['Codice', 'Cliente', 'Stato', 'Vendita (€)', 'Fatturato FTV (€)', 'Margine (€)'];
+          const rows = (data.suggestions || []).map(c => [c.code, c.cliente, c.stato, c.totale_vendita, c.fatturato_ftv, c.margine_eur]);
+          return sendXlsx('ciclo_commesse.xlsx', { sheetName: 'Commesse', headers, rows });
+        }
+        const headers = ['Fase', 'Titolo Fase', 'Fonte', 'Stato', 'Voce / Documento', 'Data', 'Importo (€)', 'Dettaglio'];
+        const rows = [];
+        for (const st of (data.stages || [])) {
+          if (!st.items || st.items.length === 0) {
+            rows.push([st.step, st.title, st.source, st.status, st.summary, '', '', '']);
+          } else {
+            for (const it of st.items) {
+              rows.push([st.step, st.title, st.source, st.status, it.label, it.date || '', it.amount || 0, it.status || '']);
+            }
+          }
+        }
+        const safeCode = String(data.header?.commessa || 'commessa').replace(/[^a-zA-Z0-9_-]/g, '_');
+        return sendXlsx(`ciclo_${safeCode}.xlsx`, { sheetName: 'Ciclo Commessa', headers, rows });
+      }
+
       if (urlPath === '/api/hub/magazzino-listini' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
         const filter = parsedUrl.searchParams.get('filter') || 'all';
         const limit = Number(parsedUrl.searchParams.get('limit')) || 250;
         return sendJson(res, 200, await getMagazzinoListiniOverview({ q, filter, limit }, user, config));
+      }
+
+      if (urlPath === '/api/hub/magazzino-listini/export.xlsx' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const filter = parsedUrl.searchParams.get('filter') || 'all';
+        const data = await getMagazzinoListiniOverview({ q, filter, limit: 1000 }, user, config);
+        if (!data.ok) return sendJson(res, 500, data);
+        const headers = ['Codice', 'Prodotto', 'Categoria', 'Fornitore', 'Magazzini', 'UM', 'Giacenza Giobby', 'Giacenza MPR (Fogli blu)', 'Scostamento Giacenza', 'Prezzo Giobby (€)', 'Prezzo Conciliato (€)', 'Diff. Prezzo (€)', 'Diff. %', 'Valore Stimato (€)', 'Stato'];
+        const rows = (data.items || []).map(it => [
+          it.codice, it.descrizione, it.categoria, it.fornitore, it.magazzini, it.um,
+          it.giacenza_giobby, it.giacenza_mpr ?? '', it.scostamento_giacenza,
+          it.prezzo_giobby, it.prezzo_conciliato, it.diff_prezzo, it.diff_prezzo_pct,
+          it.valore_stimato, it.stato_prezzo
+        ]);
+        return sendXlsx(`magazzino_listini_${new Date().toISOString().slice(0, 10)}.xlsx`, { sheetName: 'Magazzino Listini', headers, rows });
       }
 
       if (urlPath === '/api/hub/magazzino-listini/concilia' && req.method === 'POST') {
@@ -507,6 +564,21 @@ const server = http.createServer(async (req, res) => {
         return sendCsv(res, 'inventario_bilancio_g26_mb.csv', csvRows);
       }
 
+      if (urlPath === '/api/hub/inventario-bilancio/export.xlsx' && req.method === 'GET') {
+        const storage = parsedUrl.searchParams.get('storage') || 'all';
+        const query = parsedUrl.searchParams.get('q') || '';
+        const sede = parsedUrl.searchParams.get('sede') || 'romagna';
+        const onlyNoPrice = parsedUrl.searchParams.get('onlyNoPrice') === 'true';
+        const data = await getGiobbyBilancioInventario({ storage, query, sede, onlyNoPrice, limit: 2000 }, user, config);
+        if (!data.ok) return sendJson(res, 500, data);
+        const headers = ['Magazzino Cod.', 'Magazzino', 'Codice Articolo', 'Descrizione', 'Categoria', 'Fornitore', 'UM', 'Giacenza', 'Disponibile', 'Impegnata', 'Prezzo Unit. (€)', 'Valore Totale (€)', 'Fonte Prezzo'];
+        const rows = (data.items || []).map(it => [
+          it.magazzino_cod, it.magazzino, it.codice, it.descrizione, it.categoria, it.fornitore, it.um,
+          it.giacenza, it.disponibile, it.impegnata, it.prezzo_unitario, it.valore_totale, it.fonte_prezzo
+        ]);
+        return sendXlsx('inventario_bilancio_g26_mb.xlsx', { sheetName: 'Inventario Bilancio', headers, rows });
+      }
+
       if (urlPath === '/api/hub/storico-ai' && req.method === 'GET') {
         const items = getStoricoAiList(config);
         return sendJson(res, 200, { ok: true, total: items.length, items });
@@ -554,6 +626,37 @@ const server = http.createServer(async (req, res) => {
           ]);
         }
         return sendCsv(res, 'fatturazione_storico_ai_2025_2026.csv', csvRows);
+      }
+
+      if (urlPath === '/api/hub/storico-ai/export.xlsx' && req.method === 'GET') {
+        const fromYear = Number(parsedUrl.searchParams.get('fromYear')) || 2025;
+        const toYear = Number(parsedUrl.searchParams.get('toYear')) || 2026;
+        const query = parsedUrl.searchParams.get('q') || '';
+        const billingFilter = parsedUrl.searchParams.get('filter') || '';
+        const m = computeMarginalitaAndCashflow({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, user, config);
+        const scan = analyzePagamentiIntEstFromMarginalita(m, { fromYear, toYear, query, billingFilter }, config);
+        if (!scan.ok) return sendJson(res, 500, scan);
+        const headers = ['Commessa', 'Cliente', 'Anno', 'Lavoro', '1° Acconto', '2° Acconto', 'Saldo', 'Altre FTV', 'Fatturato (€)', 'Incassato (€)', 'Da Incassare (€)', 'Stato'];
+        const rows = (scan.rows || []).map(r => {
+          const altreStr = (r.altre_ftv_items || [])
+            .map(x => `FTV ${x.doc_number || '?'} (${x.doc_date || '-'}) €${Number(x.amount || 0).toFixed(2)} [${x.pay_label}]`)
+            .join('; ') || '-';
+          return [
+            r.commessa, r.cliente, r.anno, r.tipo_lavoro,
+            r.acconto_1, r.acconto_2, r.saldo, altreStr,
+            r.totale_fatturato, r.totale_incassato, r.totale_da_incassare, r.stato_chiusura
+          ];
+        });
+        return sendXlsx('fatturazione_storico_ai_2025_2026.xlsx', { sheetName: 'Fatturazione', headers, rows });
+      }
+
+      if (urlPath === '/api/hub/export-table.xlsx' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const headers = Array.isArray(body.headers) ? body.headers : [];
+        const rows = Array.isArray(body.rows) ? body.rows : [];
+        const sheetName = String(body.sheetName || 'Estrazione AI');
+        const filename = String(body.filename || 'stampa_hub_ai.xlsx').replace(/[^a-zA-Z0-9._-]/g, '_');
+        return sendXlsx(filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`, { sheetName, headers, rows });
       }
 
       if (urlPath === '/api/hub/storico-ai/confirm' && req.method === 'POST') {

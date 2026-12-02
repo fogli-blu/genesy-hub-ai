@@ -103,8 +103,73 @@ function appendMessage(role, text, meta = {}) {
     wrap.appendChild(metaDiv);
   }
 
+  if (role === 'assistant') {
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'msg-meta';
+    actionsDiv.style.marginTop = '6px';
+    const xlBtn = document.createElement('button');
+    xlBtn.type = 'button';
+    xlBtn.className = 'btn-ghost';
+    xlBtn.style.cssText = 'font-size:11.5px;padding:3px 9px';
+    xlBtn.textContent = '📊 Scarica Excel (.xlsx)';
+    xlBtn.addEventListener('click', () => exportAssistantMessageToExcel(body));
+    actionsDiv.appendChild(xlBtn);
+    wrap.appendChild(actionsDiv);
+  }
+
   box.appendChild(wrap);
   box.scrollTop = box.scrollHeight;
+}
+
+async function exportAssistantMessageToExcel(bodyEl) {
+  const tables = Array.from(bodyEl.querySelectorAll('table'));
+  let headers = [];
+  let rows = [];
+  if (tables.length > 0) {
+    const first = tables[0];
+    headers = Array.from(first.querySelectorAll('thead th')).map(th => th.textContent.trim());
+    for (const tbl of tables) {
+      const trs = Array.from(tbl.querySelectorAll('tbody tr'));
+      for (const tr of trs) {
+        const cols = Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim());
+        if (cols.length > 0) rows.push(cols);
+      }
+    }
+  } else {
+    headers = ['Risposta AI'];
+    rows = (bodyEl.innerText || '')
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(Boolean)
+      .map(l => [l]);
+  }
+  try {
+    const res = await fetch('/api/hub/export-table.xlsx', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(state.token ? { Authorization: `Bearer ${state.token}` } : {})
+      },
+      body: JSON.stringify({
+        sheetName: 'Estrazione AI',
+        filename: `stampa_ai_${new Date().toISOString().slice(0, 10)}.xlsx`,
+        headers,
+        rows
+      })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stampa_ai_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    alert(`Errore export Excel: ${err.message}`);
+  }
 }
 
 async function sendQuestion(question) {
@@ -827,6 +892,17 @@ $('#marg-export-csv')?.addEventListener('click', async () => {
     alert(err.message);
   }
 });
+$('#marg-export-xlsx')?.addEventListener('click', async () => {
+  const q = $('#marg-search')?.value?.trim() || '';
+  try {
+    await downloadCsvWithAuth(
+      `/api/hub/marginalita/export.xlsx?q=${encodeURIComponent(q)}`,
+      `marginalita_cantieri_${new Date().toISOString().slice(0, 10)}.xlsx`
+    );
+  } catch (err) {
+    alert(err.message);
+  }
+});
 let margTimer = null;
 $('#marg-search')?.addEventListener('input', () => {
   clearTimeout(margTimer);
@@ -1335,6 +1411,18 @@ $('#storico-export-csv')?.addEventListener('click', async () => {
     alert(err.message);
   }
 });
+$('#storico-export-xlsx')?.addEventListener('click', async () => {
+  const q = $('#storico-search')?.value.trim() || '';
+  const filter = $('#storico-filter')?.value || 'all';
+  try {
+    await downloadCsvWithAuth(
+      `/api/hub/storico-ai/export.xlsx?fromYear=2025&toYear=2026&q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`,
+      'fatturazione_storico_ai_2025_2026.xlsx'
+    );
+  } catch (err) {
+    alert(err.message);
+  }
+});
 let storicoTimer = null;
 $('#storico-search')?.addEventListener('input', () => {
   clearTimeout(storicoTimer);
@@ -1487,6 +1575,19 @@ $('#inv-export-csv')?.addEventListener('click', async () => {
     alert(err.message);
   }
 });
+$('#inv-export-xlsx')?.addEventListener('click', async () => {
+  const q = $('#inv-search')?.value.trim() || '';
+  const storage = $('#inv-storage')?.value || 'all';
+  const onlyNoPrice = Boolean($('#inv-no-price')?.checked);
+  try {
+    await downloadCsvWithAuth(
+      `/api/hub/inventario-bilancio/export.xlsx?storage=${encodeURIComponent(storage)}&q=${encodeURIComponent(q)}&onlyNoPrice=${onlyNoPrice}`,
+      'inventario_bilancio_g26_mb.xlsx'
+    );
+  } catch (err) {
+    alert(err.message);
+  }
+});
 
 // =========================================================
 // MAGAZZINO & LISTINI (GIOBBY + CONCILIAZIONE + FOGLI BLU)
@@ -1624,6 +1725,18 @@ async function loadMagazzinoListini() {
 $('#ml-mode-grid')?.addEventListener('click', () => setMlDisplayMode('grid'));
 $('#ml-mode-table')?.addEventListener('click', () => setMlDisplayMode('table'));
 $('#ml-refresh-btn')?.addEventListener('click', loadMagazzinoListini);
+$('#ml-export-xlsx')?.addEventListener('click', async () => {
+  const q = $('#ml-search')?.value.trim() || '';
+  const filter = $('#ml-filter')?.value || 'all';
+  try {
+    await downloadCsvWithAuth(
+      `/api/hub/magazzino-listini/export.xlsx?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`,
+      `magazzino_listini_${new Date().toISOString().slice(0, 10)}.xlsx`
+    );
+  } catch (err) {
+    alert(err.message);
+  }
+});
 $('#ml-filter')?.addEventListener('change', loadMagazzinoListini);
 let mlTimer = null;
 $('#ml-search')?.addEventListener('input', () => {
@@ -1742,6 +1855,17 @@ async function loadCicloCommessa(queryOverride) {
 }
 
 $('#ciclo-search-btn')?.addEventListener('click', () => loadCicloCommessa());
+$('#ciclo-export-xlsx')?.addEventListener('click', async () => {
+  const q = $('#ciclo-search')?.value.trim() || '';
+  try {
+    await downloadCsvWithAuth(
+      `/api/hub/ciclo-commessa/export.xlsx?q=${encodeURIComponent(q)}`,
+      `ciclo_commessa_${new Date().toISOString().slice(0, 10)}.xlsx`
+    );
+  } catch (err) {
+    alert(err.message);
+  }
+});
 $('#ciclo-search')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();

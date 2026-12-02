@@ -114,7 +114,8 @@
       <div class="toolbar">
         <input id="marg-search" type="search" placeholder="Filtra cantiere, cliente o codice..." />
         <button id="marg-refresh" class="btn-ghost" type="button">Aggiorna</button>
-        <button id="marg-export-csv" class="btn-ghost" type="button">📥 Esporta Excel (CSV)</button>
+        <button id="marg-export-csv" class="btn-ghost" type="button">📥 Esporta CSV</button>
+        <button id="marg-export-xlsx" class="btn-primary" type="button">📊 Stampa Excel (.xlsx)</button>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -349,6 +350,7 @@
         </select>
         <button id="storico-preview-btn" class="btn-ghost" type="button">🔍 Aggiorna</button>
         <button id="storico-export-csv" class="btn-ghost" type="button">📥 Esporta CSV</button>
+        <button id="storico-export-xlsx" class="btn-ghost" type="button">📊 Stampa Excel (.xlsx)</button>
         <button id="storico-confirm-btn" class="btn-primary" type="button" disabled>✅ Conferma Archiviazione in Storico AI (0)</button>
       </div>
       <div id="storico-summary" class="summary-cards"></div>
@@ -422,7 +424,8 @@
           <input id="inv-include-excluded" type="checkbox" style="width:auto" /> Mostra esclusi
         </label>
         <button id="inv-refresh" class="btn-ghost" type="button">🔄 Aggiorna Live</button>
-        <button id="inv-export-csv" class="btn-primary" type="button">📥 Esporta CSV Bilancio</button>
+        <button id="inv-export-csv" class="btn-ghost" type="button">📥 Esporta CSV</button>
+        <button id="inv-export-xlsx" class="btn-primary" type="button">📊 Stampa Excel (.xlsx)</button>
       </div>
       <div id="inv-summary" class="summary-cards"></div>
       <div id="inv-card-g26" class="card" style="margin-bottom:14px">
@@ -482,6 +485,7 @@
           <option value="senza_prezzo">⚪ Senza prezzo di acquisto</option>
         </select>
         <button id="ml-refresh-btn" class="btn-ghost" type="button">🔍 Aggiorna</button>
+        <button id="ml-export-xlsx" class="btn-primary" type="button">📊 Stampa Excel (.xlsx)</button>
       </div>
       <div id="ml-summary" class="summary-cards"></div>
       <div class="card">
@@ -522,6 +526,7 @@
       <div class="toolbar" style="flex-wrap:wrap;gap:10px">
         <input id="ciclo-search" type="search" placeholder="Cerca codice commessa o cliente (es. Balestra, 68QO)..." />
         <button id="ciclo-search-btn" class="btn-primary" type="button">🔍 Analizza Ciclo Completo</button>
+        <button id="ciclo-export-xlsx" class="btn-ghost" type="button">📊 Stampa Excel (.xlsx)</button>
       </div>
       <div id="ciclo-suggestions" class="summary-cards"></div>
       <div id="ciclo-header-cards" class="summary-cards"></div>
