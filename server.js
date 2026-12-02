@@ -533,10 +533,10 @@ const server = http.createServer(async (req, res) => {
         const supplier = parsedUrl.searchParams.get('supplier') || '';
         const data = await getMagazzinoListiniOverview({ q, filter, category, supplier, limit: 1000 }, user, config);
         if (!data.ok) return sendJson(res, 500, data);
-        const headers = ['Codice', 'Prodotto', 'Categoria', 'Fornitore', 'Magazzini', 'UM', 'Giacenza Giobby', 'Giacenza MPR (Fogli blu)', 'Scostamento Giacenza', 'Prezzo Giobby (€)', 'Prezzo Conciliato (€)', 'Diff. Prezzo (€)', 'Diff. %', 'Valore Stimato (€)', 'Stato'];
+        const headers = ['Codice', 'Prodotto', 'Categoria', 'Fornitore', 'Magazzini', 'UM', 'Giacenza Giobby', 'Prezzo Giobby (€)', 'Prezzo Conciliato (€)', 'Diff. Prezzo (€)', 'Diff. %', 'Valore Stimato (€)', 'Stato'];
         const rows = (data.items || []).map(it => [
           it.codice, it.descrizione, it.categoria, it.fornitore, it.magazzini, it.um,
-          it.giacenza_giobby, it.giacenza_mpr ?? '', it.scostamento_giacenza,
+          it.giacenza_giobby,
           it.prezzo_giobby, it.prezzo_conciliato, it.diff_prezzo, it.diff_prezzo_pct,
           it.valore_stimato, it.stato_prezzo
         ]);

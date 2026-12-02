@@ -1730,8 +1730,8 @@ function renderMagazzinoCard(it) {
         <div><strong>${it.giacenza_giobby}</strong> ${escapeHtml(it.um)}</div>
       </div>
       <div class="billing-step">
-        <div class="billing-step-title">MPR (Fogli blu) · Valore</div>
-        <div>${mprTxt} · <strong>${fmtEur(it.valore_stimato)}</strong></div>
+        <div class="billing-step-title">Valore Stimato G26</div>
+        <div><strong>${fmtEur(it.valore_stimato)}</strong></div>
       </div>
     </div>
     <div style="display:flex;justify-content:flex-end">
@@ -1782,8 +1782,8 @@ async function loadMagazzinoListini() {
       <div class="summary-card"><span>Con Giacenza &gt; 0</span><strong>${s.con_giacenza || 0}</strong></div>
       <div class="summary-card"><span>Prezzi da Aggiornare</span><strong class="neg">${s.da_aggiornare_prezzo || 0}</strong></div>
       <div class="summary-card"><span>Prezzi Allineati</span><strong class="pos">${s.allineati || 0}</strong></div>
-      <div class="summary-card"><span>Scostamenti Giacenza</span><strong class="badge-warn">${s.scostamenti_giacenza || 0}</strong></div>
-      <div class="summary-card"><span>Valore Magazzino</span><strong>${fmtEur(s.valore_totale_eur)}</strong></div>
+      <div class="summary-card"><span>Senza Prezzo</span><strong class="${s.senza_prezzo > 0 ? 'neg' : ''}">${s.senza_prezzo || 0}</strong></div>
+      <div class="summary-card"><span>Valore Magazzino G26</span><strong>${fmtEur(s.valore_totale_eur)}</strong></div>
     `;
     const items = data.items || [];
     if (items.length === 0) {
@@ -1804,7 +1804,6 @@ async function loadMagazzinoListini() {
         <td><span class="muted-small">${escapeHtml(it.categoria || '-')} · ${escapeHtml(it.fornitore || '-')}</span></td>
         <td>${escapeHtml(it.magazzini || '-')}</td>
         <td><strong>${it.giacenza_giobby}</strong> ${escapeHtml(it.um)}</td>
-        <td>${it.giacenza_mpr !== null ? `${it.giacenza_mpr} ${escapeHtml(it.um)}` : '-'}</td>
         <td>${it.prezzo_giobby > 0 ? fmtEur(it.prezzo_giobby) : '-'}</td>
         <td>${it.prezzo_conciliato > 0 ? fmtEur(it.prezzo_conciliato) : '-'}</td>
         <td class="${Math.abs(it.diff_prezzo_pct) >= 1 ? (it.diff_prezzo > 0 ? 'neg' : 'pos') : ''}">${diffTxt}</td>
