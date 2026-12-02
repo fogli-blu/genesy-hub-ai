@@ -1695,22 +1695,33 @@ function setMlDisplayMode(mode) {
   $('#ml-table-wrap')?.classList.toggle('hidden', isGrid);
 }
 
-function renderMagazzinoCard(it) {
+function renderMagazzinoCard(it, pricelistMode = 'acquisto') {
+  const isMarkup = pricelistMode === 'posatori' || pricelistMode === 'privati';
+  const markup = pricelistMode === 'posatori' ? 1.30 : 1.60;
+  const label = pricelistMode === 'posatori' ? 'Posatori (+30%)' : 'Privati (+60%)';
+  const basePrice = it.prezzo_conciliato > 0 ? it.prezzo_conciliato : it.prezzo_giobby;
+  const listPrice = basePrice > 0 ? Math.round(basePrice * markup * 100) / 100 : 0;
+  const margin = basePrice > 0 ? Math.round((listPrice - basePrice) * 100) / 100 : 0;
+
   const diffHtml = it.prezzo_conciliato > 0 && it.prezzo_giobby > 0
     ? `<span class="${Math.abs(it.diff_prezzo_pct) >= 1 ? (it.diff_prezzo > 0 ? 'neg' : 'pos') : ''}">${it.diff_prezzo >= 0 ? '+' : ''}${fmtEur(it.diff_prezzo)} (${it.diff_prezzo_pct >= 0 ? '+' : ''}${it.diff_prezzo_pct}%)</span>`
     : '<span class="muted-small">-</span>';
-  const mprTxt = it.giacenza_mpr !== null ? `${it.giacenza_mpr} ${escapeHtml(it.um)}` : '<span class="muted-small">-</span>';
-  const card = document.createElement('div');
-  card.className = 'billing-card';
-  card.innerHTML = `
-    <div class="billing-card-head">
+  const kpisHtml = isMarkup
+    ? `
       <div>
-        <div class="billing-card-client">${escapeHtml(it.descrizione)}</div>
-        <div class="billing-card-meta"><code>${escapeHtml(it.codice || '-')}</code> · ${escapeHtml(it.categoria || 'N/D')} · ${escapeHtml(it.fornitore || 'N/D')}</div>
+        <div class="billing-kpi-label">Prezzo Acquisto</div>
+        <div class="billing-kpi-val">${basePrice > 0 ? fmtEur(basePrice) : '-'}</div>
       </div>
-      <div>${ML_STATE_BADGE[it.stato_prezzo] || escapeHtml(it.stato_prezzo)}</div>
-    </div>
-    <div class="billing-kpis">
+      <div>
+        <div class="billing-kpi-label">${label}</div>
+        <div class="billing-kpi-val pos">${listPrice > 0 ? fmtEur(listPrice) : '-'}</div>
+      </div>
+      <div>
+        <div class="billing-kpi-label">Margine</div>
+        <div class="billing-kpi-val">${margin > 0 ? fmtEur(margin) : '-'}</div>
+      </div>
+    `
+    : `
       <div>
         <div class="billing-kpi-label">Prezzo Giobby</div>
         <div class="billing-kpi-val">${it.prezzo_giobby > 0 ? fmtEur(it.prezzo_giobby) : '-'}</div>
@@ -1723,7 +1734,19 @@ function renderMagazzinoCard(it) {
         <div class="billing-kpi-label">Scostamento</div>
         <div class="billing-kpi-val">${diffHtml}</div>
       </div>
+    `;
+
+  const card = document.createElement('div');
+  card.className = 'billing-card';
+  card.innerHTML = `
+    <div class="billing-card-head">
+      <div>
+        <div class="billing-card-client">${escapeHtml(it.descrizione)}</div>
+        <div class="billing-card-meta"><code>${escapeHtml(it.codice || '-')}</code> · ${escapeHtml(it.categoria || 'N/D')} · ${escapeHtml(it.fornitore || 'N/D')}</div>
+      </div>
+      <div>${ML_STATE_BADGE[it.stato_prezzo] || escapeHtml(it.stato_prezzo)}</div>
     </div>
+    <div class="billing-kpis">${kpisHtml}</div>
     <div class="billing-steps">
       <div class="billing-step">
         <div class="billing-step-title">Giacenza Giobby (${escapeHtml(it.magazzini || '-')})</div>
@@ -1767,10 +1790,23 @@ async function loadMagazzinoListini() {
   const filter = $('#ml-filter')?.value || 'all';
   const category = $('#ml-category')?.value || '';
   const supplier = $('#ml-supplier')?.value || '';
+  const pricelistMode = $('#ml-pricelist-mode')?.value || 'acquisto';
+  const isMarkup = pricelistMode === 'posatori' || pricelistMode === 'privati';
+  const markup = pricelistMode === 'posatori' ? 1.30 : 1.60;
+  const listLabel = pricelistMode === 'posatori' ? 'Prezzo Posatori (+30%)' : 'Prezzo Privati (+60%)';
+
+  const thead = $('#ml-thead');
   const tbody = $('#ml-tbody');
   const grid = $('#ml-grid-wrap');
   if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="12">Caricamento magazzino G26 e listini in corso...</td></tr>';
+
+  if (thead) {
+    thead.innerHTML = isMarkup
+      ? `<tr><th>Codice</th><th>Prodotto</th><th>Categoria / Fornitore</th><th>Magazzino</th><th>Giacenza Giobby</th><th>Prezzo Acquisto</th><th>${listLabel}</th><th>Margine</th><th>Valore Acquisto</th><th>Stato</th><th></th></tr>`
+      : '<tr><th>Codice</th><th>Prodotto</th><th>Categoria / Fornitore</th><th>Magazzino</th><th>Giacenza Giobby</th><th>Prezzo Giobby</th><th>Prezzo Conciliato</th><th>Scostamento</th><th>Valore Stimato</th><th>Stato</th><th></th></tr>';
+  }
+
+  tbody.innerHTML = '<tr><td colspan="11">Caricamento magazzino G26 e listini in corso...</td></tr>';
   if (grid) grid.innerHTML = '<div class="muted-small">Caricamento magazzino G26 e listini in corso...</div>';
   try {
     const data = await api(`/api/hub/magazzino-listini?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&category=${encodeURIComponent(category)}&supplier=${encodeURIComponent(supplier)}&limit=250`);
@@ -1794,26 +1830,45 @@ async function loadMagazzinoListini() {
     tbody.innerHTML = '';
     if (grid) grid.innerHTML = '';
     for (const it of items) {
-      const diffTxt = it.prezzo_conciliato > 0 && it.prezzo_giobby > 0
-        ? `${it.diff_prezzo >= 0 ? '+' : ''}${fmtEur(it.diff_prezzo)} (${it.diff_prezzo_pct >= 0 ? '+' : ''}${it.diff_prezzo_pct}%)`
-        : '-';
       const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><code>${escapeHtml(it.codice || '-')}</code></td>
-        <td><strong>${escapeHtml(it.descrizione)}</strong></td>
-        <td><span class="muted-small">${escapeHtml(it.categoria || '-')} · ${escapeHtml(it.fornitore || '-')}</span></td>
-        <td>${escapeHtml(it.magazzini || '-')}</td>
-        <td><strong>${it.giacenza_giobby}</strong> ${escapeHtml(it.um)}</td>
-        <td>${it.prezzo_giobby > 0 ? fmtEur(it.prezzo_giobby) : '-'}</td>
-        <td>${it.prezzo_conciliato > 0 ? fmtEur(it.prezzo_conciliato) : '-'}</td>
-        <td class="${Math.abs(it.diff_prezzo_pct) >= 1 ? (it.diff_prezzo > 0 ? 'neg' : 'pos') : ''}">${diffTxt}</td>
-        <td>${fmtEur(it.valore_stimato)}</td>
-        <td>${ML_STATE_BADGE[it.stato_prezzo] || escapeHtml(it.stato_prezzo)}</td>
-        <td><button class="btn-ghost btn-ml-concilia" type="button" style="font-size:12px;padding:4px 8px">✏️</button></td>
-      `;
+      if (isMarkup) {
+        const basePrice = it.prezzo_conciliato > 0 ? it.prezzo_conciliato : it.prezzo_giobby;
+        const listPrice = basePrice > 0 ? Math.round(basePrice * markup * 100) / 100 : 0;
+        const margin = basePrice > 0 ? Math.round((listPrice - basePrice) * 100) / 100 : 0;
+        tr.innerHTML = `
+          <td><code>${escapeHtml(it.codice || '-')}</code></td>
+          <td><strong>${escapeHtml(it.descrizione)}</strong></td>
+          <td><span class="muted-small">${escapeHtml(it.categoria || '-')} · ${escapeHtml(it.fornitore || '-')}</span></td>
+          <td>${escapeHtml(it.magazzini || '-')}</td>
+          <td><strong>${it.giacenza_giobby}</strong> ${escapeHtml(it.um)}</td>
+          <td>${basePrice > 0 ? fmtEur(basePrice) : '-'}</td>
+          <td class="pos"><strong>${listPrice > 0 ? fmtEur(listPrice) : '-'}</strong></td>
+          <td>${margin > 0 ? fmtEur(margin) : '-'}</td>
+          <td>${fmtEur(it.valore_stimato)}</td>
+          <td>${ML_STATE_BADGE[it.stato_prezzo] || escapeHtml(it.stato_prezzo)}</td>
+          <td><button class="btn-ghost btn-ml-concilia" type="button" style="font-size:12px;padding:4px 8px">✏️</button></td>
+        `;
+      } else {
+        const diffTxt = it.prezzo_conciliato > 0 && it.prezzo_giobby > 0
+          ? `${it.diff_prezzo >= 0 ? '+' : ''}${fmtEur(it.diff_prezzo)} (${it.diff_prezzo_pct >= 0 ? '+' : ''}${it.diff_prezzo_pct}%)`
+          : '-';
+        tr.innerHTML = `
+          <td><code>${escapeHtml(it.codice || '-')}</code></td>
+          <td><strong>${escapeHtml(it.descrizione)}</strong></td>
+          <td><span class="muted-small">${escapeHtml(it.categoria || '-')} · ${escapeHtml(it.fornitore || '-')}</span></td>
+          <td>${escapeHtml(it.magazzini || '-')}</td>
+          <td><strong>${it.giacenza_giobby}</strong> ${escapeHtml(it.um)}</td>
+          <td>${it.prezzo_giobby > 0 ? fmtEur(it.prezzo_giobby) : '-'}</td>
+          <td>${it.prezzo_conciliato > 0 ? fmtEur(it.prezzo_conciliato) : '-'}</td>
+          <td class="${Math.abs(it.diff_prezzo_pct) >= 1 ? (it.diff_prezzo > 0 ? 'neg' : 'pos') : ''}">${diffTxt}</td>
+          <td>${fmtEur(it.valore_stimato)}</td>
+          <td>${ML_STATE_BADGE[it.stato_prezzo] || escapeHtml(it.stato_prezzo)}</td>
+          <td><button class="btn-ghost btn-ml-concilia" type="button" style="font-size:12px;padding:4px 8px">✏️</button></td>
+        `;
+      }
       tr.querySelector('.btn-ml-concilia')?.addEventListener('click', () => openMlConciliaModal(it));
       tbody.appendChild(tr);
-      if (grid) grid.appendChild(renderMagazzinoCard(it));
+      if (grid) grid.appendChild(renderMagazzinoCard(it, pricelistMode));
     }
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="11" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
@@ -1829,15 +1884,17 @@ $('#ml-export-xlsx')?.addEventListener('click', async () => {
   const filter = $('#ml-filter')?.value || 'all';
   const category = $('#ml-category')?.value || '';
   const supplier = $('#ml-supplier')?.value || '';
+  const pricelist = $('#ml-pricelist-mode')?.value || 'acquisto';
   try {
     await downloadCsvWithAuth(
-      `/api/hub/magazzino-listini/export.xlsx?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&category=${encodeURIComponent(category)}&supplier=${encodeURIComponent(supplier)}`,
-      `magazzino_g26_listini_${new Date().toISOString().slice(0, 10)}.xlsx`
+      `/api/hub/magazzino-listini/export.xlsx?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&category=${encodeURIComponent(category)}&supplier=${encodeURIComponent(supplier)}&pricelist=${encodeURIComponent(pricelist)}`,
+      `listino_${pricelist}_g26_${new Date().toISOString().slice(0, 10)}.xlsx`
     );
   } catch (err) {
     alert(err.message);
   }
 });
+$('#ml-pricelist-mode')?.addEventListener('change', loadMagazzinoListini);
 $('#ml-filter')?.addEventListener('change', loadMagazzinoListini);
 $('#ml-category')?.addEventListener('change', loadMagazzinoListini);
 $('#ml-supplier')?.addEventListener('change', loadMagazzinoListini);

@@ -531,8 +531,23 @@ const server = http.createServer(async (req, res) => {
         const filter = parsedUrl.searchParams.get('filter') || 'all';
         const category = parsedUrl.searchParams.get('category') || '';
         const supplier = parsedUrl.searchParams.get('supplier') || '';
+        const pricelist = parsedUrl.searchParams.get('pricelist') || 'acquisto';
         const data = await getMagazzinoListiniOverview({ q, filter, category, supplier, limit: 1000 }, user, config);
         if (!data.ok) return sendJson(res, 500, data);
+
+        if (pricelist === 'posatori' || pricelist === 'privati') {
+          const markup = pricelist === 'posatori' ? 1.30 : 1.60;
+          const label = pricelist === 'posatori' ? 'Posatori (+30%)' : 'Privati (+60%)';
+          const headers = ['Codice', 'Prodotto', 'Categoria', 'Fornitore', 'UM', 'Giacenza G26', 'Prezzo Acquisto (€)', `Listino ${label} (€)`, 'Margine (€)'];
+          const rows = (data.items || []).map(it => {
+            const base = it.prezzo_conciliato > 0 ? it.prezzo_conciliato : it.prezzo_giobby;
+            const listPrice = base > 0 ? Math.round(base * markup * 100) / 100 : 0;
+            const margin = base > 0 ? Math.round((listPrice - base) * 100) / 100 : 0;
+            return [it.codice, it.descrizione, it.categoria, it.fornitore, it.um, it.giacenza_giobby, base, listPrice, margin];
+          });
+          return sendXlsx(`listino_${pricelist}_${new Date().toISOString().slice(0, 10)}.xlsx`, { sheetName: `Listino ${pricelist}`, headers, rows });
+        }
+
         const headers = ['Codice', 'Prodotto', 'Categoria', 'Fornitore', 'Magazzini', 'UM', 'Giacenza Giobby', 'Prezzo Giobby (€)', 'Prezzo Conciliato (€)', 'Diff. Prezzo (€)', 'Diff. %', 'Valore Stimato (€)', 'Stato'];
         const rows = (data.items || []).map(it => [
           it.codice, it.descrizione, it.categoria, it.fornitore, it.magazzini, it.um,

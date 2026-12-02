@@ -505,6 +505,11 @@
         <select id="ml-supplier" style="max-width:200px">
           <option value="">Tutti i fornitori</option>
         </select>
+        <select id="ml-pricelist-mode" style="max-width:220px">
+          <option value="acquisto">🏷️ Listino Acquisto</option>
+          <option value="posatori">🛠️ Listino Posatori (+30%)</option>
+          <option value="privati">🏠 Listino Privati (+60%)</option>
+        </select>
         <select id="ml-filter" style="max-width:250px">
           <option value="all">Tutti i prodotti G26</option>
           <option value="da_aggiornare">🔴 Prezzo Giobby da aggiornare</option>
@@ -527,7 +532,7 @@
         <div id="ml-grid-wrap" class="billing-grid hidden"></div>
         <div id="ml-table-wrap" class="table-wrap">
           <table class="data-table">
-            <thead>
+            <thead id="ml-thead">
               <tr>
                 <th>Codice</th>
                 <th>Prodotto</th>
