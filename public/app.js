@@ -1472,6 +1472,112 @@ $('#storico-confirm-btn')?.addEventListener('click', async () => {
   }
 });
 
+function getInvCommessaKey(it) {
+  if (it.possibile_uscito?.cliente) return `CLI:${it.possibile_uscito.cliente.trim().toUpperCase()}`;
+  const isBancale = /bancale/i.test(it.categoria || '');
+  if (!isBancale) return `ROW:${it.rettifica_key || it.codice}`;
+  const stop = new Set([
+    'par', 'parq', 'parquet', 'par1', 'par2', 'batt', 'battiscopa', 'bt', 'grit', 'spc',
+    'deck', 'decking', 'deking', 'scala', 'soglia', 'colla', 'clip', 'clips', 'listelli',
+    'listello', 'materassino', 'lamin', 'lam', 'srl', 'srls', 'srsl', 'spa', 'sas', 'snc',
+    'rif', 'agg', 'integr', 'intg', 'basamento', 'special', 'pt', 'eb', '1200', '1400',
+    '3590', '1405', '14', 'tiziani14', 'tiziano'
+  ]);
+  const words = String(it.codice || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(w => w.length >= 2 && !stop.has(w) && !/^\d+$/.test(w));
+  if (words.length === 0) return `ROW:${it.rettifica_key || it.codice}`;
+  return `IW:${words.slice(0, 2).join(' ').toUpperCase()}`;
+}
+
+function renderInventarioGroupedRows(tbody, list) {
+  if (!list || list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9">Nessun articolo trovato con i filtri selezionati.</td></tr>';
+    return;
+  }
+  const groups = new Map();
+  for (const it of list) {
+    const k = getInvCommessaKey(it);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(it);
+  }
+  const entries = [...groups.entries()].map(([key, items]) => {
+    const totalVal = items.reduce((s, x) => s + Number(x.valore_totale || 0), 0);
+    return { key, items, totalVal };
+  }).sort((a, b) => b.totalVal - a.totalVal);
+
+  const singletons = [];
+  tbody.innerHTML = '';
+  for (const grp of entries) {
+    if (grp.items.length === 1) {
+      singletons.push(grp.items[0]);
+      continue;
+    }
+    const first = grp.items[0];
+    const label = grp.key.replace(/^(CLI:|IW:)/, '');
+    const ums = [...new Set(grp.items.map(x => x.um).filter(Boolean))];
+    const totalQty = ums.length === 1 ? grp.items.reduce((s, x) => s + Number(x.giacenza || 0), 0) : null;
+    const pu = grp.items.find(x => x.possibile_uscito)?.possibile_uscito;
+    const rif = grp.items.find(x => x.giobby_rif)?.giobby_rif || '';
+    const allExcluded = grp.items.every(x => x.escluso);
+    const outHtml = pu
+      ? `<div class="badge-warn" style="font-size:11.5px;margin-top:2px">⚠️ Possibile uscito: <strong>${escapeHtml(pu.cliente)}</strong> (${escapeHtml(pu.commessa || '-')} · ${escapeHtml(pu.stato)})</div>`
+      : '';
+    const rifHtml = rif
+      ? `<div class="muted-small" style="font-size:11px;margin-top:2px">🔗 Rif. Giobby: ${escapeHtml(rif)}</div>`
+      : '';
+    const subLines = grp.items.map(x => `• <code>${escapeHtml(x.codice)}</code>: ${escapeHtml(x.descrizione)} (${Number(x.giacenza || 0).toLocaleString('it-IT', { maximumFractionDigits: 2 })} ${escapeHtml(x.um)} · ${fmtEur(x.valore_totale)})`).join('<br>');
+
+    const tr = document.createElement('tr');
+    if (allExcluded) tr.style.opacity = '0.5';
+    tr.innerHTML = `
+      <td><span class="badge-warn">📁 COMMESSA (${grp.items.length})</span><div class="muted-small" style="margin-top:3px">${escapeHtml(label)}</div></td>
+      <td><strong>${escapeHtml(label)}</strong>${outHtml}${rifHtml}<div class="muted-small" style="font-size:11px;margin-top:4px;line-height:1.45">${subLines}</div></td>
+      <td class="muted-small">${escapeHtml(first.categoria)}</td>
+      <td>${ums.length === 1 ? escapeHtml(ums[0]) : 'Miste'}</td>
+      <td><strong>${totalQty !== null ? totalQty.toLocaleString('it-IT', { maximumFractionDigits: 2 }) : `${grp.items.length} righe`}</strong></td>
+      <td class="muted-small">-</td>
+      <td class="${allExcluded ? 'muted-small' : 'pos'}"><strong>${fmtEur(grp.totalVal)}</strong></td>
+      <td class="muted-small">Accorpato</td>
+      <td style="white-space:nowrap">
+        ${!allExcluded ? '<button class="btn-ghost btn-inv-group-exclude" type="button" title="Escludi tutta la commessa dal bilancio">🗄️ Tutto</button>' : ''}
+      </td>
+    `;
+    tr.querySelector('.btn-inv-group-exclude')?.addEventListener('click', async () => {
+      try {
+        for (const it of grp.items) {
+          if (it.escluso) continue;
+          const note = pu
+            ? `Spostato in Storico (Commessa ${label}): ${pu.cliente} (${pu.stato})`
+            : `Spostato in Storico (Commessa accorpata ${label})`;
+          await api('/api/hub/inventario-bilancio/rettifica', {
+            method: 'POST',
+            body: JSON.stringify({
+              magazzino_cod: it.magazzino_cod,
+              codice: it.codice,
+              giacenza: it.giacenza,
+              prezzo_unitario: it.prezzo_unitario,
+              exclude: true,
+              note
+            })
+          });
+        }
+        await loadInventarioBilancio(false, { preserveScroll: true });
+      } catch (err) {
+        alert(`Errore esclusione commessa: ${err.message}`);
+      }
+    });
+    tbody.appendChild(tr);
+  }
+  if (singletons.length > 0) {
+    const fragTbody = document.createElement('tbody');
+    renderInventarioRows(fragTbody, singletons);
+    while (fragTbody.firstChild) tbody.appendChild(fragTbody.firstChild);
+  }
+}
+
 function renderInventarioRows(tbody, list) {
   if (!tbody) return;
   if (!list || list.length === 0) {
@@ -1486,9 +1592,12 @@ function renderInventarioRows(tbody, list) {
     const outHtml = it.possibile_uscito
       ? `<div class="badge-warn" style="font-size:11.5px;margin-top:2px">⚠️ Possibile uscito: <strong>${escapeHtml(it.possibile_uscito.cliente)}</strong> (${escapeHtml(it.possibile_uscito.commessa || '-')} · ${escapeHtml(it.possibile_uscito.stato)})</div>`
       : '';
+    const rifHtml = it.giobby_rif
+      ? `<div class="muted-small" style="font-size:11px;margin-top:2px">🔗 Rif. Giobby: ${escapeHtml(it.giobby_rif)}</div>`
+      : '';
     tr.innerHTML = `
       <td><code>${escapeHtml(it.codice)}</code></td>
-      <td><strong>${escapeHtml(it.descrizione)}</strong>${outHtml}${noteHtml}</td>
+      <td><strong>${escapeHtml(it.descrizione)}</strong>${outHtml}${rifHtml}${noteHtml}</td>
       <td class="muted-small">${escapeHtml(it.categoria)}</td>
       <td>${escapeHtml(it.um)}</td>
       <td><strong>${Number(it.giacenza || 0).toLocaleString('it-IT', { maximumFractionDigits: 2 })}</strong>${it.rettificato ? ' <span class="badge-warn">Rett.</span>' : ''}</td>
@@ -1518,7 +1627,7 @@ function renderInventarioRows(tbody, list) {
             note
           })
         });
-        await loadInventarioBilancio(false);
+        await loadInventarioBilancio(false, { preserveScroll: true });
       } catch (err) {
         alert(`Errore spostamento in storico: ${err.message}`);
       }
@@ -1535,28 +1644,36 @@ function renderInventarioRows(tbody, list) {
     });
     tr.querySelector('.btn-inv-reset')?.addEventListener('click', async () => {
       await api(`/api/hub/inventario-bilancio/rettifica/${encodeURIComponent(it.rettifica_key)}`, { method: 'DELETE' });
-      await loadInventarioBilancio(false);
+      await loadInventarioBilancio(false, { preserveScroll: true });
     });
     tbody.appendChild(tr);
   }
 }
 
-async function loadInventarioBilancio(forceRefresh = false) {
+async function loadInventarioBilancio(forceRefresh = false, { preserveScroll = false } = {}) {
   const q = $('#inv-search')?.value.trim() || '';
   const storage = $('#inv-storage')?.value || 'all';
   const onlyNoPrice = Boolean($('#inv-no-price')?.checked);
   const includeExcluded = Boolean($('#inv-include-excluded')?.checked);
   const onlyPossibleOut = Boolean($('#inv-possible-out')?.checked);
+  const groupCommesse = Boolean($('#inv-group-commesse')?.checked);
   const tbodyG26 = $('#inv-tbody-g26');
   const tbodyMb = $('#inv-tbody-mb');
   const cardG26 = $('#inv-card-g26');
   const cardMb = $('#inv-card-mb');
   if (!tbodyG26 || !tbodyMb) return;
 
+  const savedWinX = preserveScroll ? window.scrollX : 0;
+  const savedWinY = preserveScroll ? window.scrollY : 0;
+  const scrollWrapMb = preserveScroll ? tbodyMb.closest('.table-wrap, .table-scroll, .card') : null;
+  const savedWrapTop = scrollWrapMb ? scrollWrapMb.scrollTop : 0;
+
   if (cardG26) cardG26.classList.toggle('hidden', storage === 'MB');
   if (cardMb) cardMb.classList.toggle('hidden', storage === 'G26');
-  tbodyG26.innerHTML = '<tr><td colspan="9">Caricamento G26 da Giobby...</td></tr>';
-  tbodyMb.innerHTML = '<tr><td colspan="9">Caricamento Magazzino Base da Giobby...</td></tr>';
+  if (!preserveScroll) {
+    tbodyG26.innerHTML = '<tr><td colspan="9">Caricamento G26 da Giobby...</td></tr>';
+    tbodyMb.innerHTML = '<tr><td colspan="9">Caricamento Magazzino Base da Giobby...</td></tr>';
+  }
 
   try {
     const data = await api(`/api/hub/inventario-bilancio?storage=${encodeURIComponent(storage)}&q=${encodeURIComponent(q)}&onlyNoPrice=${onlyNoPrice}&includeExcluded=true&onlyPossibleOut=${onlyPossibleOut}&refresh=${forceRefresh}&limit=1500`);
@@ -1584,8 +1701,13 @@ async function loadInventarioBilancio(forceRefresh = false) {
       $('#inv-title-mb').textContent = `🏭 MB — MAGAZZINO BASE PR (${mbItems.length} articoli · ${fmtEur(s.mb_valore)})`;
     }
 
-    renderInventarioRows(tbodyG26, g26Items);
-    renderInventarioRows(tbodyMb, mbItems);
+    if (groupCommesse) {
+      renderInventarioGroupedRows(tbodyG26, g26Items);
+      renderInventarioGroupedRows(tbodyMb, mbItems);
+    } else {
+      renderInventarioRows(tbodyG26, g26Items);
+      renderInventarioRows(tbodyMb, mbItems);
+    }
 
     const cardStorico = $('#inv-card-storico');
     const tbodyStorico = $('#inv-tbody-storico');
@@ -1607,10 +1729,16 @@ async function loadInventarioBilancio(forceRefresh = false) {
         `;
         tr.querySelector('.btn-inv-restore')?.addEventListener('click', async () => {
           await api(`/api/hub/inventario-bilancio/rettifica/${encodeURIComponent(it.rettifica_key)}`, { method: 'DELETE' });
-          await loadInventarioBilancio(false);
+          await loadInventarioBilancio(false, { preserveScroll: true });
         });
         tbodyStorico.appendChild(tr);
       }
+    }
+    if (preserveScroll) {
+      requestAnimationFrame(() => {
+        if (scrollWrapMb) scrollWrapMb.scrollTop = savedWrapTop;
+        window.scrollTo(savedWinX, savedWinY);
+      });
     }
   } catch (err) {
     tbodyG26.innerHTML = `<tr><td colspan="9" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
@@ -1634,7 +1762,7 @@ $('#inv-ret-form')?.addEventListener('submit', async (e) => {
       })
     });
     $('#inv-rettifica-modal').classList.add('hidden');
-    await loadInventarioBilancio(false);
+    await loadInventarioBilancio(false, { preserveScroll: true });
   } catch (err) {
     alert(err.message);
   }
@@ -1645,6 +1773,7 @@ $('#inv-storage')?.addEventListener('change', () => loadInventarioBilancio(false
 $('#inv-no-price')?.addEventListener('change', () => loadInventarioBilancio(false));
 $('#inv-include-excluded')?.addEventListener('change', () => loadInventarioBilancio(false));
 $('#inv-possible-out')?.addEventListener('change', () => loadInventarioBilancio(false));
+$('#inv-group-commesse')?.addEventListener('change', () => loadInventarioBilancio(false));
 let invTimer = null;
 $('#inv-search')?.addEventListener('input', () => {
   clearTimeout(invTimer);
