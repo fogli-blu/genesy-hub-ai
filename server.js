@@ -24,7 +24,7 @@ import {
   warmGiobbyCache
 } from './lib/connectors/giobby-live.js';
 import { getDriveAppsStatus } from './lib/connectors/drive-apps.js';
-import { getMagazzinoListiniOverview } from './lib/magazzino-listini.js';
+import { getMagazzinoListiniOverview, saveConciliazionePrezzo } from './lib/magazzino-listini.js';
 import { getCicloCommessa } from './lib/ciclo-commessa.js';
 import { runAiQuery } from './lib/ai-engine.js';
 import {
@@ -446,6 +446,12 @@ const server = http.createServer(async (req, res) => {
         const filter = parsedUrl.searchParams.get('filter') || 'all';
         const limit = Number(parsedUrl.searchParams.get('limit')) || 250;
         return sendJson(res, 200, await getMagazzinoListiniOverview({ q, filter, limit }, user, config));
+      }
+
+      if (urlPath === '/api/hub/magazzino-listini/concilia' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = saveConciliazionePrezzo(body, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
       }
 
       if (urlPath === '/api/hub/inventario-bilancio' && req.method === 'GET') {

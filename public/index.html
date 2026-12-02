@@ -508,6 +508,7 @@
                 <th>Scostamento</th>
                 <th>Valore Stimato</th>
                 <th>Stato</th>
+                <th></th>
               </tr>
             </thead>
             <tbody id="ml-tbody"></tbody>
@@ -526,6 +527,24 @@
       <div id="ciclo-header-cards" class="summary-cards"></div>
       <div id="ciclo-stages-grid" class="billing-grid"></div>
     </section>
+
+    <!-- MODAL CONCILIA PREZZO PRODOTTO -->
+    <div id="ml-concilia-modal" class="modal hidden">
+      <div class="modal-card">
+        <h3 id="ml-conc-title">Concilia / Aggiorna Prezzo</h3>
+        <form id="ml-conc-form" class="form-stack">
+          <input id="ml-conc-code" type="hidden" />
+          <input id="ml-conc-desc" type="hidden" />
+          <label>Prezzo Acquisto Conciliato (€) <input id="ml-conc-buy" type="number" step="0.001" min="0" required /></label>
+          <label>Prezzo Vendita / Listino (€) <input id="ml-conc-sell" type="number" step="0.01" min="0" placeholder="Opzionale" /></label>
+          <label>Nota / Riferimento Fattura Fornitore <input id="ml-conc-note" type="text" placeholder="Es. Fatt. Chimiver #123" /></label>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+            <button id="ml-conc-cancel" class="btn-ghost" type="button">Annulla</button>
+            <button type="submit" class="btn-primary">Salva Prezzo</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <!-- MODAL RETTIFICA INVENTARIO -->
     <div id="inv-rettifica-modal" class="modal hidden">

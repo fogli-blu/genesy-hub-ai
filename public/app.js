@@ -1545,8 +1545,24 @@ function renderMagazzinoCard(it) {
         <div>${mprTxt} · <strong>${fmtEur(it.valore_stimato)}</strong></div>
       </div>
     </div>
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn-ghost btn-ml-concilia" type="button" style="font-size:12px;padding:4px 10px">✏️ Concilia Prezzo</button>
+    </div>
   `;
+  card.querySelector('.btn-ml-concilia')?.addEventListener('click', () => openMlConciliaModal(it));
   return card;
+}
+
+function openMlConciliaModal(it) {
+  const modal = $('#ml-concilia-modal');
+  if (!modal) return;
+  $('#ml-conc-title').textContent = `Concilia: ${it.codice ? it.codice + ' — ' : ''}${it.descrizione}`;
+  $('#ml-conc-code').value = it.codice || '';
+  $('#ml-conc-desc').value = it.descrizione || '';
+  $('#ml-conc-buy').value = it.prezzo_conciliato > 0 ? it.prezzo_conciliato : (it.prezzo_giobby > 0 ? it.prezzo_giobby : '');
+  $('#ml-conc-sell').value = it.prezzo_vendita > 0 ? it.prezzo_vendita : '';
+  $('#ml-conc-note').value = '';
+  modal.classList.remove('hidden');
 }
 
 async function loadMagazzinoListini() {
@@ -1593,7 +1609,9 @@ async function loadMagazzinoListini() {
         <td class="${Math.abs(it.diff_prezzo_pct) >= 1 ? (it.diff_prezzo > 0 ? 'neg' : 'pos') : ''}">${diffTxt}</td>
         <td>${fmtEur(it.valore_stimato)}</td>
         <td>${ML_STATE_BADGE[it.stato_prezzo] || escapeHtml(it.stato_prezzo)}</td>
+        <td><button class="btn-ghost btn-ml-concilia" type="button" style="font-size:12px;padding:4px 8px">✏️</button></td>
       `;
+      tr.querySelector('.btn-ml-concilia')?.addEventListener('click', () => openMlConciliaModal(it));
       tbody.appendChild(tr);
       if (grid) grid.appendChild(renderMagazzinoCard(it));
     }
@@ -1611,6 +1629,26 @@ let mlTimer = null;
 $('#ml-search')?.addEventListener('input', () => {
   clearTimeout(mlTimer);
   mlTimer = setTimeout(loadMagazzinoListini, 300);
+});
+$('#ml-conc-cancel')?.addEventListener('click', () => $('#ml-concilia-modal')?.classList.add('hidden'));
+$('#ml-conc-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    await api('/api/hub/magazzino-listini/concilia', {
+      method: 'POST',
+      body: JSON.stringify({
+        codice: $('#ml-conc-code').value,
+        descrizione: $('#ml-conc-desc').value,
+        purchase_price: Number($('#ml-conc-buy').value),
+        sales_price: $('#ml-conc-sell').value ? Number($('#ml-conc-sell').value) : 0,
+        note: $('#ml-conc-note').value.trim()
+      })
+    });
+    $('#ml-concilia-modal')?.classList.add('hidden');
+    await loadMagazzinoListini();
+  } catch (err) {
+    alert(err.message);
+  }
 });
 
 // =========================================================
