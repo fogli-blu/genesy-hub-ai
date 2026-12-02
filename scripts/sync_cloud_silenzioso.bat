@@ -16,7 +16,8 @@ if not exist %GIT% exit /b 1
 if not exist %NODE% exit /b 1
 if not exist "data" mkdir "data"
 
-echo [%date% %time%] Avvio sync automatico Cloud... >> data\auto_sync.log
+echo [%date% %time%] Avvio sync automatico Nuovo Cruscotto + AI Cloud... >> data\auto_sync.log
+%NODE% scripts\sync_cruscotto_local.mjs >> data\auto_sync.log 2>&1
 %NODE% scripts\build_cloud_snapshot.js >> data\auto_sync.log 2>&1
 if errorlevel 1 (
     echo [%date% %time%] ERRORE build_cloud_snapshot >> data\auto_sync.log

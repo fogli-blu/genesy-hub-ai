@@ -16,7 +16,8 @@ if not exist %GIT% (
     exit /b 1
 )
 
-echo [1/4] Aggiornamento snapshot dati locali...
+echo [1/4] Sync Nuovo Cruscotto (Genesy + Giobby) e snapshot dati locali...
+%NODE% scripts\sync_cruscotto_local.mjs
 %NODE% scripts\build_cloud_snapshot.js
 if errorlevel 1 (
     echo Errore durante la creazione dello snapshot.
