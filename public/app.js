@@ -1754,19 +1754,31 @@ function openMlConciliaModal(it) {
   modal.classList.remove('hidden');
 }
 
+function populateMlSelect(selId, items, defaultLabel, currentVal) {
+  const sel = $(selId);
+  if (!sel || !Array.isArray(items)) return;
+  sel.innerHTML = `<option value="">${defaultLabel}</option>` +
+    items.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+  if (currentVal && items.includes(currentVal)) sel.value = currentVal;
+}
+
 async function loadMagazzinoListini() {
   const q = $('#ml-search')?.value.trim() || '';
   const filter = $('#ml-filter')?.value || 'all';
+  const category = $('#ml-category')?.value || '';
+  const supplier = $('#ml-supplier')?.value || '';
   const tbody = $('#ml-tbody');
   const grid = $('#ml-grid-wrap');
   if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="11">Caricamento magazzino e listini in corso...</td></tr>';
-  if (grid) grid.innerHTML = '<div class="muted-small">Caricamento magazzino e listini in corso...</div>';
+  tbody.innerHTML = '<tr><td colspan="12">Caricamento magazzino G26 e listini in corso...</td></tr>';
+  if (grid) grid.innerHTML = '<div class="muted-small">Caricamento magazzino G26 e listini in corso...</div>';
   try {
-    const data = await api(`/api/hub/magazzino-listini?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&limit=250`);
+    const data = await api(`/api/hub/magazzino-listini?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&category=${encodeURIComponent(category)}&supplier=${encodeURIComponent(supplier)}&limit=250`);
+    populateMlSelect('#ml-category', data.categories, 'Tutte le categorie', category);
+    populateMlSelect('#ml-supplier', data.suppliers, 'Tutti i fornitori', supplier);
     const s = data.summary || {};
     $('#ml-summary').innerHTML = `
-      <div class="summary-card"><span>Prodotti Giobby</span><strong>${s.totale_prodotti || 0}</strong></div>
+      <div class="summary-card"><span>Prodotti G26</span><strong>${s.totale_prodotti || 0}</strong></div>
       <div class="summary-card"><span>Con Giacenza &gt; 0</span><strong>${s.con_giacenza || 0}</strong></div>
       <div class="summary-card"><span>Prezzi da Aggiornare</span><strong class="neg">${s.da_aggiornare_prezzo || 0}</strong></div>
       <div class="summary-card"><span>Prezzi Allineati</span><strong class="pos">${s.allineati || 0}</strong></div>
@@ -1816,16 +1828,20 @@ $('#ml-refresh-btn')?.addEventListener('click', loadMagazzinoListini);
 $('#ml-export-xlsx')?.addEventListener('click', async () => {
   const q = $('#ml-search')?.value.trim() || '';
   const filter = $('#ml-filter')?.value || 'all';
+  const category = $('#ml-category')?.value || '';
+  const supplier = $('#ml-supplier')?.value || '';
   try {
     await downloadCsvWithAuth(
-      `/api/hub/magazzino-listini/export.xlsx?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`,
-      `magazzino_listini_${new Date().toISOString().slice(0, 10)}.xlsx`
+      `/api/hub/magazzino-listini/export.xlsx?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&category=${encodeURIComponent(category)}&supplier=${encodeURIComponent(supplier)}`,
+      `magazzino_g26_listini_${new Date().toISOString().slice(0, 10)}.xlsx`
     );
   } catch (err) {
     alert(err.message);
   }
 });
 $('#ml-filter')?.addEventListener('change', loadMagazzinoListini);
+$('#ml-category')?.addEventListener('change', loadMagazzinoListini);
+$('#ml-supplier')?.addEventListener('change', loadMagazzinoListini);
 let mlTimer = null;
 $('#ml-search')?.addEventListener('input', () => {
   clearTimeout(mlTimer);

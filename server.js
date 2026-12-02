@@ -520,14 +520,18 @@ const server = http.createServer(async (req, res) => {
       if (urlPath === '/api/hub/magazzino-listini' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
         const filter = parsedUrl.searchParams.get('filter') || 'all';
+        const category = parsedUrl.searchParams.get('category') || '';
+        const supplier = parsedUrl.searchParams.get('supplier') || '';
         const limit = Number(parsedUrl.searchParams.get('limit')) || 250;
-        return sendJson(res, 200, await getMagazzinoListiniOverview({ q, filter, limit }, user, config));
+        return sendJson(res, 200, await getMagazzinoListiniOverview({ q, filter, category, supplier, limit }, user, config));
       }
 
       if (urlPath === '/api/hub/magazzino-listini/export.xlsx' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
         const filter = parsedUrl.searchParams.get('filter') || 'all';
-        const data = await getMagazzinoListiniOverview({ q, filter, limit: 1000 }, user, config);
+        const category = parsedUrl.searchParams.get('category') || '';
+        const supplier = parsedUrl.searchParams.get('supplier') || '';
+        const data = await getMagazzinoListiniOverview({ q, filter, category, supplier, limit: 1000 }, user, config);
         if (!data.ok) return sendJson(res, 500, data);
         const headers = ['Codice', 'Prodotto', 'Categoria', 'Fornitore', 'Magazzini', 'UM', 'Giacenza Giobby', 'Giacenza MPR (Fogli blu)', 'Scostamento Giacenza', 'Prezzo Giobby (€)', 'Prezzo Conciliato (€)', 'Diff. Prezzo (€)', 'Diff. %', 'Valore Stimato (€)', 'Stato'];
         const rows = (data.items || []).map(it => [

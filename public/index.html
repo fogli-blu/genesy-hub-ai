@@ -499,8 +499,14 @@
     <section id="view-magazzino-listini" class="pillar-view hidden">
       <div class="toolbar" style="flex-wrap:wrap;gap:10px">
         <input id="ml-search" type="search" placeholder="Cerca codice, prodotto, fornitore o categoria..." />
-        <select id="ml-filter" style="max-width:270px">
-          <option value="all">Tutti i prodotti Giobby</option>
+        <select id="ml-category" style="max-width:200px">
+          <option value="">Tutte le categorie</option>
+        </select>
+        <select id="ml-supplier" style="max-width:200px">
+          <option value="">Tutti i fornitori</option>
+        </select>
+        <select id="ml-filter" style="max-width:250px">
+          <option value="all">Tutti i prodotti G26</option>
           <option value="da_aggiornare">🔴 Prezzo Giobby da aggiornare</option>
           <option value="allineati">🟢 Prezzi allineati (Conciliazione)</option>
           <option value="scostamento_giacenza">⚠️ Scostamento giacenza (Fogli blu)</option>
@@ -513,7 +519,7 @@
       <div id="ml-summary" class="summary-cards"></div>
       <div class="card">
         <div class="card-header-row">
-          <h3 style="margin:0">Magazzino Unificato: Listino Giobby vs Conciliazione Prodotti &amp; Fogli Blu</h3>
+          <h3 style="margin:0">Magazzino G26 (Giacenza 26): Listino Giobby vs Conciliazione Prodotti &amp; Fogli Blu</h3>
           <div class="view-mode-switch" role="group" aria-label="Modalità visualizzazione magazzino">
             <button id="ml-mode-grid" class="btn-ghost view-mode-btn active" type="button">🗂️ Griglia</button>
             <button id="ml-mode-table" class="btn-ghost view-mode-btn" type="button">📋 Tabella</button>
