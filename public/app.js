@@ -1454,9 +1454,12 @@ function renderInventarioRows(tbody, list) {
     const tr = document.createElement('tr');
     if (it.escluso) tr.style.opacity = '0.5';
     const noteHtml = it.rettifica_note ? `<div class="muted-small">📝 ${escapeHtml(it.rettifica_note)}</div>` : '';
+    const outHtml = it.possibile_uscito
+      ? `<div class="badge-warn" style="font-size:11.5px;margin-top:2px">⚠️ Possibile uscito: <strong>${escapeHtml(it.possibile_uscito.cliente)}</strong> (${escapeHtml(it.possibile_uscito.commessa || '-')} · ${escapeHtml(it.possibile_uscito.stato)})</div>`
+      : '';
     tr.innerHTML = `
       <td><code>${escapeHtml(it.codice)}</code></td>
-      <td><strong>${escapeHtml(it.descrizione)}</strong>${noteHtml}</td>
+      <td><strong>${escapeHtml(it.descrizione)}</strong>${outHtml}${noteHtml}</td>
       <td class="muted-small">${escapeHtml(it.categoria)}</td>
       <td>${escapeHtml(it.um)}</td>
       <td><strong>${Number(it.giacenza || 0).toLocaleString('it-IT', { maximumFractionDigits: 2 })}</strong>${it.rettificato ? ' <span class="badge-warn">Rett.</span>' : ''}</td>
@@ -1465,9 +1468,25 @@ function renderInventarioRows(tbody, list) {
       <td class="muted-small">${escapeHtml(it.fonte_prezzo)}</td>
       <td style="white-space:nowrap">
         <button class="btn-ghost btn-inv-edit" type="button" title="Rettifica">✏️</button>
+        ${it.possibile_uscito && !it.escluso ? '<button class="btn-ghost btn-inv-quick-exclude" type="button" title="Escludi dal bilancio (già uscito)">🗄️</button>' : ''}
         ${it.rettificato ? '<button class="btn-ghost btn-inv-reset" type="button" title="Ripristina Giobby">↩️</button>' : ''}
       </td>
     `;
+    tr.querySelector('.btn-inv-quick-exclude')?.addEventListener('click', async () => {
+      const pu = it.possibile_uscito;
+      await api('/api/hub/inventario-bilancio/rettifica', {
+        method: 'POST',
+        body: JSON.stringify({
+          magazzino_cod: it.magazzino_cod,
+          codice: it.codice,
+          giacenza: it.giacenza,
+          prezzo_unitario: it.prezzo_unitario,
+          exclude: true,
+          note: `Escluso: cliente ${pu.cliente} (${pu.commessa || '-'} · ${pu.stato})`
+        })
+      });
+      await loadInventarioBilancio(false);
+    });
     tr.querySelector('.btn-inv-edit')?.addEventListener('click', () => {
       $('#inv-ret-title').textContent = `Rettifica: ${it.codice} (${it.magazzino_cod})`;
       $('#inv-ret-mag').value = it.magazzino_cod;
@@ -1491,6 +1510,7 @@ async function loadInventarioBilancio(forceRefresh = false) {
   const storage = $('#inv-storage')?.value || 'all';
   const onlyNoPrice = Boolean($('#inv-no-price')?.checked);
   const includeExcluded = Boolean($('#inv-include-excluded')?.checked);
+  const onlyPossibleOut = Boolean($('#inv-possible-out')?.checked);
   const tbodyG26 = $('#inv-tbody-g26');
   const tbodyMb = $('#inv-tbody-mb');
   const cardG26 = $('#inv-card-g26');
@@ -1503,13 +1523,14 @@ async function loadInventarioBilancio(forceRefresh = false) {
   tbodyMb.innerHTML = '<tr><td colspan="9">Caricamento Magazzino Base da Giobby...</td></tr>';
 
   try {
-    const data = await api(`/api/hub/inventario-bilancio?storage=${encodeURIComponent(storage)}&q=${encodeURIComponent(q)}&onlyNoPrice=${onlyNoPrice}&includeExcluded=${includeExcluded}&refresh=${forceRefresh}&limit=1500`);
+    const data = await api(`/api/hub/inventario-bilancio?storage=${encodeURIComponent(storage)}&q=${encodeURIComponent(q)}&onlyNoPrice=${onlyNoPrice}&includeExcluded=${includeExcluded}&onlyPossibleOut=${onlyPossibleOut}&refresh=${forceRefresh}&limit=1500`);
     const s = data.summary || {};
     $('#inv-summary').innerHTML = `
       <div class="summary-card"><span>Valore Totale Bilancio</span><strong class="pos">${fmtEur(s.valore_totale_bilancio)}</strong></div>
       <div class="summary-card"><span>G26 Giacenza 26 (${s.g26_articoli || 0} art.)</span><strong>${fmtEur(s.g26_valore)}</strong></div>
       <div class="summary-card"><span>MB Magazzino Base (${s.mb_articoli || 0} art.)</span><strong>${fmtEur(s.mb_valore)}</strong></div>
       <div class="summary-card"><span>Articoli Totali</span><strong>${s.totale_articoli || 0}</strong></div>
+      <div class="summary-card"><span>Possibili Usciti</span><strong class="badge-warn">${s.possibili_usciti || 0}</strong></div>
       <div class="summary-card"><span>Senza Prezzo</span><strong class="${s.articoli_senza_prezzo > 0 ? 'neg' : ''}">${s.articoli_senza_prezzo || 0}</strong></div>
     `;
     const items = data.items || [];
@@ -1557,6 +1578,7 @@ $('#inv-refresh')?.addEventListener('click', () => loadInventarioBilancio(true))
 $('#inv-storage')?.addEventListener('change', () => loadInventarioBilancio(false));
 $('#inv-no-price')?.addEventListener('change', () => loadInventarioBilancio(false));
 $('#inv-include-excluded')?.addEventListener('change', () => loadInventarioBilancio(false));
+$('#inv-possible-out')?.addEventListener('change', () => loadInventarioBilancio(false));
 let invTimer = null;
 $('#inv-search')?.addEventListener('input', () => {
   clearTimeout(invTimer);

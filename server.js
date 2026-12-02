@@ -26,6 +26,7 @@ import {
 import { getDriveAppsStatus } from './lib/connectors/drive-apps.js';
 import { getMagazzinoListiniOverview, saveConciliazionePrezzo } from './lib/magazzino-listini.js';
 import { getCicloCommessa } from './lib/ciclo-commessa.js';
+import { annotatePossibleOutItems } from './lib/inventario-usciti.js';
 import { buildXlsxBuffer } from './lib/excel-export.js';
 import { runAiQuery } from './lib/ai-engine.js';
 import {
@@ -517,9 +518,18 @@ const server = http.createServer(async (req, res) => {
         const sede = parsedUrl.searchParams.get('sede') || 'romagna';
         const onlyNoPrice = parsedUrl.searchParams.get('onlyNoPrice') === 'true';
         const includeExcluded = parsedUrl.searchParams.get('includeExcluded') === 'true';
+        const onlyPossibleOut = parsedUrl.searchParams.get('onlyPossibleOut') === 'true';
         const refresh = parsedUrl.searchParams.get('refresh') === 'true';
         const limit = Number(parsedUrl.searchParams.get('limit')) || 1000;
-        return sendJson(res, 200, await getGiobbyBilancioInventario({ storage, query, sede, onlyNoPrice, includeExcluded, refresh, limit }, user, config));
+        const inv = await getGiobbyBilancioInventario({ storage, query, sede, onlyNoPrice, includeExcluded, refresh, limit }, user, config);
+        if (inv.ok && Array.isArray(inv.items)) {
+          const annotated = annotatePossibleOutItems(inv.items, config);
+          inv.summary = { ...(inv.summary || {}), possibili_usciti: annotated.count };
+          inv.items = onlyPossibleOut
+            ? annotated.items.filter(x => Boolean(x.possibile_uscito))
+            : annotated.items;
+        }
+        return sendJson(res, 200, inv);
       }
 
       if (urlPath === '/api/hub/inventario-bilancio/rettifica' && req.method === 'POST') {
