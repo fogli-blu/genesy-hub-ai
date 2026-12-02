@@ -58,6 +58,7 @@
       <button class="view-btn" data-view="scadenze" type="button">🛡️ Scadenze &amp; Sicurezza</button>
       <button class="view-btn" data-view="storico-ai" type="button">💶 Fatturazione &amp; Storico AI</button>
       <button class="view-btn" data-view="inventario" type="button">📦 Inventario Bilancio</button>
+      <button class="view-btn" data-view="magazzino-listini" type="button">🏷️ Magazzino &amp; Listini</button>
     </nav>
 
     <main id="view-ai" class="main-grid">
@@ -462,6 +463,53 @@
               </tr>
             </thead>
             <tbody id="inv-tbody-mb"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: MAGAZZINO & LISTINI (GIOBBY + CONCILIAZIONE + FOGLI BLU) -->
+    <section id="view-magazzino-listini" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="ml-search" type="search" placeholder="Cerca codice, prodotto, fornitore o categoria..." />
+        <select id="ml-filter" style="max-width:270px">
+          <option value="all">Tutti i prodotti Giobby</option>
+          <option value="da_aggiornare">🔴 Prezzo Giobby da aggiornare</option>
+          <option value="allineati">🟢 Prezzi allineati (Conciliazione)</option>
+          <option value="scostamento_giacenza">⚠️ Scostamento giacenza (Fogli blu)</option>
+          <option value="con_giacenza">📦 Solo prodotti con giacenza &gt; 0</option>
+          <option value="senza_prezzo">⚪ Senza prezzo di acquisto</option>
+        </select>
+        <button id="ml-refresh-btn" class="btn-ghost" type="button">🔍 Aggiorna</button>
+      </div>
+      <div id="ml-summary" class="summary-cards"></div>
+      <div class="card">
+        <div class="card-header-row">
+          <h3 style="margin:0">Magazzino Unificato: Listino Giobby vs Conciliazione Prodotti &amp; Fogli Blu</h3>
+          <div class="view-mode-switch" role="group" aria-label="Modalità visualizzazione magazzino">
+            <button id="ml-mode-grid" class="btn-ghost view-mode-btn active" type="button">🗂️ Griglia</button>
+            <button id="ml-mode-table" class="btn-ghost view-mode-btn" type="button">📋 Tabella</button>
+          </div>
+        </div>
+        <div id="ml-grid-wrap" class="billing-grid"></div>
+        <div id="ml-table-wrap" class="table-wrap hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Codice</th>
+                <th>Prodotto</th>
+                <th>Categoria / Fornitore</th>
+                <th>Magazzino</th>
+                <th>Giacenza Giobby</th>
+                <th>Giacenza MPR (Fogli blu)</th>
+                <th>Prezzo Giobby</th>
+                <th>Prezzo Conciliato</th>
+                <th>Scostamento</th>
+                <th>Valore Stimato</th>
+                <th>Stato</th>
+              </tr>
+            </thead>
+            <tbody id="ml-tbody"></tbody>
           </table>
         </div>
       </div>

@@ -477,6 +477,7 @@ function switchView(view) {
   $('#view-scadenze').classList.toggle('hidden', view !== 'scadenze');
   $('#view-storico-ai').classList.toggle('hidden', view !== 'storico-ai');
   $('#view-inventario').classList.toggle('hidden', view !== 'inventario');
+  $('#view-magazzino-listini').classList.toggle('hidden', view !== 'magazzino-listini');
 
   if (view === 'marginalita') loadMarginalita();
   if (view === 'genesy-stats') loadGenesyStats();
@@ -485,6 +486,7 @@ function switchView(view) {
   if (view === 'scadenze') loadScadenze();
   if (view === 'storico-ai') loadStoricoAiView();
   if (view === 'inventario') loadInventarioBilancio(false);
+  if (view === 'magazzino-listini') loadMagazzinoListini();
 }
 
 document.querySelectorAll('.view-btn').forEach(btn => {
@@ -1482,4 +1484,129 @@ $('#inv-export-csv')?.addEventListener('click', async () => {
   } catch (err) {
     alert(err.message);
   }
+});
+
+// =========================================================
+// MAGAZZINO & LISTINI (GIOBBY + CONCILIAZIONE + FOGLI BLU)
+// =========================================================
+const ML_STATE_BADGE = {
+  DA_AGGIORNARE: '<span class="badge-err">🔴 Da aggiornare</span>',
+  ALLINEATO: '<span class="badge-ok">🟢 Allineato</span>',
+  SOLO_GIOBBY: '<span class="muted-small">Solo Giobby</span>',
+  SENZA_PREZZO: '<span class="badge-warn">⚪ Senza prezzo</span>'
+};
+
+function setMlDisplayMode(mode) {
+  const isGrid = mode !== 'table';
+  $('#ml-mode-grid')?.classList.toggle('active', isGrid);
+  $('#ml-mode-table')?.classList.toggle('active', !isGrid);
+  $('#ml-grid-wrap')?.classList.toggle('hidden', !isGrid);
+  $('#ml-table-wrap')?.classList.toggle('hidden', isGrid);
+}
+
+function renderMagazzinoCard(it) {
+  const diffHtml = it.prezzo_conciliato > 0 && it.prezzo_giobby > 0
+    ? `<span class="${Math.abs(it.diff_prezzo_pct) >= 1 ? (it.diff_prezzo > 0 ? 'neg' : 'pos') : ''}">${it.diff_prezzo >= 0 ? '+' : ''}${fmtEur(it.diff_prezzo)} (${it.diff_prezzo_pct >= 0 ? '+' : ''}${it.diff_prezzo_pct}%)</span>`
+    : '<span class="muted-small">-</span>';
+  const mprTxt = it.giacenza_mpr !== null ? `${it.giacenza_mpr} ${escapeHtml(it.um)}` : '<span class="muted-small">-</span>';
+  const card = document.createElement('div');
+  card.className = 'billing-card';
+  card.innerHTML = `
+    <div class="billing-card-head">
+      <div>
+        <div class="billing-card-client">${escapeHtml(it.descrizione)}</div>
+        <div class="billing-card-meta"><code>${escapeHtml(it.codice || '-')}</code> · ${escapeHtml(it.categoria || 'N/D')} · ${escapeHtml(it.fornitore || 'N/D')}</div>
+      </div>
+      <div>${ML_STATE_BADGE[it.stato_prezzo] || escapeHtml(it.stato_prezzo)}</div>
+    </div>
+    <div class="billing-kpis">
+      <div>
+        <div class="billing-kpi-label">Prezzo Giobby</div>
+        <div class="billing-kpi-val">${it.prezzo_giobby > 0 ? fmtEur(it.prezzo_giobby) : '-'}</div>
+      </div>
+      <div>
+        <div class="billing-kpi-label">Conciliato</div>
+        <div class="billing-kpi-val">${it.prezzo_conciliato > 0 ? fmtEur(it.prezzo_conciliato) : '-'}</div>
+      </div>
+      <div>
+        <div class="billing-kpi-label">Scostamento</div>
+        <div class="billing-kpi-val">${diffHtml}</div>
+      </div>
+    </div>
+    <div class="billing-steps">
+      <div class="billing-step">
+        <div class="billing-step-title">Giacenza Giobby (${escapeHtml(it.magazzini || '-')})</div>
+        <div><strong>${it.giacenza_giobby}</strong> ${escapeHtml(it.um)}</div>
+      </div>
+      <div class="billing-step">
+        <div class="billing-step-title">MPR (Fogli blu) · Valore</div>
+        <div>${mprTxt} · <strong>${fmtEur(it.valore_stimato)}</strong></div>
+      </div>
+    </div>
+  `;
+  return card;
+}
+
+async function loadMagazzinoListini() {
+  const q = $('#ml-search')?.value.trim() || '';
+  const filter = $('#ml-filter')?.value || 'all';
+  const tbody = $('#ml-tbody');
+  const grid = $('#ml-grid-wrap');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="11">Caricamento magazzino e listini in corso...</td></tr>';
+  if (grid) grid.innerHTML = '<div class="muted-small">Caricamento magazzino e listini in corso...</div>';
+  try {
+    const data = await api(`/api/hub/magazzino-listini?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&limit=250`);
+    const s = data.summary || {};
+    $('#ml-summary').innerHTML = `
+      <div class="summary-card"><span>Prodotti Giobby</span><strong>${s.totale_prodotti || 0}</strong></div>
+      <div class="summary-card"><span>Con Giacenza &gt; 0</span><strong>${s.con_giacenza || 0}</strong></div>
+      <div class="summary-card"><span>Prezzi da Aggiornare</span><strong class="neg">${s.da_aggiornare_prezzo || 0}</strong></div>
+      <div class="summary-card"><span>Prezzi Allineati</span><strong class="pos">${s.allineati || 0}</strong></div>
+      <div class="summary-card"><span>Scostamenti Giacenza</span><strong class="badge-warn">${s.scostamenti_giacenza || 0}</strong></div>
+      <div class="summary-card"><span>Valore Magazzino</span><strong>${fmtEur(s.valore_totale_eur)}</strong></div>
+    `;
+    const items = data.items || [];
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="11">Nessun prodotto trovato per i filtri selezionati.</td></tr>';
+      if (grid) grid.innerHTML = '<div class="muted-small">Nessun prodotto trovato per i filtri selezionati.</div>';
+      return;
+    }
+    tbody.innerHTML = '';
+    if (grid) grid.innerHTML = '';
+    for (const it of items) {
+      const diffTxt = it.prezzo_conciliato > 0 && it.prezzo_giobby > 0
+        ? `${it.diff_prezzo >= 0 ? '+' : ''}${fmtEur(it.diff_prezzo)} (${it.diff_prezzo_pct >= 0 ? '+' : ''}${it.diff_prezzo_pct}%)`
+        : '-';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><code>${escapeHtml(it.codice || '-')}</code></td>
+        <td><strong>${escapeHtml(it.descrizione)}</strong></td>
+        <td><span class="muted-small">${escapeHtml(it.categoria || '-')} · ${escapeHtml(it.fornitore || '-')}</span></td>
+        <td>${escapeHtml(it.magazzini || '-')}</td>
+        <td><strong>${it.giacenza_giobby}</strong> ${escapeHtml(it.um)}</td>
+        <td>${it.giacenza_mpr !== null ? `${it.giacenza_mpr} ${escapeHtml(it.um)}` : '-'}</td>
+        <td>${it.prezzo_giobby > 0 ? fmtEur(it.prezzo_giobby) : '-'}</td>
+        <td>${it.prezzo_conciliato > 0 ? fmtEur(it.prezzo_conciliato) : '-'}</td>
+        <td class="${Math.abs(it.diff_prezzo_pct) >= 1 ? (it.diff_prezzo > 0 ? 'neg' : 'pos') : ''}">${diffTxt}</td>
+        <td>${fmtEur(it.valore_stimato)}</td>
+        <td>${ML_STATE_BADGE[it.stato_prezzo] || escapeHtml(it.stato_prezzo)}</td>
+      `;
+      tbody.appendChild(tr);
+      if (grid) grid.appendChild(renderMagazzinoCard(it));
+    }
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="11" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+    if (grid) grid.innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+$('#ml-mode-grid')?.addEventListener('click', () => setMlDisplayMode('grid'));
+$('#ml-mode-table')?.addEventListener('click', () => setMlDisplayMode('table'));
+$('#ml-refresh-btn')?.addEventListener('click', loadMagazzinoListini);
+$('#ml-filter')?.addEventListener('change', loadMagazzinoListini);
+let mlTimer = null;
+$('#ml-search')?.addEventListener('input', () => {
+  clearTimeout(mlTimer);
+  mlTimer = setTimeout(loadMagazzinoListini, 300);
 });

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig, APP_ROOT } from '../lib/env.js';
 import { buildPurchasePriceIndex } from '../lib/connectors/purchase-prices.js';
+import { readConciliazioneGiobbySync, readFogliBluData } from '../lib/magazzino-listini.js';
 
 const cfg = loadConfig();
 const root = cfg.ANTIGRAVITY_ROOT;
@@ -12,6 +13,8 @@ const cantPath = path.join(root, 'Gestione cantieri', 'backend', 'cantieritech_d
 const crusData = fs.existsSync(crusPath) ? JSON.parse(fs.readFileSync(crusPath, 'utf8')) : {};
 const cantData = fs.existsSync(cantPath) ? JSON.parse(fs.readFileSync(cantPath, 'utf8')) : {};
 const priceIdx = buildPurchasePriceIndex(cfg, crusData);
+const concSync = readConciliazioneGiobbySync(cfg);
+const fogliBlu = readFogliBluData(cfg);
 
 const snapshot = {
   generatedAt: new Date().toISOString(),
@@ -29,7 +32,10 @@ const snapshot = {
   pose_artigiani: cantData.pose_artigiani || [],
   timeline_sal: cantData.timeline_sal || [],
   ordini_giobby: cantData.ordini_giobby || [],
-  price_entries: priceIdx.entries.slice(0, 2500)
+  price_entries: priceIdx.entries.slice(0, 2500),
+  conciliazione_giobby_sync: concSync,
+  fogli_blu_giacenze: fogliBlu.giacenze,
+  fogli_blu_scostamenti: fogliBlu.scostamenti
 };
 
 const outDir = path.join(APP_ROOT, 'data');
