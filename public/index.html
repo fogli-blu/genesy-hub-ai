@@ -59,6 +59,7 @@
       <button class="view-btn" data-view="storico-ai" type="button">💶 Fatturazione &amp; Storico AI</button>
       <button class="view-btn" data-view="inventario" type="button">📦 Inventario Bilancio</button>
       <button class="view-btn" data-view="magazzino-listini" type="button">🏷️ Magazzino &amp; Listini</button>
+      <button class="view-btn" data-view="ciclo-commessa" type="button">🔄 Ciclo Commessa</button>
     </nav>
 
     <main id="view-ai" class="main-grid">
@@ -513,6 +514,17 @@
           </table>
         </div>
       </div>
+    </section>
+
+    <!-- VIEW: CICLO COMPLETO COMMESSA (PREVENTIVO -> PAGAMENTI) -->
+    <section id="view-ciclo-commessa" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="ciclo-search" type="search" placeholder="Cerca codice commessa o cliente (es. Balestra, 68QO)..." />
+        <button id="ciclo-search-btn" class="btn-primary" type="button">🔍 Analizza Ciclo Completo</button>
+      </div>
+      <div id="ciclo-suggestions" class="summary-cards"></div>
+      <div id="ciclo-header-cards" class="summary-cards"></div>
+      <div id="ciclo-stages-grid" class="billing-grid"></div>
     </section>
 
     <!-- MODAL RETTIFICA INVENTARIO -->

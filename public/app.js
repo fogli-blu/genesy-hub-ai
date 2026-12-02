@@ -478,6 +478,7 @@ function switchView(view) {
   $('#view-storico-ai').classList.toggle('hidden', view !== 'storico-ai');
   $('#view-inventario').classList.toggle('hidden', view !== 'inventario');
   $('#view-magazzino-listini').classList.toggle('hidden', view !== 'magazzino-listini');
+  $('#view-ciclo-commessa').classList.toggle('hidden', view !== 'ciclo-commessa');
 
   if (view === 'marginalita') loadMarginalita();
   if (view === 'genesy-stats') loadGenesyStats();
@@ -487,6 +488,7 @@ function switchView(view) {
   if (view === 'storico-ai') loadStoricoAiView();
   if (view === 'inventario') loadInventarioBilancio(false);
   if (view === 'magazzino-listini') loadMagazzinoListini();
+  if (view === 'ciclo-commessa') loadCicloCommessa();
 }
 
 document.querySelectorAll('.view-btn').forEach(btn => {
@@ -1609,4 +1611,102 @@ let mlTimer = null;
 $('#ml-search')?.addEventListener('input', () => {
   clearTimeout(mlTimer);
   mlTimer = setTimeout(loadMagazzinoListini, 300);
+});
+
+// =========================================================
+// CICLO COMPLETO COMMESSA (PREVENTIVO -> PAGAMENTI)
+// =========================================================
+const CICLO_STATUS_BADGE = {
+  ok: '<span class="badge-ok">🟢 Completo / Presente</span>',
+  warn: '<span class="badge-warn">🟡 Parziale / In corso</span>',
+  empty: '<span class="muted-small">⚪ Non presente</span>'
+};
+
+async function loadCicloCommessa(queryOverride) {
+  const input = $('#ciclo-search');
+  if (typeof queryOverride === 'string' && input) input.value = queryOverride;
+  const q = input?.value.trim() || '';
+  const suggEl = $('#ciclo-suggestions');
+  const headEl = $('#ciclo-header-cards');
+  const gridEl = $('#ciclo-stages-grid');
+  if (!gridEl) return;
+
+  if (!q) {
+    if (headEl) headEl.innerHTML = '';
+    gridEl.innerHTML = '<div class="muted-small">Seleziona una commessa qui sopra o cercala per nome cliente / codice per vedere tutte le 6 fasi dal preventivo all’ultimo pagamento.</div>';
+  } else {
+    gridEl.innerHTML = '<div class="muted-small">Ricerca ciclo completo su Scheda di cantiere, Genesy, Giobby e Cantieri...</div>';
+  }
+
+  try {
+    const data = await api(`/api/hub/ciclo-commessa?q=${encodeURIComponent(q)}`);
+    if (data.mode === 'list') {
+      if (suggEl) {
+        suggEl.innerHTML = '';
+        for (const c of (data.suggestions || []).slice(0, 12)) {
+          const card = document.createElement('div');
+          card.className = 'summary-card';
+          card.style.cursor = 'pointer';
+          card.innerHTML = `
+            <span><code>${escapeHtml(c.code)}</code> · ${escapeHtml(c.stato || '')}</span>
+            <strong>${escapeHtml(c.cliente)}</strong>
+            <span class="muted-small">Vendita ${fmtEur(c.totale_vendita)} · FTV ${fmtEur(c.fatturato_ftv)}</span>
+          `;
+          card.addEventListener('click', () => loadCicloCommessa(c.code || c.cliente));
+          suggEl.appendChild(card);
+        }
+      }
+      return;
+    }
+
+    if (suggEl) suggEl.innerHTML = '';
+    const h = data.header || {};
+    if (headEl) {
+      headEl.innerHTML = `
+        <div class="summary-card"><span>Cliente / Commessa</span><strong>${escapeHtml(h.cliente)} (<code>${escapeHtml(h.commessa)}</code>)</strong></div>
+        <div class="summary-card"><span>Agente / Stato</span><strong>${escapeHtml(h.agente)} · ${escapeHtml(h.stato)}</strong></div>
+        <div class="summary-card"><span>Valore Vendita</span><strong>${fmtEur(h.totale_vendita)}</strong></div>
+        <div class="summary-card"><span>Fatturato / Incassato</span><strong class="pos">${fmtEur(h.fatturato_ftv)} / ${fmtEur(h.incassato)}</strong></div>
+        <div class="summary-card"><span>Da Incassare</span><strong class="${h.da_incassare > 0 ? 'neg' : ''}">${fmtEur(h.da_incassare)}</strong></div>
+        <div class="summary-card"><span>Margine</span><strong class="${h.margine_eur >= 0 ? 'pos' : 'neg'}">${fmtEur(h.margine_eur)} (${h.margine_pct}%)</strong></div>
+      `;
+    }
+
+    gridEl.innerHTML = '';
+    for (const st of (data.stages || [])) {
+      const card = document.createElement('div');
+      card.className = 'billing-card';
+      const rowsHtml = (st.items || []).length > 0
+        ? st.items.map(it => `
+            <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px">
+              <span>${escapeHtml(it.label)}${it.date ? ` <span class="muted-small">(${escapeHtml(it.date)})</span>` : ''}</span>
+              <strong>${it.amount ? fmtEur(it.amount) : escapeHtml(it.status || '')}</strong>
+            </div>
+          `).join('')
+        : '<div class="muted-small">Nessun elemento registrato in questa fase.</div>';
+
+      card.innerHTML = `
+        <div class="billing-card-head">
+          <div>
+            <div class="billing-card-client">${st.step}. ${escapeHtml(st.title)}</div>
+            <div class="billing-card-meta">Fonte: ${escapeHtml(st.source)}</div>
+          </div>
+          <div>${CICLO_STATUS_BADGE[st.status] || ''}</div>
+        </div>
+        <div style="font-size:12.5px;color:var(--text)">${escapeHtml(st.summary)}</div>
+        <div>${rowsHtml}</div>
+      `;
+      gridEl.appendChild(card);
+    }
+  } catch (err) {
+    gridEl.innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+$('#ciclo-search-btn')?.addEventListener('click', () => loadCicloCommessa());
+$('#ciclo-search')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    loadCicloCommessa();
+  }
 });

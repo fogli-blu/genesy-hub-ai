@@ -25,6 +25,7 @@ import {
 } from './lib/connectors/giobby-live.js';
 import { getDriveAppsStatus } from './lib/connectors/drive-apps.js';
 import { getMagazzinoListiniOverview } from './lib/magazzino-listini.js';
+import { getCicloCommessa } from './lib/ciclo-commessa.js';
 import { runAiQuery } from './lib/ai-engine.js';
 import {
   getStoricoAiList,
@@ -433,6 +434,11 @@ const server = http.createServer(async (req, res) => {
         const soloConfermate = parsedUrl.searchParams.get('confermate') === 'true';
         const limit = Number(parsedUrl.searchParams.get('limit')) || 80;
         return sendJson(res, 200, getCalendarioPose({ query: q, posatore, soloConfermate, limit }, user, config));
+      }
+
+      if (urlPath === '/api/hub/ciclo-commessa' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        return sendJson(res, 200, await getCicloCommessa({ query: q }, user, config));
       }
 
       if (urlPath === '/api/hub/magazzino-listini' && req.method === 'GET') {
