@@ -183,7 +183,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, {
           ok: true,
           geminiConfigured: Boolean(String(config.GEMINI_API_KEY || '').trim()),
-          geminiModel: config.GEMINI_MODEL || 'gemini-2.5-flash',
+          geminiModel: config.GEMINI_MODEL || 'gemini-3.5-flash-lite',
           groqConfigured: Boolean(String(config.GROQ_API_KEY || '').trim()),
           groqModel: config.GROQ_MODEL || 'openai/gpt-oss-120b',
           cruscotto: getCruscottoStatus(config),

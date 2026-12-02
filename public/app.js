@@ -152,6 +152,19 @@ async function loadKpis() {
   } catch {}
 }
 
+function renderBillingBadge(sf, { inline = false } = {}) {
+  if (state.user?.role !== 'ADMIN' || !sf) return '';
+  const toneCls = sf.tone === 'ok' ? 'badge-ok' : sf.tone === 'warn' ? 'badge-warn' : sf.tone === 'err' ? 'badge-err' : 'muted-small';
+  const amountParts = [];
+  if (sf.totale_fatturato > 0) amountParts.push(fmtEur(sf.totale_fatturato));
+  if (sf.totale_da_incassare > 0) amountParts.push(`da inc. ${fmtEur(sf.totale_da_incassare)}`);
+  const rightText = amountParts.length > 0 ? `<span class="muted-small">${escapeHtml(amountParts.join(' · '))}</span>` : '';
+  if (inline) {
+    return `<div style="margin-top:2px"><span class="${toneCls}" style="font-size:11px">${escapeHtml(sf.label)}</span></div>`;
+  }
+  return `<div class="exp-billing"><span class="${toneCls}">${escapeHtml(sf.label)}</span>${rightText}</div>`;
+}
+
 async function loadExplorer() {
   const q = $('#explorer-search').value.trim();
   const list = $('#explorer-list');
@@ -173,6 +186,7 @@ async function loadExplorer() {
             <span>${escapeHtml(c.quote_code || c.id)}</span>
             <span>${escapeHtml(c.operational_status)} · ${c.materials_count} mat</span>
           </div>
+          ${renderBillingBadge(c.stato_fatturazione)}
         `;
         card.addEventListener('click', () => {
           sendQuestion(`Analizza nel dettaglio la commessa ${c.quote_code || c.id} (${c.client_name || ''}): materiali, documenti Giobby, eventuali cantieri collegati e note.`);
@@ -195,6 +209,7 @@ async function loadExplorer() {
             <span>${escapeHtml(c.indirizzo || '')}</span>
             <span>${escapeHtml(c.stato || '')}</span>
           </div>
+          ${renderBillingBadge(c.stato_fatturazione)}
         `;
         card.addEventListener('click', () => {
           sendQuestion(`Analizza il cantiere "${c.nome || c.id}": sopralluoghi, pose artigiani, SAL, documenti Giobby e commessa associata.`);
@@ -512,7 +527,7 @@ async function loadMarginalita() {
         <td>${fmtEur(c.costo_posa_interno)}</td>
         <td>${fmtEur(c.costo_posa_artigiani)}</td>
         <td class="${cls}"><strong>${fmtEur(c.margine_euro)}</strong>${escapeHtml(pctStr)}</td>
-        <td>${fmtEur(c.fatturato_ftv)}</td>
+        <td>${fmtEur(c.fatturato_ftv)}${renderBillingBadge(c.stato_fatturazione, { inline: true })}</td>
         <td><button class="btn-ghost btn-detail" type="button" style="padding:3px 8px">🔍 Esplora</button></td>
       `;
       tr.querySelector('.btn-detail').addEventListener('click', (ev) => {
