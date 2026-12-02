@@ -61,6 +61,7 @@
       <button class="view-btn" data-view="inventario" type="button">📦 Inventario Bilancio</button>
       <button class="view-btn" data-view="magazzino-listini" type="button">🏷️ Magazzino &amp; Listini</button>
       <button class="view-btn" data-view="ciclo-commessa" type="button">🔄 Ciclo Commessa</button>
+      <button class="view-btn" data-view="cruscotto-op" type="button">🚦 Cruscotto Operativo</button>
     </nav>
 
     <main id="view-ai" class="main-grid">
@@ -554,6 +555,31 @@
         </form>
       </div>
     </div>
+
+    <!-- VIEW: CRUSCOTTO OPERATIVO (DA ORDINARE, OF IN RITARDO, LAVORAZIONI) -->
+    <section id="view-cruscotto-op" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="cop-search" type="search" placeholder="Cerca commessa, cliente, prodotto o fornitore..." />
+        <select id="cop-section" style="max-width:260px">
+          <option value="da_ordinare">🛒 Prodotti da Ordinare</option>
+          <option value="of_ritardo">⏰ OF in Ritardo / In Arrivo</option>
+          <option value="lavorazioni">🔧 Lavorazioni da Fare</option>
+          <option value="commesse">📋 Riepilogo Commesse Operative</option>
+        </select>
+        <button id="cop-refresh" class="btn-ghost" type="button">🔍 Aggiorna</button>
+        <button id="cop-export-xlsx" class="btn-primary" type="button">📊 Stampa Excel (.xlsx)</button>
+      </div>
+      <div id="cop-summary" class="summary-cards"></div>
+      <div class="card">
+        <h3 id="cop-title">🛒 Prodotti da Ordinare</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead id="cop-thead"></thead>
+            <tbody id="cop-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
     <!-- MODAL RETTIFICA INVENTARIO -->
     <div id="inv-rettifica-modal" class="modal hidden">

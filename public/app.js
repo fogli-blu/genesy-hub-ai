@@ -544,6 +544,7 @@ function switchView(view) {
   $('#view-inventario').classList.toggle('hidden', view !== 'inventario');
   $('#view-magazzino-listini').classList.toggle('hidden', view !== 'magazzino-listini');
   $('#view-ciclo-commessa').classList.toggle('hidden', view !== 'ciclo-commessa');
+  $('#view-cruscotto-op').classList.toggle('hidden', view !== 'cruscotto-op');
 
   if (view === 'marginalita') loadMarginalita();
   if (view === 'genesy-stats') loadGenesyStats();
@@ -554,6 +555,7 @@ function switchView(view) {
   if (view === 'inventario') loadInventarioBilancio(false);
   if (view === 'magazzino-listini') loadMagazzinoListini();
   if (view === 'ciclo-commessa') loadCicloCommessa();
+  if (view === 'cruscotto-op') loadCruscottoOperativo();
 }
 
 document.querySelectorAll('.view-btn').forEach(btn => {
@@ -1914,5 +1916,149 @@ $('#ciclo-search')?.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();
     loadCicloCommessa();
+  }
+});
+
+// =========================================================
+// CRUSCOTTO OPERATIVO (DA ORDINARE, OF RITARDO, LAVORAZIONI)
+// =========================================================
+async function loadCruscottoOperativo() {
+  const q = $('#cop-search')?.value.trim() || '';
+  const section = $('#cop-section')?.value || 'da_ordinare';
+  const thead = $('#cop-thead');
+  const tbody = $('#cop-tbody');
+  const titleEl = $('#cop-title');
+  if (!thead || !tbody) return;
+  tbody.innerHTML = '<tr><td colspan="9">Caricamento dati operativi...</td></tr>';
+
+  try {
+    const data = await api(`/api/hub/cruscotto-operativo?q=${encodeURIComponent(q)}&section=${encodeURIComponent(section)}&limit=300`);
+    const s = data.summary || {};
+    $('#cop-summary').innerHTML = `
+      <div class="summary-card" style="cursor:pointer" data-sec="da_ordinare"><span>Da Ordinare</span><strong class="neg">${s.da_ordinare || 0}</strong></div>
+      <div class="summary-card" style="cursor:pointer" data-sec="of_ritardo"><span>OF in Ritardo</span><strong class="neg">${s.of_ritardo || 0}</strong></div>
+      <div class="summary-card" style="cursor:pointer" data-sec="of_ritardo"><span>OF in Arrivo</span><strong class="badge-warn">${s.of_in_arrivo || 0}</strong></div>
+      <div class="summary-card" style="cursor:pointer" data-sec="lavorazioni"><span>Lavorazioni da Fare</span><strong>${s.lavorazioni_pending || 0}</strong></div>
+      <div class="summary-card" style="cursor:pointer" data-sec="commesse"><span>Commesse Operative</span><strong>${s.commesse_operative || 0}</strong></div>
+    `;
+    document.querySelectorAll('#cop-summary .summary-card[data-sec]').forEach(el => {
+      el.addEventListener('click', () => {
+        if ($('#cop-section')) $('#cop-section').value = el.dataset.sec;
+        loadCruscottoOperativo();
+      });
+    });
+
+    if (section === 'of_ritardo') {
+      if (titleEl) titleEl.textContent = `⏰ OF in Ritardo / In Arrivo (${(data.of_ritardo || []).length})`;
+      thead.innerHTML = '<tr><th>OF N.</th><th>Data OF</th><th>Consegna Prevista</th><th>Ritardo</th><th>Fornitore</th><th>Riferimento</th><th>Importo</th><th>Stato</th></tr>';
+      const rows = data.of_ritardo || [];
+      if (!rows.length) { tbody.innerHTML = '<tr><td colspan="8">Nessun OF in ritardo o in arrivo.</td></tr>'; return; }
+      tbody.innerHTML = '';
+      for (const r of rows) {
+        const tr = document.createElement('tr');
+        const link = r.giobby_url ? `<a href="${escapeHtml(r.giobby_url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">OF ${escapeHtml(r.doc_number)} ↗</a>` : `OF ${escapeHtml(r.doc_number)}`;
+        tr.innerHTML = `
+          <td><strong>${link}</strong></td>
+          <td>${escapeHtml(r.doc_date)}</td>
+          <td>${escapeHtml(r.expected_date)}</td>
+          <td class="${r.delay_days > 0 ? 'neg' : 'badge-warn'}"><strong>${r.delay_days > 0 ? `+${r.delay_days} gg` : `${r.delay_days} gg`}</strong></td>
+          <td><strong>${escapeHtml(r.fornitore)}</strong></td>
+          <td>${escapeHtml(r.riferimento)}</td>
+          <td>${fmtEur(r.importo)}</td>
+          <td><span class="${r.delay_days > 0 ? 'badge-err' : 'badge-warn'}">${escapeHtml(r.stato)}</span></td>
+        `;
+        tbody.appendChild(tr);
+      }
+      return;
+    }
+
+    if (section === 'lavorazioni') {
+      if (titleEl) titleEl.textContent = `🔧 Lavorazioni da Fare (${(data.lavorazioni_pending || []).length})`;
+      thead.innerHTML = '<tr><th>Commessa</th><th>Cliente</th><th>Agente</th><th>Scadenza</th><th>Lavorazione</th><th>Obbligatoria</th><th>Stato</th></tr>';
+      const rows = data.lavorazioni_pending || [];
+      if (!rows.length) { tbody.innerHTML = '<tr><td colspan="7">Nessuna lavorazione pendente.</td></tr>'; return; }
+      tbody.innerHTML = '';
+      for (const r of rows) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><code>${escapeHtml(r.commessa)}</code></td>
+          <td><strong>${escapeHtml(r.cliente)}</strong></td>
+          <td>${escapeHtml(r.agente)}</td>
+          <td>${escapeHtml(r.deadline || '-')}</td>
+          <td><strong>${escapeHtml(r.lavorazione)}</strong></td>
+          <td>${r.obbligatoria ? '✅ Sì' : 'Opzionale'}</td>
+          <td><span class="badge-warn">${escapeHtml(r.stato)}</span></td>
+        `;
+        tbody.appendChild(tr);
+      }
+      return;
+    }
+
+    if (section === 'commesse') {
+      if (titleEl) titleEl.textContent = `📋 Riepilogo Commesse Operative (${(data.commesse_operative || []).length})`;
+      thead.innerHTML = '<tr><th>Commessa</th><th>Cliente</th><th>Agente</th><th>Città</th><th>Scadenza</th><th>Da Ordinare</th><th>In Ritardo</th><th>Pronti</th><th>Lavorazioni</th></tr>';
+      const rows = data.commesse_operative || [];
+      if (!rows.length) { tbody.innerHTML = '<tr><td colspan="9">Nessuna commessa trovata.</td></tr>'; return; }
+      tbody.innerHTML = '';
+      for (const r of rows) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><code>${escapeHtml(r.commessa)}</code></td>
+          <td><strong>${escapeHtml(r.cliente)}</strong></td>
+          <td>${escapeHtml(r.agente)}</td>
+          <td>${escapeHtml(r.citta || '-')}</td>
+          <td>${escapeHtml(r.deadline || '-')}</td>
+          <td class="${r.da_ordinare > 0 ? 'neg' : ''}"><strong>${r.da_ordinare}</strong></td>
+          <td class="${r.in_ritardo > 0 ? 'neg' : ''}"><strong>${r.in_ritardo}</strong></td>
+          <td class="pos">${r.pronti}</td>
+          <td>${r.lavorazioni_pending}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+      return;
+    }
+
+    // Default: da_ordinare
+    if (titleEl) titleEl.textContent = `🛒 Prodotti da Ordinare (${(data.da_ordinare || []).length})`;
+    thead.innerHTML = '<tr><th>Commessa</th><th>Cliente</th><th>Scadenza</th><th>Codice</th><th>Prodotto</th><th>Q.tà</th><th>Fornitore</th><th>Stato</th></tr>';
+    const rows = data.da_ordinare || [];
+    if (!rows.length) { tbody.innerHTML = '<tr><td colspan="8">Nessun prodotto da ordinare!</td></tr>'; return; }
+    tbody.innerHTML = '';
+    for (const r of rows) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><code>${escapeHtml(r.commessa)}</code></td>
+        <td><strong>${escapeHtml(r.cliente)}</strong></td>
+        <td>${escapeHtml(r.deadline || '-')}</td>
+        <td><code>${escapeHtml(r.codice)}</code></td>
+        <td>${escapeHtml(r.descrizione)}</td>
+        <td><strong>${r.qty}</strong> ${escapeHtml(r.um)}</td>
+        <td>${escapeHtml(r.fornitore)}</td>
+        <td><span class="badge-err">${escapeHtml(r.stato)}</span></td>
+      `;
+      tbody.appendChild(tr);
+    }
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="9" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+$('#cop-refresh')?.addEventListener('click', loadCruscottoOperativo);
+$('#cop-section')?.addEventListener('change', loadCruscottoOperativo);
+let copTimer = null;
+$('#cop-search')?.addEventListener('input', () => {
+  clearTimeout(copTimer);
+  copTimer = setTimeout(loadCruscottoOperativo, 300);
+});
+$('#cop-export-xlsx')?.addEventListener('click', async () => {
+  const q = $('#cop-search')?.value.trim() || '';
+  const section = $('#cop-section')?.value || 'da_ordinare';
+  try {
+    await downloadCsvWithAuth(
+      `/api/hub/cruscotto-operativo/export.xlsx?q=${encodeURIComponent(q)}&section=${encodeURIComponent(section)}`,
+      `cruscotto_${section}_${new Date().toISOString().slice(0, 10)}.xlsx`
+    );
+  } catch (err) {
+    alert(err.message);
   }
 });

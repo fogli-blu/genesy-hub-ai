@@ -28,6 +28,7 @@ import { getMagazzinoListiniOverview, saveConciliazionePrezzo } from './lib/maga
 import { getCicloCommessa } from './lib/ciclo-commessa.js';
 import { annotatePossibleOutItems } from './lib/inventario-usciti.js';
 import { syncDirectGenesyAndGiobby } from './lib/cruscotto-sync.js';
+import { getCruscottoOperativo } from './lib/cruscotto-operativo.js';
 import { buildXlsxBuffer } from './lib/excel-export.js';
 import { runAiQuery } from './lib/ai-engine.js';
 import {
@@ -459,6 +460,32 @@ const server = http.createServer(async (req, res) => {
       if (urlPath === '/api/hub/sync-live' && req.method === 'POST') {
         const out = await syncDirectGenesyAndGiobby(config);
         return sendJson(res, out.ok ? 200 : 500, out);
+      }
+
+      if (urlPath === '/api/hub/cruscotto-operativo' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const section = parsedUrl.searchParams.get('section') || 'all';
+        const limit = Number(parsedUrl.searchParams.get('limit')) || 250;
+        return sendJson(res, 200, getCruscottoOperativo({ q, section, limit }, user, config));
+      }
+
+      if (urlPath === '/api/hub/cruscotto-operativo/export.xlsx' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const section = parsedUrl.searchParams.get('section') || 'da_ordinare';
+        const data = getCruscottoOperativo({ q, section, limit: 1000 }, user, config);
+        if (section === 'of_ritardo') {
+          const headers = ['OF N.', 'Data OF', 'Consegna Prevista', 'Giorni Ritardo', 'Fornitore', 'Riferimento', 'Importo (€)', 'Stato'];
+          const rows = (data.of_ritardo || []).map(x => [x.doc_number, x.doc_date, x.expected_date, x.delay_days, x.fornitore, x.riferimento, x.importo, x.stato]);
+          return sendXlsx(`cruscotto_of_ritardo_${new Date().toISOString().slice(0, 10)}.xlsx`, { sheetName: 'OF in Ritardo', headers, rows });
+        }
+        if (section === 'lavorazioni') {
+          const headers = ['Commessa', 'Cliente', 'Agente', 'Scadenza', 'Lavorazione', 'Obbligatoria', 'Stato'];
+          const rows = (data.lavorazioni_pending || []).map(x => [x.commessa, x.cliente, x.agente, x.deadline, x.lavorazione, x.obbligatoria ? 'SI' : 'NO', x.stato]);
+          return sendXlsx(`cruscotto_lavorazioni_${new Date().toISOString().slice(0, 10)}.xlsx`, { sheetName: 'Lavorazioni', headers, rows });
+        }
+        const headers = ['Commessa', 'Cliente', 'Agente', 'Scadenza', 'Codice', 'Descrizione', 'Qta', 'UM', 'Fornitore', 'Stato'];
+        const rows = (data.da_ordinare || []).map(x => [x.commessa, x.cliente, x.agente, x.deadline, x.codice, x.descrizione, x.qty, x.um, x.fornitore, x.stato]);
+        return sendXlsx(`cruscotto_da_ordinare_${new Date().toISOString().slice(0, 10)}.xlsx`, { sheetName: 'Da Ordinare', headers, rows });
       }
 
       if (urlPath === '/api/hub/ciclo-commessa' && req.method === 'GET') {
