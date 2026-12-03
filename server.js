@@ -34,7 +34,9 @@ import {
   saveRegiaPosaOverride,
   upsertRegiaLavorazione,
   deleteRegiaLavorazione,
-  includeCommessaInRegia
+  includeCommessaInRegia,
+  excludeOfFromCruscotto,
+  saveRegiaMaterialOverride
 } from './lib/cruscotto-operativo.js';
 import { buildXlsxBuffer } from './lib/excel-export.js';
 import { runAiQuery } from './lib/ai-engine.js';
@@ -644,6 +646,18 @@ const server = http.createServer(async (req, res) => {
       if (urlPath === '/api/hub/cruscotto-operativo/include' && req.method === 'POST') {
         const body = await readJsonBody(req);
         const out = includeCommessaInRegia(body.query || body.commessa, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/cruscotto-operativo/exclude-of' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = excludeOfFromCruscotto({ doc_number: body.doc_number, id: body.id }, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/cruscotto-operativo/material-override' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = saveRegiaMaterialOverride(body, user, config);
         return sendJson(res, out.ok ? 200 : 400, out);
       }
 

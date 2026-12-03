@@ -2264,7 +2264,8 @@ async function loadCruscottoOperativo() {
                 ? `<a href="${escapeHtml(o.giobby_url)}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline">OF ${escapeHtml(o.doc_number)}</a>`
                 : `OF ${escapeHtml(o.doc_number)}`;
               const arr = o.expected_date ? ` → ${fmtDateIt(o.expected_date)}` : '';
-              return `<div style="font-size:12px">${tag} ${link}${arr}</div>`;
+              const delOfBtn = `<button class="btn-ghost cop-excl-of" data-doc="${escapeHtml(o.doc_number)}" title="Elimina OF da tutto il Cruscotto Operativo" type="button" style="padding:0 4px;font-size:11px;margin-left:4px;opacity:0.75">×</button>`;
+              return `<div style="font-size:12px">${tag} ${link}${arr}${delOfBtn}</div>`;
             }).join('')
           : (r.da_ordinare > 0 ? `<span class="badge-err">${r.da_ordinare} da ordinare</span>` : '<span class="muted-small">-</span>');
 
@@ -2273,10 +2274,14 @@ async function loadCruscottoOperativo() {
             (r.manca_campione > 0 ? `<div style="font-size:11px;color:#f87171">🎨 Manca campione (${r.manca_campione})</div>` : '')
           : '<span class="muted-small">-</span>';
 
+        const ocBadge = r.oc_url
+          ? `<div><a href="${escapeHtml(r.oc_url)}" target="_blank" rel="noopener" title="Apri OC su Giobby" style="color:#38bdf8;font-size:11px;text-decoration:underline">${r.oc_number ? `OC ${escapeHtml(r.oc_number)}` : 'OC Giobby'} ↗</a></div>`
+          : '';
+
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${semBadge}</td>
-          <td><strong>${escapeHtml(r.commessa)}</strong></td>
+          <td><strong>${escapeHtml(r.commessa)}</strong>${ocBadge}</td>
           <td>${escapeHtml(r.cliente)}</td>
           <td><strong>${escapeHtml(fmtDateIt(r.data_posa))}</strong>${daysTxt}</td>
           <td>${escapeHtml(r.posatore || '-')}</td>
@@ -2300,20 +2305,23 @@ async function loadCruscottoOperativo() {
             ? '<span class="badge-ok">Pronto</span>'
             : /ritardo/i.test(m.stato)
               ? '<span class="badge-err">In ritardo</span>'
-              : /ordinare/i.test(m.stato)
+              : /ordinare/i.test(m.stato) && m.stato !== 'non_da_ordinare'
                 ? '<span class="badge-warn">Da ordinare</span>'
-                : `<span class="badge">${escapeHtml(m.stato)}</span>`;
+                : m.stato === 'non_da_ordinare'
+                  ? '<span class="muted-small">Non da ordinare</span>'
+                  : `<span class="badge">${escapeHtml(m.stato)}</span>`;
           return `
             <tr>
               <td><code>${escapeHtml(m.codice)}</code></td>
-              <td style="white-space:normal;max-width:420px">${escapeHtml(m.descrizione)}</td>
+              <td style="white-space:normal;max-width:380px">${escapeHtml(m.descrizione)}</td>
               <td style="white-space:nowrap"><strong>${fmtNumIt(m.qty, m.qty % 1 ? 2 : 0)}</strong> ${escapeHtml(m.um)}</td>
-              <td>${escapeHtml(m.origine)}</td>
+              <td><input type="checkbox" class="cop-mat-ord" data-key="${escapeHtml(m.mat_key)}" ${m.da_ordinare_flag ? 'checked' : ''} style="width:auto" title="Seleziona se questa riga va ordinata" /></td>
+              <td><input type="text" class="cop-mat-forn" data-key="${escapeHtml(m.mat_key)}" placeholder="Assegna fornitore..." value="${escapeHtml(m.fornitore || '')}" style="width:150px;padding:3px 6px;font-size:12px" /></td>
               <td>${stBadge}</td>
               <td style="white-space:nowrap">${m.em_num ? `<span class="badge-ok">EM ${escapeHtml(m.em_num)}</span>${m.em_date ? ` ${fmtDateIt(m.em_date)}` : ''}` : (m.of_num ? `OF ${escapeHtml(m.of_num)}` : '-')}${!m.em_num && m.arrivo_previsto ? ` · ${fmtDateIt(m.arrivo_previsto)}` : ''}</td>
             </tr>
           `;
-        }).join('') || '<tr><td colspan="6" class="muted-small">Nessun materiale dettagliato.</td></tr>';
+        }).join('') || '<tr><td colspan="7" class="muted-small">Nessun materiale dettagliato.</td></tr>';
 
         const lavEsterne = (r.lavorazioni || []).filter(w => w.origine === 'ESTERNA');
         const lavInterne = (r.lavorazioni || []).filter(w => w.origine === 'INTERNA');
@@ -2368,7 +2376,7 @@ async function loadCruscottoOperativo() {
               <div>
                 <div style="font-weight:600;margin-bottom:6px;font-size:13px">📦 Materiali (${matFiltered.length})</div>
                 <table class="data-table" style="font-size:12px">
-                  <thead><tr><th>Codice</th><th>Prodotto</th><th>Q.tà</th><th>Origine</th><th>Stato</th><th>OF / Arrivo</th></tr></thead>
+                  <thead><tr><th>Codice</th><th>Prodotto</th><th>Q.tà</th><th style="width:85px">Da ordinare</th><th style="width:160px">Fornitore</th><th>Stato</th><th>OF / Arrivo</th></tr></thead>
                   <tbody>${matTableRows}</tbody>
                 </table>
               </div>
@@ -2454,10 +2462,10 @@ async function loadCruscottoOperativo() {
     }
 
     if (section === 'of_ritardo') {
-      if (titleEl) titleEl.textContent = `⏰ OF in Ritardo / In Arrivo (${(data.of_ritardo || []).length})`;
-      thead.innerHTML = '<tr><th>OF N.</th><th>Data OF</th><th>Consegna Prevista</th><th>Ritardo</th><th>Fornitore</th><th>Riferimento</th><th>Importo</th><th>Stato</th></tr>';
       const rows = data.of_ritardo || [];
-      if (!rows.length) { tbody.innerHTML = '<tr><td colspan="8">Nessun OF in ritardo o in arrivo.</td></tr>'; return; }
+      if (titleEl) titleEl.textContent = `⏰ OF in Ritardo (${fmtNumIt(s.of_ritardo)}) / In Arrivo (${fmtNumIt(s.of_in_arrivo)}) — Tot. ${fmtNumIt(rows.length)}`;
+      thead.innerHTML = '<tr><th>OF N.</th><th>Data OF</th><th>Consegna Prevista</th><th>Ritardo</th><th>Fornitore</th><th>Riferimento</th><th>Importo</th><th>Stato</th><th>Azioni</th></tr>';
+      if (!rows.length) { tbody.innerHTML = '<tr><td colspan="9">Nessun OF in ritardo o in arrivo.</td></tr>'; return; }
       tbody.innerHTML = '';
       for (const r of rows) {
         const tr = document.createElement('tr');
@@ -2471,6 +2479,7 @@ async function loadCruscottoOperativo() {
           <td>${escapeHtml(r.riferimento)}</td>
           <td>${fmtEur(r.importo)}</td>
           <td><span class="${r.delay_days > 0 ? 'badge-err' : 'badge-warn'}">${escapeHtml(r.stato)}</span></td>
+          <td><button class="btn-ghost cop-excl-of" data-doc="${escapeHtml(r.doc_number)}" title="Elimina OF da tutto il Cruscotto Operativo" type="button" style="padding:3px 8px;font-size:12px">🗑️</button></td>
         `;
         tbody.appendChild(tr);
       }
@@ -2568,6 +2577,17 @@ $('#cop-add-other-btn')?.addEventListener('click', async () => {
   }
 });
 $('#cop-tbody')?.addEventListener('click', async (e) => {
+  const exclOf = e.target.closest('.cop-excl-of');
+  if (exclOf) {
+    const docNum = exclOf.dataset.doc || '';
+    if (!docNum) return;
+    await api('/api/hub/cruscotto-operativo/exclude-of', {
+      method: 'POST',
+      body: JSON.stringify({ doc_number: docNum })
+    });
+    await loadCruscottoOperativo();
+    return;
+  }
   const tog = e.target.closest('.cop-toggle-det');
   if (tog) {
     const row = document.getElementById(`cop-det-${tog.dataset.key}`);
@@ -2613,6 +2633,18 @@ $('#cop-tbody')?.addEventListener('click', async (e) => {
   }
 });
 $('#cop-tbody')?.addEventListener('change', async (e) => {
+  const matEl = e.target.closest('.cop-mat-ord, .cop-mat-forn');
+  if (matEl) {
+    const payload = { mat_key: matEl.dataset.key };
+    if (matEl.classList.contains('cop-mat-ord')) payload.da_ordinare = matEl.checked;
+    if (matEl.classList.contains('cop-mat-forn')) payload.fornitore = matEl.value.trim();
+    await api('/api/hub/cruscotto-operativo/material-override', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    await loadCruscottoOperativo();
+    return;
+  }
   const el = e.target.closest('.cop-lav-camp, .cop-lav-stato, .cop-lav-rientro, .cop-lav-forn');
   if (!el) return;
   const payload = { id: el.dataset.id, is_custom: el.dataset.custom === '1' };
@@ -2682,10 +2714,10 @@ function populateTicketRepartiUI(reparti) {
     mittEl.innerHTML = buildRepartoOptgroupsHtml(reparti);
     if (prev && [...mittEl.options].some(o => o.value === prev)) {
       mittEl.value = prev;
-    } else if (state.user?.role === 'AGENT') {
+    } else if (state.user?.user) {
       const meParts = String(state.user.user || '').trim().toLowerCase().split(/\s+/);
       const match = [...mittEl.options].find(o => meParts.some(p => p && o.value.toLowerCase().includes(p)));
-      if (match) mittEl.value = match.value;
+      mittEl.value = match ? match.value : 'Amministrazione - Cinzia';
     } else {
       mittEl.value = 'Amministrazione - Cinzia';
     }

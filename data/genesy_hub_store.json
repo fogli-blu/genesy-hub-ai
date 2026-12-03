@@ -4851,5 +4851,13 @@
       "workings": [],
       "reminders": []
     }
+  ],
+  "regia_excluded_ofs": [
+    "af1",
+    "af2",
+    "193",
+    "144",
+    "170",
+    "139"
   ]
 }
