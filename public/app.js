@@ -550,6 +550,7 @@ function switchView(view) {
   $('#view-magazzino-listini').classList.toggle('hidden', view !== 'magazzino-listini');
   $('#view-ciclo-commessa').classList.toggle('hidden', view !== 'ciclo-commessa');
   $('#view-cruscotto-op').classList.toggle('hidden', view !== 'cruscotto-op');
+  $('#view-tickets')?.classList.toggle('hidden', view !== 'tickets');
 
   if (view === 'marginalita') loadMarginalita();
   if (view === 'genesy-stats') loadGenesyStats();
@@ -561,6 +562,7 @@ function switchView(view) {
   if (view === 'magazzino-listini') loadMagazzinoListini();
   if (view === 'ciclo-commessa') loadCicloCommessa();
   if (view === 'cruscotto-op') loadCruscottoOperativo();
+  if (view === 'tickets') loadTicketsView();
 }
 
 document.querySelectorAll('.view-btn').forEach(btn => {
@@ -2301,6 +2303,330 @@ $('#cop-export-xlsx')?.addEventListener('click', async () => {
       `/api/hub/cruscotto-operativo/export.xlsx?q=${encodeURIComponent(q)}&section=${encodeURIComponent(section)}`,
       `cruscotto_${section}_${new Date().toISOString().slice(0, 10)}.xlsx`
     );
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+// ==========================================
+// TICKET INTERNI (MAGAZZINO / AMM / COMM)
+// ==========================================
+let tckCache = [];
+let tckSelectedId = null;
+let tckRepartiCache = null;
+
+function buildRepartoOptgroupsHtml(reparti, prefix = '') {
+  if (!reparti?.gruppi) return '';
+  return reparti.gruppi.map(g => `
+    <optgroup label="${escapeHtml(g.icon)} ${escapeHtml(g.macro)}">
+      ${g.membri.map(m => `<option value="${escapeHtml(m.value)}">${escapeHtml(prefix + m.short)}</option>`).join('')}
+    </optgroup>
+  `).join('');
+}
+
+function populateTicketRepartiUI(reparti) {
+  if (!reparti?.gruppi) return;
+  tckRepartiCache = reparti;
+
+  const filterEl = $('#tck-filter-reparto');
+  if (filterEl) {
+    const prev = filterEl.value || 'TUTTI';
+    filterEl.innerHTML = `
+      <option value="TUTTI">Tutti i reparti</option>
+      ${reparti.gruppi.map(g => `<option value="${escapeHtml(g.macro)}">${escapeHtml(g.icon)} Tutto ${escapeHtml(g.macro)}</option>`).join('')}
+      ${buildRepartoOptgroupsHtml(reparti)}
+    `;
+    if ([...filterEl.options].some(o => o.value === prev)) filterEl.value = prev;
+  }
+
+  const mittEl = $('#tck-mittente');
+  if (mittEl) {
+    const prev = mittEl.value;
+    mittEl.innerHTML = buildRepartoOptgroupsHtml(reparti);
+    if (prev && [...mittEl.options].some(o => o.value === prev)) {
+      mittEl.value = prev;
+    } else if (state.user?.role === 'AGENT') {
+      const meParts = String(state.user.user || '').trim().toLowerCase().split(/\s+/);
+      const match = [...mittEl.options].find(o => meParts.some(p => p && o.value.toLowerCase().includes(p)));
+      if (match) mittEl.value = match.value;
+    } else {
+      mittEl.value = 'Amministrazione - Cinzia';
+    }
+  }
+
+  const destEl = $('#tck-destinatario');
+  if (destEl) {
+    const prev = destEl.value;
+    destEl.innerHTML = buildRepartoOptgroupsHtml(reparti);
+    if (prev && [...destEl.options].some(o => o.value === prev)) {
+      destEl.value = prev;
+    } else {
+      destEl.value = 'Magazzino - Pietro';
+    }
+  }
+
+  const replyEl = $('#tck-reply-reparto');
+  if (replyEl) {
+    const prev = replyEl.value;
+    replyEl.innerHTML = buildRepartoOptgroupsHtml(reparti, 'Come: ');
+    if (prev && [...replyEl.options].some(o => o.value === prev)) {
+      replyEl.value = prev;
+    } else if (mittEl?.value) {
+      replyEl.value = mittEl.value;
+    }
+  }
+
+  const chipsEl = $('#tck-mention-chips');
+  if (chipsEl) {
+    const allMembri = reparti.gruppi.flatMap(g => g.membri);
+    chipsEl.innerHTML = allMembri.map(m =>
+      `<button type="button" class="btn-chip tck-mention-btn" data-mention="@${escapeHtml(m.short)}">@${escapeHtml(m.short)}</button>`
+    ).join('');
+    chipsEl.querySelectorAll('.tck-mention-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = $('#tck-msg-input');
+        if (!input) return;
+        const mention = btn.dataset.mention || '';
+        input.value = `${input.value ? input.value + ' ' : ''}${mention} `;
+        input.focus();
+      });
+    });
+  }
+}
+
+function ticketStatusBadgeClass(stato) {
+  if (stato === 'Risolto' || stato === 'Chiuso') return 'badge-ok';
+  if (stato === 'In Lavorazione' || stato === 'In Attesa') return 'badge-warn';
+  return 'badge-err';
+}
+
+function ticketPriorityBadge(prio) {
+  if (prio === 'Urgente') return '<span class="badge-err">Urgente</span>';
+  if (prio === 'Alta') return '<span class="badge-warn">Alta</span>';
+  return `<span class="badge-muted">${escapeHtml(prio || 'Normale')}</span>`;
+}
+
+function updateTicketsNavBadge(stats) {
+  const badge = $('#tickets-nav-badge');
+  if (!badge) return;
+  const count = Number(stats?.attivi || 0);
+  badge.textContent = String(count);
+  badge.classList.toggle('hidden', count <= 0);
+}
+
+function renderTicketsSummary(stats) {
+  const box = $('#tck-summary');
+  if (!box || !stats) return;
+  const rep = stats.by_reparto || {};
+  box.innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Ticket Attivi</div><div class="kpi-value">${stats.attivi || 0}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Urgenti / Alta</div><div class="kpi-value" style="color:var(--warn)">${stats.urgenti || 0}</div></div>
+    <div class="kpi-card"><div class="kpi-label">📦 Verso Magazzino</div><div class="kpi-value">${rep.Magazzino || 0}</div></div>
+    <div class="kpi-card"><div class="kpi-label">💶 Verso Amministrazione</div><div class="kpi-value">${rep.Amministrazione || 0}</div></div>
+    <div class="kpi-card"><div class="kpi-label">💼 Verso Commerciale</div><div class="kpi-value">${rep.Commerciale || 0}</div></div>
+  `;
+}
+
+function renderTicketsList() {
+  const listEl = $('#tck-list');
+  if (!listEl) return;
+  if (!tckCache.length) {
+    listEl.innerHTML = '<div class="muted" style="padding:18px;text-align:center">Nessun ticket trovato per i filtri selezionati.</div>';
+    return;
+  }
+  listEl.innerHTML = '';
+  for (const t of tckCache) {
+    const div = document.createElement('div');
+    div.className = `ticket-item${t.id === tckSelectedId ? ' active' : ''}`;
+    const refTag = [t.commessa_codice, t.cantiere_nome].filter(Boolean).join(' · ');
+    const when = (t.updated_at || t.created_at || '').slice(0, 16).replace('T', ' ');
+    div.innerHTML = `
+      <div class="ticket-item-top">
+        <code>${escapeHtml(t.id)}</code>
+        <div style="display:flex;gap:4px;align-items:center">
+          ${ticketPriorityBadge(t.priorita)}
+          <span class="${ticketStatusBadgeClass(t.stato)}">${escapeHtml(t.stato)}</span>
+        </div>
+      </div>
+      <div class="ticket-item-title">${escapeHtml(t.oggetto)}</div>
+      <div class="ticket-item-meta">
+        <span>${escapeHtml(t.reparto_mittente)} → <strong>${escapeHtml(t.reparto_destinatario)}</strong></span>
+        ${refTag ? `<span>📌 ${escapeHtml(refTag)}</span>` : ''}
+        <span>💬 ${t.messaggi_count || 0}</span>
+        <span>${escapeHtml(when)}</span>
+      </div>
+    `;
+    div.addEventListener('click', () => {
+      tckSelectedId = t.id;
+      renderTicketsList();
+      renderTicketDetail(t);
+    });
+    listEl.appendChild(div);
+  }
+}
+
+function renderTicketDetail(t) {
+  const emptyEl = $('#tck-detail-empty');
+  const wrapEl = $('#tck-detail-wrap');
+  const headEl = $('#tck-detail-header');
+  const msgsEl = $('#tck-messages');
+  if (!t || !wrapEl) {
+    emptyEl?.classList.remove('hidden');
+    wrapEl?.classList.add('hidden');
+    return;
+  }
+  emptyEl?.classList.add('hidden');
+  wrapEl.classList.remove('hidden');
+
+  const refTag = [t.commessa_codice ? `Commessa ${t.commessa_codice}` : '', t.cantiere_nome].filter(Boolean).join(' — ');
+  headEl.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+      <div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <code>${escapeHtml(t.id)}</code>
+          ${ticketPriorityBadge(t.priorita)}
+          <span class="${ticketStatusBadgeClass(t.stato)}">${escapeHtml(t.stato)}</span>
+          ${refTag ? `<span class="badge-muted">📌 ${escapeHtml(refTag)}</span>` : ''}
+        </div>
+        <h3 style="margin:6px 0 2px 0">${escapeHtml(t.oggetto)}</h3>
+        <div class="muted-small">
+          Da <strong>${escapeHtml(t.reparto_mittente)}</strong> (${escapeHtml(t.created_by)}) → A <strong>${escapeHtml(t.reparto_destinatario)}</strong>
+          ${t.assigned_to ? ` · In carico a: <strong>${escapeHtml(t.assigned_to)}</strong>` : ''}
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <button id="tck-btn-claim" class="btn-ghost" type="button">✋ Prendi in carico</button>
+        <select id="tck-status-select" style="max-width:150px">
+          ${['Aperto', 'In Lavorazione', 'In Attesa', 'Risolto', 'Chiuso']
+            .map(s => `<option value="${s}"${s === t.stato ? ' selected' : ''}>${s}</option>`)
+            .join('')}
+        </select>
+        <button id="tck-btn-resolve" class="btn-primary" type="button">✅ Risolvi</button>
+      </div>
+    </div>
+  `;
+
+  $('#tck-btn-claim')?.addEventListener('click', async () => {
+    const myName = state.user?.user || 'Operatore';
+    await patchSelectedTicket(t.id, { stato: 'In Lavorazione', assigned_to: myName });
+  });
+  $('#tck-status-select')?.addEventListener('change', async (e) => {
+    await patchSelectedTicket(t.id, { stato: e.target.value });
+  });
+  $('#tck-btn-resolve')?.addEventListener('click', async () => {
+    const esito = prompt('Esito / nota di chiusura (opzionale):', t.esito || '') ?? '';
+    await patchSelectedTicket(t.id, { stato: 'Risolto', esito });
+  });
+
+  msgsEl.innerHTML = '';
+  for (const m of t.messaggi || []) {
+    const row = document.createElement('div');
+    row.className = `tck-msg${m.tipo === 'sistema' ? ' sistema' : ''}`;
+    const time = (m.created_at || '').slice(0, 16).replace('T', ' ');
+    if (m.tipo === 'sistema') {
+      row.innerHTML = `<div>⚙️ <strong>${escapeHtml(m.autore)}</strong>: ${escapeHtml(m.testo)} <span class="muted-small">(${escapeHtml(time)})</span></div>`;
+    } else {
+      row.innerHTML = `
+        <div class="tck-msg-head">
+          <span><strong>${escapeHtml(m.autore)}</strong> ${m.reparto ? `· ${escapeHtml(m.reparto)}` : ''}</span>
+          <span>${escapeHtml(time)}</span>
+        </div>
+        <div class="tck-msg-body">${escapeHtml(m.testo)}</div>
+      `;
+    }
+    msgsEl.appendChild(row);
+  }
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+async function patchSelectedTicket(id, patch) {
+  try {
+    const data = await api(`/api/hub/tickets/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch)
+    });
+    tckSelectedId = data.ticket?.id || id;
+    await loadTicketsView();
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+async function loadTicketsView() {
+  const stato = $('#tck-filter-stato')?.value || 'ATTIVI';
+  const reparto = $('#tck-filter-reparto')?.value || 'TUTTI';
+  const q = $('#tck-search')?.value.trim() || '';
+  try {
+    const data = await api(`/api/hub/tickets?stato=${encodeURIComponent(stato)}&reparto=${encodeURIComponent(reparto)}&q=${encodeURIComponent(q)}`);
+    if (data.reparti) populateTicketRepartiUI(data.reparti);
+    tckCache = data.tickets || [];
+    updateTicketsNavBadge(data.stats);
+    renderTicketsSummary(data.stats);
+    renderTicketsList();
+    const selected = tckCache.find(t => t.id === tckSelectedId) || tckCache[0] || null;
+    tckSelectedId = selected ? selected.id : null;
+    renderTicketDetail(selected);
+  } catch (err) {
+    const listEl = $('#tck-list');
+    if (listEl) listEl.innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+$('#tck-toggle-new')?.addEventListener('click', () => {
+  $('#tck-new-card')?.classList.toggle('hidden');
+});
+$('#tck-new-close')?.addEventListener('click', () => {
+  $('#tck-new-card')?.classList.add('hidden');
+});
+$('#tck-refresh')?.addEventListener('click', loadTicketsView);
+$('#tck-filter-reparto')?.addEventListener('change', loadTicketsView);
+$('#tck-filter-stato')?.addEventListener('change', loadTicketsView);
+let tckTimer = null;
+$('#tck-search')?.addEventListener('input', () => {
+  clearTimeout(tckTimer);
+  tckTimer = setTimeout(loadTicketsView, 300);
+});
+
+$('#tck-new-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const data = await api('/api/hub/tickets', {
+      method: 'POST',
+      body: JSON.stringify({
+        oggetto: $('#tck-oggetto').value,
+        reparto_mittente: $('#tck-mittente').value,
+        reparto_destinatario: $('#tck-destinatario').value,
+        priorita: $('#tck-priorita').value,
+        commessa_codice: $('#tck-commessa').value,
+        cantiere_nome: $('#tck-cantiere').value,
+        messaggio: $('#tck-messaggio').value
+      })
+    });
+    e.target.reset();
+    $('#tck-new-card')?.classList.add('hidden');
+    tckSelectedId = data.ticket?.id || null;
+    await loadTicketsView();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+$('#tck-msg-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!tckSelectedId) return;
+  const input = $('#tck-msg-input');
+  const testo = input?.value.trim();
+  if (!testo) return;
+  try {
+    await api(`/api/hub/tickets/${encodeURIComponent(tckSelectedId)}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({
+        testo,
+        reparto: $('#tck-reply-reparto')?.value || 'Commerciale'
+      })
+    });
+    input.value = '';
+    await loadTicketsView();
   } catch (err) {
     alert(err.message);
   }

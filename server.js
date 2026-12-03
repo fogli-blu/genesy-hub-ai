@@ -56,6 +56,15 @@ import {
 } from './lib/genesy-hub-engine.js';
 import { getGenesyStatistiche } from './lib/connectors/genesy-stats.js';
 import { isSupabasePillarReady, sbSelect, sbInsert, sbDelete } from './lib/supabase-genesy-hub.js';
+import {
+  listTickets,
+  getTicketStats,
+  getTicketRepartiConfig,
+  createTicket,
+  addTicketMessage,
+  updateTicket,
+  deleteTicket
+} from './lib/tickets-store.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -447,6 +456,46 @@ const server = http.createServer(async (req, res) => {
         const okLocal = deleteScadenza(id, config);
         const okSb = (await isSupabasePillarReady(config)) ? await sbDelete('gh_scadenze_sicurezza', id, config) : false;
         return sendJson(res, (okLocal || okSb) ? 200 : 404, { ok: okLocal || okSb });
+      }
+
+      // 4b. Chat Interna a Ticket (Magazzino / Amministrazione / Commerciali)
+      if (urlPath === '/api/hub/tickets' && req.method === 'GET') {
+        const stato = parsedUrl.searchParams.get('stato') || 'ATTIVI';
+        const reparto = parsedUrl.searchParams.get('reparto') || 'TUTTI';
+        const q = parsedUrl.searchParams.get('q') || '';
+        const [tickets, stats] = await Promise.all([
+          listTickets({ stato, reparto, q }, config),
+          getTicketStats(config)
+        ]);
+        return sendJson(res, 200, { ok: true, tickets, stats, reparti: getTicketRepartiConfig(config) });
+      }
+
+      if (urlPath === '/api/hub/tickets' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const created = await createTicket(body, user, config);
+        return sendJson(res, 200, { ok: true, ticket: created });
+      }
+
+      if (urlPath.startsWith('/api/hub/tickets/') && urlPath.endsWith('/messages') && req.method === 'POST') {
+        const id = decodeURIComponent(urlPath.slice('/api/hub/tickets/'.length, -'/messages'.length));
+        const body = await readJsonBody(req);
+        const msg = await addTicketMessage(id, body, user, config);
+        if (!msg) return sendJson(res, 404, { ok: false, error: 'Ticket non trovato.' });
+        return sendJson(res, 200, { ok: true, message: msg });
+      }
+
+      if (urlPath.startsWith('/api/hub/tickets/') && req.method === 'PATCH') {
+        const id = decodeURIComponent(urlPath.slice('/api/hub/tickets/'.length));
+        const body = await readJsonBody(req);
+        const updated = await updateTicket(id, body, user, config);
+        if (!updated) return sendJson(res, 404, { ok: false, error: 'Ticket non trovato.' });
+        return sendJson(res, 200, { ok: true, ticket: updated });
+      }
+
+      if (urlPath.startsWith('/api/hub/tickets/') && req.method === 'DELETE') {
+        const id = decodeURIComponent(urlPath.slice('/api/hub/tickets/'.length));
+        const ok = await deleteTicket(id, config);
+        return sendJson(res, ok ? 200 : 404, { ok });
       }
 
       if (urlPath === '/api/hub/calendario-pose' && req.method === 'GET') {

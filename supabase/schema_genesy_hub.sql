@@ -47,3 +47,37 @@ ALTER TABLE public.gh_scadenze_sicurezza ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "gh_auth_read_listini" ON public.gh_listini_posa FOR SELECT TO authenticated USING (true);
 CREATE POLICY "gh_auth_rw_rapportini" ON public.gh_rapportini_posa FOR ALL TO authenticated USING (true) WITH CHECK (true);
 CREATE POLICY "gh_auth_rw_scadenze" ON public.gh_scadenze_sicurezza FOR ALL TO authenticated USING (true) WITH CHECK (true);
+
+-- Chat interna a Ticket (Magazzino / Amministrazione / Commerciali)
+CREATE TABLE IF NOT EXISTS public.gh_tickets (
+  id text PRIMARY KEY,
+  oggetto text NOT NULL,
+  reparto_mittente text NOT NULL,
+  reparto_destinatario text NOT NULL,
+  commessa_codice text DEFAULT '',
+  cantiere_nome text DEFAULT '',
+  priorita text NOT NULL DEFAULT 'Normale' CHECK (priorita IN ('Bassa', 'Normale', 'Alta', 'Urgente')),
+  stato text NOT NULL DEFAULT 'Aperto' CHECK (stato IN ('Aperto', 'In Lavorazione', 'In Attesa', 'Risolto', 'Chiuso')),
+  created_by text NOT NULL,
+  assigned_to text DEFAULT '',
+  esito text DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz
+);
+
+CREATE TABLE IF NOT EXISTS public.gh_ticket_messaggi (
+  id text PRIMARY KEY,
+  ticket_id text NOT NULL REFERENCES public.gh_tickets(id) ON DELETE CASCADE,
+  autore text NOT NULL,
+  reparto text DEFAULT '',
+  tipo text NOT NULL DEFAULT 'messaggio' CHECK (tipo IN ('messaggio', 'sistema')),
+  testo text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.gh_tickets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.gh_ticket_messaggi ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "gh_auth_rw_tickets" ON public.gh_tickets FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "gh_auth_rw_ticket_messaggi" ON public.gh_ticket_messaggi FOR ALL TO authenticated USING (true) WITH CHECK (true);

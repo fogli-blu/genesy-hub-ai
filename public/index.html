@@ -62,6 +62,7 @@
       <button class="view-btn" data-view="magazzino-listini" type="button">🏷️ Magazzino &amp; Listini</button>
       <button class="view-btn" data-view="ciclo-commessa" type="button">🔄 Ciclo Commessa</button>
       <button class="view-btn" data-view="cruscotto-op" type="button">🚦 Cruscotto Operativo</button>
+      <button class="view-btn" data-view="tickets" type="button">🎫 Ticket Interni <span id="tickets-nav-badge" class="ticket-nav-badge hidden">0</span></button>
     </nav>
 
     <main id="view-ai" class="main-grid">
@@ -230,6 +231,7 @@
       </div>
     </section>
 
+
     <!-- VIEW: SCADENZE & SICUREZZA -->
     <section id="view-scadenze" class="pillar-view hidden">
       <div class="card" style="margin-bottom:14px">
@@ -338,6 +340,7 @@
       </div>
     </section>
 
+
     <!-- VIEW: FATTURAZIONE & STORICO AI (2025/2026) -->
     <section id="view-storico-ai" class="pillar-view hidden">
       <div class="toolbar" style="flex-wrap:wrap;gap:10px">
@@ -409,6 +412,7 @@
         </div>
       </div>
     </section>
+
 
     <!-- VIEW: INVENTARIO BILANCIO (G26 + MB) -->
     <section id="view-inventario" class="pillar-view hidden">
@@ -498,6 +502,7 @@
       </div>
     </section>
 
+
     <!-- VIEW: MAGAZZINO & LISTINI (GIOBBY + CONCILIAZIONE + FOGLI BLU) -->
     <section id="view-magazzino-listini" class="pillar-view hidden">
       <div class="toolbar" style="flex-wrap:wrap;gap:10px">
@@ -556,6 +561,7 @@
       </div>
     </section>
 
+
     <!-- VIEW: CICLO COMPLETO COMMESSA (PREVENTIVO -> PAGAMENTI) -->
     <section id="view-ciclo-commessa" class="pillar-view hidden">
       <div class="toolbar" style="flex-wrap:wrap;gap:10px">
@@ -607,6 +613,94 @@
             <thead id="cop-thead"></thead>
             <tbody id="cop-tbody"></tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- VIEW: TICKET INTERNI (CHAT MAGAZZINO / AMMINISTRAZIONE / COMMERCIALI) -->
+    <section id="view-tickets" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="tck-search" type="search" placeholder="Cerca ticket, commessa, cliente o messaggio..." />
+        <select id="tck-filter-reparto" style="max-width:240px">
+          <option value="TUTTI">Tutti i reparti</option>
+        </select>
+        <select id="tck-filter-stato" style="max-width:190px">
+          <option value="ATTIVI">Solo Aperti / Attivi</option>
+          <option value="TUTTI">Tutti gli stati</option>
+          <option value="Aperto">Aperto</option>
+          <option value="In Lavorazione">In Lavorazione</option>
+          <option value="In Attesa">In Attesa</option>
+          <option value="Risolto">Risolto</option>
+          <option value="Chiuso">Chiuso</option>
+        </select>
+        <button id="tck-toggle-new" class="btn-primary" type="button">+ Nuovo Ticket</button>
+        <button id="tck-refresh" class="btn-ghost" type="button">🔄 Aggiorna</button>
+      </div>
+
+      <div id="tck-summary" class="summary-cards"></div>
+
+      <div id="tck-new-card" class="card hidden" style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3 style="margin:0">Nuovo Ticket Interno</h3>
+          <button id="tck-new-close" class="btn-ghost" type="button">Chiudi</button>
+        </div>
+        <form id="tck-new-form" class="form-grid">
+          <label>Oggetto *
+            <input id="tck-oggetto" type="text" placeholder="Es. Verifica arrivo battiscopa / Sblocco FTV" required />
+          </label>
+          <label>Da Reparto / Persona
+            <select id="tck-mittente"></select>
+          </label>
+          <label>A Reparto / Persona *
+            <select id="tck-destinatario"></select>
+          </label>
+          <label>Priorità
+            <select id="tck-priorita">
+              <option value="Normale">Normale</option>
+              <option value="Alta">Alta</option>
+              <option value="Urgente">Urgente</option>
+              <option value="Bassa">Bassa</option>
+            </select>
+          </label>
+          <label>Codice Commessa (opz.)
+            <input id="tck-commessa" type="text" placeholder="Es. 68QO" />
+          </label>
+          <label>Cantiere / Cliente (opz.)
+            <input id="tck-cantiere" type="text" placeholder="Es. Balestra Marzia" />
+          </label>
+          <label style="grid-column:1 / -1">Messaggio iniziale *
+            <textarea id="tck-messaggio" rows="2" placeholder="Scrivi i dettagli della richiesta..." required></textarea>
+          </label>
+          <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;gap:8px">
+            <button type="submit" class="btn-primary">Apri Ticket</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="tickets-layout">
+        <div class="card tickets-list-panel">
+          <div id="tck-list" class="tickets-list"></div>
+        </div>
+        <div class="card tickets-chat-panel">
+          <div id="tck-detail-empty" class="muted" style="padding:32px;text-align:center">
+            Seleziona un ticket dalla lista a sinistra oppure aprine uno nuovo per iniziare la chat tra reparti.
+          </div>
+          <div id="tck-detail-wrap" class="hidden">
+            <div id="tck-detail-header" class="tck-detail-header"></div>
+            <div id="tck-messages" class="tck-messages"></div>
+            <form id="tck-msg-form" class="tck-msg-form">
+              <div id="tck-mentions-bar" class="tck-mentions-bar">
+                <span class="muted-small">Menziona:</span>
+                <div id="tck-mention-chips" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+                <select id="tck-reply-reparto" style="margin-left:auto;max-width:210px"></select>
+              </div>
+              <div style="display:flex;gap:8px">
+                <input id="tck-msg-input" type="text" placeholder="Scrivi un messaggio nel ticket..." required />
+                <button type="submit" class="btn-primary">Invia</button>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     </section>
