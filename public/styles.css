@@ -629,11 +629,178 @@ select, input[type="date"], input[type="number"] {
   font-weight: 600;
 }
 
+.mobile-bottom-nav {
+  display: none;
+}
+.tck-mobile-bar {
+  display: none;
+}
+
 @media (max-width: 860px) {
-  .main-grid { grid-template-columns: 1fr; }
-  .explorer-panel { display: none; }
-  .two-col, .form-grid { grid-template-columns: 1fr; }
-  .tickets-layout { grid-template-columns: 1fr !important; }
+  .app-shell {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    padding: 10px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .topbar-left .muted-small {
+    display: none;
+  }
+  .topbar-right {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-start;
+  }
+  .topbar-right .btn-ghost {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+  .kpi-bar {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .view-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .view-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .view-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 8px 12px;
+    font-size: 12.5px;
+  }
+  .main-grid {
+    grid-template-columns: 1fr;
+    padding: 10px 12px;
+  }
+  .explorer-panel {
+    display: none;
+  }
+  .pillar-view {
+    padding: 10px 12px;
+  }
+  .two-col, .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .summary-cards {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  input, select, textarea {
+    font-size: 16px;
+  }
+
+  /* Bottom Navigation Smartphone */
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 95;
+    background: #1d1f24;
+    border-top: 1px solid var(--border);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
+  }
+  .mobile-nav-btn {
+    position: relative;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    cursor: pointer;
+    font-size: 11px;
+    border-radius: 8px;
+  }
+  .mobile-nav-btn .mnav-ico {
+    font-size: 18px;
+    line-height: 1.1;
+  }
+  .mobile-nav-btn.active {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .mobile-nav-btn .ticket-nav-badge {
+    position: absolute;
+    top: 1px;
+    right: 14%;
+    margin-left: 0;
+    min-width: 16px;
+    height: 16px;
+    font-size: 10px;
+  }
+
+  /* Ticket Interni su Smartphone (Lista <-> Chat a schermo intero) */
+  #view-tickets .toolbar > * {
+    flex: 1 1 140px;
+    max-width: none !important;
+  }
+  #view-tickets #tck-search {
+    flex: 1 1 100%;
+  }
+  .tickets-layout {
+    grid-template-columns: 1fr !important;
+  }
+  .tickets-list-panel {
+    max-height: none;
+    padding: 8px;
+  }
+  .tickets-chat-panel {
+    display: none;
+  }
+  #view-tickets.tck-mobile-chat-open .tickets-list-panel,
+  #view-tickets.tck-mobile-chat-open #tck-summary,
+  #view-tickets.tck-mobile-chat-open > .toolbar,
+  #view-tickets.tck-mobile-chat-open #tck-new-card {
+    display: none !important;
+  }
+  #view-tickets.tck-mobile-chat-open .tickets-chat-panel {
+    display: flex !important;
+    min-height: calc(100dvh - 180px);
+    max-height: none;
+  }
+  .tck-mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tck-messages {
+    max-height: calc(100dvh - 390px);
+    min-height: 220px;
+  }
+  .tck-mentions-bar {
+    gap: 6px;
+  }
+  #tck-reply-reparto {
+    max-width: none !important;
+    width: 100%;
+    margin-left: 0 !important;
+  }
 }
 
 /* Ticket Chat Interna */

@@ -1,8 +1,12 @@
 {
+  "id": "/",
   "name": "Hub AI — Parquet Romagna",
   "short_name": "Hub AI",
+  "description": "Commesse, Cantieri, Giobby e Ticket Interni Parquet Romagna",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#1A1B1E",
   "theme_color": "#1A1B1E",
   "icons": [
@@ -11,6 +15,22 @@
       "sizes": "1024x1024",
       "type": "image/jpeg",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Ticket Interni",
+      "short_name": "Ticket",
+      "description": "Apri subito i Ticket Interni tra reparti",
+      "url": "/?view=tickets",
+      "icons": [{ "src": "/icon-parquet-romagna.jpg", "sizes": "1024x1024", "type": "image/jpeg" }]
+    },
+    {
+      "name": "Assistente AI",
+      "short_name": "AI",
+      "description": "Interroga commesse, cantieri e Giobby",
+      "url": "/?view=ai",
+      "icons": [{ "src": "/icon-parquet-romagna.jpg", "sizes": "1024x1024", "type": "image/jpeg" }]
     }
   ]
 }

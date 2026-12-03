@@ -320,7 +320,11 @@ async function enterApp(user) {
   }
   const prefs = await loadDashboardPrefs(user);
   applyDashboardPrefs(prefs, { switchToDefault: false });
-  switchView(prefs.visibleViews.includes('ai') ? 'ai' : prefs.defaultView);
+  const requestedView = new URLSearchParams(window.location.search).get('view');
+  const initialView = (requestedView && prefs.visibleViews.includes(requestedView))
+    ? requestedView
+    : (prefs.visibleViews.includes('ai') ? 'ai' : prefs.defaultView);
+  switchView(initialView);
   await Promise.all([refreshStatus(), loadKpis(), loadExplorer()]);
 }
 
@@ -555,6 +559,7 @@ function fmtDateIt(v) {
 function switchView(view) {
   state.activeView = view;
   document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  document.querySelectorAll('.mobile-nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
   $('#view-ai').classList.toggle('hidden', view !== 'ai');
   $('#view-marginalita').classList.toggle('hidden', view !== 'marginalita');
   $('#view-genesy-stats').classList.toggle('hidden', view !== 'genesy-stats');
@@ -2776,11 +2781,13 @@ function ticketPriorityBadge(prio) {
 }
 
 function updateTicketsNavBadge(stats) {
-  const badge = $('#tickets-nav-badge');
-  if (!badge) return;
   const count = Number(stats?.attivi || 0);
-  badge.textContent = String(count);
-  badge.classList.toggle('hidden', count <= 0);
+  for (const id of ['#tickets-nav-badge', '#tickets-mobile-badge']) {
+    const badge = $(id);
+    if (!badge) continue;
+    badge.textContent = String(count);
+    badge.classList.toggle('hidden', count <= 0);
+  }
 }
 
 function renderTicketsSummary(stats) {
@@ -2827,6 +2834,7 @@ function renderTicketsList() {
     `;
     div.addEventListener('click', () => {
       tckSelectedId = t.id;
+      $('#view-tickets')?.classList.add('tck-mobile-chat-open');
       renderTicketsList();
       renderTicketDetail(t);
     });
@@ -3594,4 +3602,49 @@ $('#bil-export-xlsx')?.addEventListener('click', async () => {
   } catch (err) {
     alert(err.message);
   }
+});
+
+// Mobile & PWA
+$('#tck-mobile-back')?.addEventListener('click', () => {
+  $('#view-tickets')?.classList.remove('tck-mobile-chat-open');
+});
+
+document.querySelectorAll('.mobile-nav-btn[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    switchView(btn.dataset.view);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+$('#mobile-nav-more')?.addEventListener('click', () => {
+  const nav = document.querySelector('.view-nav');
+  if (nav) {
+    nav.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    nav.focus?.();
+  }
+});
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+
+let deferredInstallPrompt = null;
+const installBtn = $('#btn-install-app');
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  installBtn?.classList.remove('hidden');
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  installBtn?.classList.add('hidden');
+});
+
+installBtn?.addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice.catch(() => {});
+  deferredInstallPrompt = null;
+  installBtn.classList.add('hidden');
 });

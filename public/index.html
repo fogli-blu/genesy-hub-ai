@@ -2,12 +2,16 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Hub AI — Commesse, Cantieri &amp; Giobby</title>
   <link rel="icon" type="image/jpeg" href="/icon-parquet-romagna.jpg" />
   <link rel="apple-touch-icon" href="/icon-parquet-romagna.jpg" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#1A1B1E" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hub AI" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -39,6 +43,7 @@
       <div class="topbar-right">
         <span id="user-badge" class="pill pill-user"></span>
         <span id="ai-mode-badge" class="pill"></span>
+        <button id="btn-install-app" class="btn-ghost hidden" type="button" title="Installa Hub AI su smartphone o PC">📲 Installa App</button>
         <button id="btn-sync-live" class="btn-ghost" type="button" title="Sincronizza commesse e documenti direttamente da Genesy e Giobby">🔄 Sincronizza Live</button>
         <button id="btn-customize" class="btn-ghost" type="button" title="Scegli quali schede ed elementi mostrare nella dashboard">⚙️ Personalizza</button>
         <button id="btn-status" class="btn-ghost" type="button">Connessioni</button>
@@ -782,6 +787,9 @@
           <div id="tck-list" class="tickets-list"></div>
         </div>
         <div class="card tickets-chat-panel">
+          <div class="tck-mobile-bar">
+            <button id="tck-mobile-back" class="btn-ghost" type="button">← Lista Ticket</button>
+          </div>
           <div id="tck-detail-empty" class="muted" style="padding:32px;text-align:center">
             Seleziona un ticket dalla lista a sinistra oppure aprine uno nuovo per iniziare la chat tra reparti.
           </div>
@@ -824,6 +832,23 @@
         </form>
       </div>
     </div>
+
+    <!-- MOBILE BOTTOM NAV -->
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Navigazione rapida">
+      <button class="mobile-nav-btn active" data-view="ai" type="button">
+        <span class="mnav-ico">🤖</span>
+        <span class="mnav-lbl">AI</span>
+      </button>
+      <button class="mobile-nav-btn" data-view="tickets" type="button">
+        <span class="mnav-ico">🎫</span>
+        <span class="mnav-lbl">Ticket</span>
+        <span id="tickets-mobile-badge" class="ticket-nav-badge hidden">0</span>
+      </button>
+      <button id="mobile-nav-more" class="mobile-nav-btn" type="button">
+        <span class="mnav-ico">☰</span>
+        <span class="mnav-lbl">Menu</span>
+      </button>
+    </nav>
   </div>
 
   <!-- MODAL DETTAGLIO MARGINALITA / DDT -->
