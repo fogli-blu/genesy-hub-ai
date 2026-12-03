@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>Guida Operativa — Migliori Pratiche Bilancio &amp; Competenza (Hub AI)</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #1e293b;
+      max-width: 820px;
+      margin: 28px auto;
+      padding: 0 20px 40px;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    .print-bar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 16px;
+    }
+    .print-btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    h1 { font-size: 22px; border-bottom: 2px solid #2563eb; padding-bottom: 8px; margin-bottom: 10px; }
+    h2 { font-size: 16px; color: #1d4ed8; margin-top: 22px; margin-bottom: 8px; }
+    h3 { font-size: 14px; color: #0f172a; margin-top: 14px; margin-bottom: 6px; }
+    blockquote {
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      margin: 10px 0 18px;
+      padding: 10px 14px;
+      border-radius: 4px;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 13px; }
+    th, td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 600; }
+    code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+    ul { padding-left: 20px; margin: 6px 0 12px; }
+    li { margin-bottom: 5px; }
+    .chk { display: inline-block; width: 13px; height: 13px; border: 1.5px solid #475569; border-radius: 2px; margin-right: 6px; vertical-align: -2px; }
+    @media print {
+      .print-bar { display: none; }
+      body { margin: 0; padding: 0; font-size: 12px; }
+      h2 { page-break-after: avoid; }
+      table { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <button class="print-btn" onclick="window.print()">🖨️ Stampa / Salva come PDF</button>
+  </div>
+
+  <h1>Guida Operativa — Migliori Pratiche per Bilancio &amp; Competenza</h1>
+  <blockquote>
+    <strong>Obiettivo:</strong> mantenere sempre allineato in tempo reale il prospetto <strong>Bilancio &amp; Competenza</strong> di <strong>Hub AI</strong>, riducendo a zero la ricostruzione manuale di fine anno su file esterni.
+  </blockquote>
+
+  <h2>1. Regole quotidiane su Giobby &amp; Gestionali</h2>
+  <h3>A. Fatture di Acquisto (<code>FTA</code>) — Collegamento automatico</h3>
+  <ul>
+    <li><span class="chk"></span>Compila sempre il campo <strong>Riferimento</strong> indicando il <strong>codice commessa</strong> (es. <code>8301</code>, <code>59E3</code>) oppure <strong><code>Cliente - Codice</code></strong> (es. <code>Coro Maria - 8301</code>).</li>
+    <li><span class="chk"></span>Hub AI abbina automaticamente la <code>FTA</code> alla commessa e genera il link diretto cliccabile a Giobby nella colonna <code>Fatt. Acquisto (Giobby)</code>.</li>
+    <li><span class="chk"></span>Se una fattura è un acconto generico non ancora imputato alle commesse (es. acconto posatore), registrala nella sezione <strong>Anticipi Generici</strong> di Hub AI finché non viene ripartita.</li>
+  </ul>
+
+  <h3>B. Fatture di Vendita (<code>FTV</code>) — Riconoscimento Acconti vs Saldo</h3>
+  <table>
+    <thead>
+      <tr><th>Tipologia lavoro</th><th>1° Acconto</th><th>2° Acconto</th><th>Saldo finale</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Lavori Interni</strong></td><td><code>INTPAC</code></td><td><code>INTSACC</code></td><td><code>INTSAL</code></td></tr>
+      <tr><td><strong>Lavori Esterni</strong></td><td><code>ESTPACC</code></td><td><code>ESTSAC</code></td><td><code>ESTSAL</code></td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><span class="chk"></span>Appena emetti la fattura con codice <code>INTSAL</code> o <code>ESTSAL</code> entro la data di taglio, la commessa passa automaticamente in <strong>Competenza OK (Saldata)</strong> ed esce dai filtri <em>No Saldo</em>.</li>
+    <li><span class="chk"></span>Quando il saldo risulta pagato (<code>PAID_STATUS</code>), archivia la commessa dalla scheda <strong>Fatturazione &amp; Storico AI</strong>.</li>
+  </ul>
+
+  <h2>2. Routine settimanale / mensile in Hub AI (5 minuti)</h2>
+  <ol>
+    <li>Clicca <strong>Sincronizza Live</strong> nella barra superiore di Hub AI (oppure verifica la sincronizzazione automatica).</li>
+    <li>Apri la scheda <strong>Bilancio &amp; Competenza</strong>.</li>
+    <li>Spunta <strong>Fatt. acquisto / Costi + No Saldo</strong> e <strong>Solo anomalie</strong>:</li>
+  </ol>
+  <table>
+    <thead>
+      <tr><th>Badge Anomalia</th><th>Significato</th><th>Azione consigliata</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>COSTI_SENZA_SALDO</code></td><td>Costi/FTA presenti ma nessun saldo emesso</td><td>Verifica se la commessa è in corso o se va emesso il saldo</td></tr>
+      <tr><td><code>CONSEGNATO_NON_SALDATO</code></td><td>Almeno un DDT di consegna senza saldo</td><td>Se ultimata entro il 31/12, emetti saldo o lascia in <em>Fattura da Emettere</em></td></tr>
+      <tr><td><code>STORICO_AI_SENZA_SALDO</code></td><td>Archiviata in Storico AI senza <code>INTSAL</code>/<code>ESTSAL</code></td><td>Controlla su Giobby se il saldo è stato emesso senza codice</td></tr>
+      <tr><td><code>SOLO_GIOBBY_NON_COLLEGATA</code></td><td>Documenti Giobby non abbinati a un cantiere</td><td>Abbina la commessa o rimuovi la riga con 🗑️ se è un refuso</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. Gestione eccezioni direttamente in Hub AI</h2>
+  <ul>
+    <li><strong>Rettifiche (✏️ Rettifica):</strong> per marcare <em>Materiale Da Rendere</em> / <em>Da Rivendere</em>, inserire un <em>Valore rettificato €</em>, una <em>Fatt. da ricevere posa €</em> o una <em>Nota per commercialista</em>.</li>
+    <li><strong>Rimozione / Ripristino righe (🗑️ / ↩️):</strong> clicca 🗑️ per escludere subito una riga dai totali; per recuperarla seleziona <em>Esclusa</em> nel menu Voce di bilancio e clicca ↩️.</li>
+    <li><strong>Anticipi Generici a Fornitori / Posatori:</strong> usa la tabella in fondo alla scheda ed elimina la riga con 🗑️ quando l'anticipo viene assorbito dalle singole commesse.</li>
+  </ul>
+
+  <h2>4. Checklist Chiusura di Bilancio (31/12)</h2>
+  <ul>
+    <li><span class="chk"></span>Esegui <strong>Sincronizza Live</strong> dopo aver registrato tutte le fatture di fine anno su Giobby.</li>
+    <li><span class="chk"></span>Imposta <strong>Data taglio</strong> = <code>31/12/AAAA</code>.</li>
+    <li><span class="chk"></span>Controlla le card riepilogative in alto e risolvi/annota le ultime voci in <strong>Solo anomalie</strong>.</li>
+    <li><span class="chk"></span>Clicca <strong>Esporta Excel (.xlsx)</strong> per generare il prospetto completo per il commercialista.</li>
+  </ul>
+</body>
+</html>

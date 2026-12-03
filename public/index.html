@@ -40,6 +40,7 @@
         <span id="user-badge" class="pill pill-user"></span>
         <span id="ai-mode-badge" class="pill"></span>
         <button id="btn-sync-live" class="btn-ghost" type="button" title="Sincronizza commesse e documenti direttamente da Genesy e Giobby">🔄 Sincronizza Live</button>
+        <button id="btn-customize" class="btn-ghost" type="button" title="Scegli quali schede ed elementi mostrare nella dashboard">⚙️ Personalizza</button>
         <button id="btn-status" class="btn-ghost" type="button">Connessioni</button>
         <button id="btn-settings" class="btn-ghost hidden" type="button">Impostazioni AI</button>
         <button id="btn-logout" class="btn-ghost" type="button">Esci</button>
@@ -59,6 +60,7 @@
       <button class="view-btn" data-view="scadenze" type="button">🛡️ Scadenze &amp; Sicurezza</button>
       <button class="view-btn" data-view="storico-ai" type="button">💶 Fatturazione &amp; Storico AI</button>
       <button class="view-btn" data-view="inventario" type="button">📦 Inventario Bilancio</button>
+      <button class="view-btn" data-view="bilancio-commesse" type="button">⚖️ Bilancio &amp; Competenza</button>
       <button class="view-btn" data-view="magazzino-listini" type="button">🏷️ Magazzino &amp; Listini</button>
       <button class="view-btn" data-view="ciclo-commessa" type="button">🔄 Ciclo Commessa</button>
       <button class="view-btn" data-view="cruscotto-op" type="button">🚦 Cruscotto Operativo</button>
@@ -413,6 +415,92 @@
       </div>
     </section>
 
+
+    <!-- VIEW: BILANCIO & COMPETENZA -->
+    <section id="view-bilancio-commesse" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px;align-items:center">
+        <label style="font-size:12px;color:var(--text-muted)">Data taglio:
+          <input id="bil-cutoff" type="date" style="width:auto;margin-left:4px" />
+        </label>
+        <input id="bil-search" type="search" placeholder="Cerca commessa, cliente o nota..." />
+        <select id="bil-voce" style="max-width:250px">
+          <option value="">Tutte le voci di bilancio</option>
+          <option value="LAVORI_IN_CORSO">🟡 Lavori in Corso / Rimanenza</option>
+          <option value="FATTURE_DA_EMETTERE">🟠 Fattura da Emettere</option>
+          <option value="FATTURE_DA_RICEVERE">🔴 Fattura da Ricevere</option>
+          <option value="ACCONTI_DA_CLIENTI">🔵 Acconti da Clienti</option>
+          <option value="DA_RENDERE">↩️ Materiale Da Rendere</option>
+          <option value="DA_RIVENDERE">♻️ Materiale Da Rivendere</option>
+          <option value="ANTICIPO_FORNITORE">💸 Anticipo a Fornitore</option>
+          <option value="COMPETENZA_OK">✅ Competenza OK (Saldata)</option>
+          <option value="DA_VERIFICARE">⚪ Da Verificare</option>
+          <option value="ESCLUDI">🚫 Esclusa</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+          <input id="bil-only-fta-no-saldo" type="checkbox" style="width:auto" /> 🧾 Fatt. acquisto ricevuta + No Saldo
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+          <input id="bil-only-anom" type="checkbox" style="width:auto" /> Solo anomalie
+        </label>
+        <button id="bil-refresh-btn" class="btn-ghost" type="button">🔍 Aggiorna</button>
+        <button id="bil-sync-fta-btn" class="btn-ghost" type="button" title="Legge le descrizioni prodotti/articoli dentro le fatture fornitore Giobby">🔄 Indicizza Righe FTA</button>
+        <button id="bil-export-xlsx" class="btn-ghost" type="button">📊 Esporta Excel (.xlsx)</button>
+      </div>
+      <div id="bil-summary" class="summary-cards"></div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header-row">
+          <h3 style="margin:0">Situazione Bilancio &amp; Competenza per Commessa (tutte le commesse + Storico AI + Giobby) <span id="bil-count-label" class="badge" style="margin-left:8px;vertical-align:middle"></span></h3>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:44px">#</th>
+                <th>Commessa</th>
+                <th>Cliente</th>
+                <th>Fornitore</th>
+                <th>Stato</th>
+                <th>Ricavo Prev.</th>
+                <th>Costi (Mat+Posa)</th>
+                <th>Fatt. Acquisto (Giobby)</th>
+                <th>Fatturato (Acc/Sal)</th>
+                <th>Voce Bilancio</th>
+                <th>Valore Bilancio</th>
+                <th>Anomalie / Note</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="bil-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Anticipi Generici a Fornitori / Posatori (non abbinati a singola commessa)</h3>
+        <div class="toolbar" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <input id="bil-ant-forn" type="text" placeholder="Fornitore / Posatore (es. D'ANDREA ACCONTI)" style="max-width:240px" />
+          <input id="bil-ant-doc" type="text" placeholder="Doc (es. FT 19 DEL 02/11)" style="max-width:190px" />
+          <input id="bil-ant-data" type="date" style="width:auto" />
+          <input id="bil-ant-imp" type="number" step="0.01" placeholder="Importo €" style="max-width:130px" />
+          <input id="bil-ant-nota" type="text" placeholder="Nota" style="max-width:200px" />
+          <button id="bil-ant-add" class="btn-primary" type="button">➕ Aggiungi Anticipo</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Fornitore / Posatore</th>
+                <th>Documento</th>
+                <th>Importo</th>
+                <th>Nota</th>
+                <th>Azione</th>
+              </tr>
+            </thead>
+            <tbody id="bil-anticipi-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
     <!-- VIEW: INVENTARIO BILANCIO (G26 + MB) -->
     <section id="view-inventario" class="pillar-view hidden">
@@ -772,6 +860,70 @@
           <button type="submit" class="btn-primary" style="margin-top:8px">Salva Chiave Gemini</button>
           <p id="gemini-save-msg" class="muted-small"></p>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PERSONALIZZA DASHBOARD -->
+  <div id="modal-customize" class="modal hidden">
+    <div class="modal-card" style="max-width:680px">
+      <div class="modal-header">
+        <h3>⚙️ Personalizza la tua Dashboard</h3>
+        <button class="btn-close" data-close="modal-customize" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-small" style="margin-top:0">
+          Scegli un profilo rapido oppure attiva, disattiva e riordina le schede che usi di più. Le modifiche valgono solo per il tuo utente.
+        </p>
+
+        <div class="customize-section">
+          <div class="customize-section-title">Profili rapidi per reparto</div>
+          <div class="customize-presets" id="customize-presets">
+            <button type="button" class="btn-ghost customize-preset-btn" data-preset="full">✨ Tutto (Completo)</button>
+            <button type="button" class="btn-ghost customize-preset-btn" data-preset="operativo">🛠️ Operativo / Cantiere</button>
+            <button type="button" class="btn-ghost customize-preset-btn" data-preset="commerciale">💼 Commerciale / Vendite</button>
+            <button type="button" class="btn-ghost customize-preset-btn" data-preset="amministrazione">💶 Amministrazione</button>
+          </div>
+        </div>
+
+        <div class="customize-section">
+          <div class="customize-section-title" style="display:flex;justify-content:space-between;align-items:center">
+            <span>Schede visibili &amp; ordine</span>
+            <span class="muted-small">★ = scheda iniziale all'accesso</span>
+          </div>
+          <div id="customize-views-list" class="customize-views-list"></div>
+        </div>
+
+        <div class="customize-section">
+          <div class="customize-section-title">Elementi dell'interfaccia</div>
+          <div class="customize-toggles">
+            <label class="customize-toggle-row">
+              <input type="checkbox" id="cust-show-kpi" />
+              <span>Mostra barra KPI in alto</span>
+            </label>
+            <label class="customize-toggle-row">
+              <input type="checkbox" id="cust-show-quick-prompts" />
+              <span>Mostra suggerimenti rapidi in Assistente AI</span>
+            </label>
+            <label class="customize-toggle-row">
+              <input type="checkbox" id="cust-show-saved-queries" />
+              <span>Mostra query salvate in Assistente AI</span>
+            </label>
+            <label class="customize-toggle-row">
+              <input type="checkbox" id="cust-show-explorer" />
+              <span>Mostra pannello laterale Commesse / Cantieri in Assistente AI</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="customize-actions">
+          <button id="cust-reset-btn" type="button" class="btn-ghost">Ripristina predefiniti</button>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span id="cust-status-msg" class="muted-small"></span>
+            <button id="cust-cancel-btn" type="button" class="btn-ghost" data-close="modal-customize">Annulla</button>
+            <button id="cust-save-btn" type="button" class="btn-primary">Salva Dashboard</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

@@ -3360,5 +3360,1496 @@
   },
   "inventario_no_auto_archive": {
     "MB::MONTEFAMIGLIO PAOLO  BATT": true
-  }
+  },
+  "bilancio_overrides": {
+    "3714": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 3348.86,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS MINI PLANK ROVERE C (99,75): € 3348.86 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.271Z"
+    },
+    "6807": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": 560,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 0.00) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] Fatt. da ricevere MORIGI MATTIA: € 560.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "8301": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 2368.3,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LA TRAD ROVERE T (53,63): € 2368.30 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "9096": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": 400,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 0.00) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] Fatt. da ricevere D'ANDREA PIETRO: € 400.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "e04u": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 104,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] GRIT SPC PLANATO (6,5): € 104.00 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.271Z"
+    },
+    "v63x": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 334.56,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] BATT TANG 100X10 (81,6): € 334.56 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.271Z"
+    },
+    "t85l": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 2600.29,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS PLANK ROCERE C (60,192): € 2600.29 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.271Z"
+    },
+    "x4pi": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": null,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 4184.71) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] LUIS PLANK ROVERE C (60,648): € 4184.71 [Da rendere]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.271Z"
+    },
+    "f0u0": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 4049.51,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] MC ONE PLUS (29,344): € 281.70 [X] ; WOOD 15 (30): € 24.96 [X] ; LUIS MINI PLANK ROVERE T (108,3): € 3742.85 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.271Z"
+    },
+    "rim-biguzzi-": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 64,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] NYLON (100): € 64.00 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "a6n1": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 2278.43,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] GRIT SPC 6.0 PLANATO (114,84): € 2278.43",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "o8mf": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 501.12,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] COPERNICUS ROVERE MARKANT (9): € 501.12 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "30e2": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 1264.03,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS MINI PLANK ROVERE Q NOCE (39,9): € 1264.03",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "r5rw": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 1610.48,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] GRIT SPC 1405 PLANATO (86,68): € 1386.88 [X] ; FOGLIO NYLON (80): € 25.60 [X] ; BATT LACC BIANCO (72): € 198.00 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "i5nz": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 1516.8,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS PLANK ROVERE Q 14/3X180X1100/2200 (42,75): € 1354.32 [X] ; BATT IMP LACC 100X10 (31,2): € 106.08 [X] ; BATT LACC COPRIMARMO (12): € 56.40 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "n3ps": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 3968.5,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS PLANK ROVERE TERMO (92,416): € 3716.21 [X] ; BATT ROV IMP 50X10 CAMP (86,4): € 252.29 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "372d": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 55.68,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] BATT LACC RAL 9010 80X10 (19,2): € 55.68 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "f8kg": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 214.2,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] VITE ACC C1022 KERPLUS 5X50 (2000): € 214.20 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "54iw": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 462.83,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] BATT MASS COTA 100X12 LACCATO RAL 9010 (93,5): € 462.83 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "t1h1": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 11918.01,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS PLANK ROVERE CH Q 14/3X190X1900 TERMO (271,472): € 9772.99 [X] ; LUIS MINI PLANK ROVERE Q TERMO (59,85): € 2145.02 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "z29f": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 4622.75,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS PLANK ROVERE C (107,008): € 4622.75 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "e3ct": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 2291.46,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] GRIT SPC 1405 PLANATO (113,1): € 2148.90 [X] ; BATT LACC 50X10 RAL 9001 (52,8): € 142.56 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.287Z"
+    },
+    "80qq": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 328.42,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] TECA ASTE (0,096): € 328.42 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.288Z"
+    },
+    "a2b8": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 3990.11,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS MINI PLANK ROVERE T (54,15): € 1871.42 [X] ; LUIS LARGE ROVERE 2 STRATI (19,44): € 2118.69 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.288Z"
+    },
+    "a0ii": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 112,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] S948 (28): € 112.00 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.288Z"
+    },
+    "n8w4": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 129.54,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] BATT MASS 40X10 SQ (51): € 129.54 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.288Z"
+    },
+    "g3xt": {
+      "forza_voce": "FATTURE_DA_RICEVERE",
+      "valore_rettificato": 300,
+      "costo_posa_atteso": 300,
+      "nota": "[Rimanenze 31/12] Fatt. da ricevere MORIGI MATTIA: € 300.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "of-284": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 8126.98,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LA TRAD ROVERE DX/SX (288,6): € 8126.98 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.295Z"
+    },
+    "r2p2": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 2854.13,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS MINI PLANK ROVERE Q MIELANO (82,65): € 2618.35 [X] ; BATT LACC RAL 9010 (76,8): € 235.78 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.295Z"
+    },
+    "j2f6": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 3780.99,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] ECOPREMIUM ROV SABBIA (55,176): € 3780.99 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.295Z"
+    },
+    "071y": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 2897.86,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS MINI PLANK ROVERE T (83,85): € 2897.86",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.295Z"
+    },
+    "cnt-2026-581": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 4543.49,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] COPERNICUS OAK ROVERE 1800/2000/2200 (81,6): € 4543.49 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.299Z"
+    },
+    "giobby:guardigli fabio wpc": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 138.6,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] DOGA WPC ISCHIA (15,4): € 138.60 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.306Z"
+    },
+    "f73v": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 5194.12,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] DECKING WPC CARBON (105,74): € 4018.12 [X] ; CLIPS ACCIAIO INOX (56): € 1176.00 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.306Z"
+    },
+    "k3m2": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 3659.67,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS PLANK ROVERE Q (103,968): € 3659.67 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.306Z"
+    },
+    "19oz": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 1883.34,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUISPLANK ROV Q (53,504): € 1883.34 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.306Z"
+    },
+    "65tx": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 3900.44,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS PLANK ROVERE C (90,288): € 3900.44 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.306Z"
+    },
+    "004i": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 4609.5,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LA TRAD ROVERE SX/DX T MIELATO (131,7): € 4609.50 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.306Z"
+    },
+    "cnt-2026-916": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 5472.87,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS PLANK ROVERE Q 14/3X190X1900 TERMO (118,408): € 4774.21 [X] ; LUIS PLANK ROVERE Q TERMO (17,32): € 698.66 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.311Z"
+    },
+    "s13c": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 624.1,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] GRIT SPC PLANATO (39,006): € 624.10 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.311Z"
+    },
+    "em-0-2023 ravaioli": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 64.64,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LISTONE DECKING WPC MM 26X135 (1,134): € 64.64 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.317Z"
+    },
+    "giobby:montefameglio paolo": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 532.69,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] BATTISCOPA HDF 67399 50X18 BORDO QUADRO (15,6): € 39.94 [X] ; SLIM K4427 MADERA BLANDA (30,8): € 492.75 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.317Z"
+    },
+    "b00u": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 4098.06,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] COPERNICUS ROVERE MARKANT (73,6): € 4098.06 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.317Z"
+    },
+    "giobby:nistor alexandra": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 604.75,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] BT 120X12 ONDA (97): € 572.30 [X] ; BT 120X12 ONDA (5,5): € 32.45 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.325Z"
+    },
+    "giobby:rif nanni thomas": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 5056.12,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LA TRAD ROVERE DX/SX (83,15): € 5056.12 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.325Z"
+    },
+    "37ex": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 406.63,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS PLANK ROVERE Q (11,552): € 406.63",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.325Z"
+    },
+    "69gi": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": null,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 2166.91) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] LUIS MINI PLANK ROV T (62,7): € 2166.91 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.325Z"
+    },
+    "q75x": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 1674.43,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS MINI PLANK ROVERE T (48,45): € 1674.43 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.325Z"
+    },
+    "ddt-434": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 2738.86,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] GRIT SPC PLANATO (116,58): € 2387.50 [X] ; BATT 10X50 BIANCO (116): € 334.08 [X] ; PROCOVER 9X14 (5,4): € 17.28 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.331Z"
+    },
+    "giobby:perugini andrea": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 6909.28,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] BATT MASS SQUAD 30X10 LACCATO RAL 9010 (161,6): € 444.40 [X] ; LA TRAD ROVERE DX/SX (171,21): € 6464.88 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.335Z"
+    },
+    "rim-rosetti-": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 194.4,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] RIV MURALE MDF (4,05): € 194.40 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.343Z"
+    },
+    "b6jm": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": null,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 492.48) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] LUIS MINI PLANK ROVERE T (14,25): € 492.48 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.343Z"
+    },
+    "21dt": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 1062.44,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] GRIT SPC DX/SX (62,5): € 1062.44 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.343Z"
+    },
+    "oc-263": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 66.12,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] GRIT SPC 6,0 1405 (3,48): € 66.12 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.349Z"
+    },
+    "g51f": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 892.81,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] BATT ROV SQ 50X10 (79,2): € 231.60 [X] ; BATT MASS 80X12 A CAMP (97,05): € 572.60 [X] ; BATT MASS 30X10 (24): € 57.60 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.349Z"
+    },
+    "h3a0": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 2757.89,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS MINI PLANK ROVERE Q TERMO (76,95): € 2757.89 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.349Z"
+    },
+    "m99i": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 3792.1,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LUIS MINI PLANK ROVERE Q MIELATO (119,7): € 3792.10 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.349Z"
+    },
+    "90yf": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": null,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 4877.11) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] PLANK ROVERE COPERNICUS MARS (69,673): € 4877.11 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.349Z"
+    },
+    "44em": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 1456.16,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] GRIT SPC 1405 PLANATO (91,01): € 1456.16 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.349Z"
+    },
+    "oc-17": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 1662.19,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] LISTONE DECKING RVL (31,05): € 1614.60 [X] ; LISTONE DECKING WPC (0,898): € 47.59 [X]",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.357Z"
+    },
+    "giobby:bazzocchi luca": {
+      "forza_voce": "FATTURE_DA_RICEVERE",
+      "valore_rettificato": 1405,
+      "costo_posa_atteso": 1405,
+      "nota": "[Rimanenze 31/12] Fatt. da ricevere TAIEB: € 1405.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "k0mi": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": 2750,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 0.00) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] Fatt. da ricevere SERVIZIO PARQUET: € 2750.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "t9f3": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": 1400,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 0.00) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] Fatt. da ricevere -: € 1400.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "u2ju": {
+      "forza_voce": "FATTURE_DA_RICEVERE",
+      "valore_rettificato": 2160,
+      "costo_posa_atteso": 2160,
+      "nota": "[Rimanenze 31/12] Fatt. da ricevere TAIEB: € 2160.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "p82m": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": 843,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 0.00) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] Fatt. da ricevere YURI: € 843.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "j8wb": {
+      "forza_voce": "FATTURE_DA_RICEVERE",
+      "valore_rettificato": 1200,
+      "costo_posa_atteso": 1200,
+      "nota": "[Rimanenze 31/12] Fatt. da ricevere MORIGI MATTIA: € 1200.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "92td": {
+      "forza_voce": "FATTURE_DA_RICEVERE",
+      "valore_rettificato": 360,
+      "costo_posa_atteso": 360,
+      "nota": "[Rimanenze 31/12] Fatt. da ricevere MORIGI MATTIA: € 360.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "k94p": {
+      "forza_voce": "FATTURE_DA_RICEVERE",
+      "valore_rettificato": 139,
+      "costo_posa_atteso": 139,
+      "nota": "[Rimanenze 31/12] Fatt. da ricevere MORIGI MATTIA: € 139.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "r9lf": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": 600,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 0.00) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] Fatt. da ricevere MORIGI MATTIA: € 600.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "z761": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": 1100,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 0.00) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] Fatt. da ricevere MORIGI MATTIA: € 1100.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "s0lj": {
+      "forza_voce": "FATTURE_DA_RICEVERE",
+      "valore_rettificato": 1904.5,
+      "costo_posa_atteso": 1904.5,
+      "nota": "[Rimanenze 31/12] Fatt. da ricevere SERVIZIO PARQUET: € 1904.50",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "357o": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": 1387,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 0.00) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] Fatt. da ricevere gefest: € 1387.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "15yt": {
+      "forza_voce": "FATTURE_DA_RICEVERE",
+      "valore_rettificato": 1637,
+      "costo_posa_atteso": 1637,
+      "nota": "[Rimanenze 31/12] Fatt. da ricevere gefest: € 1637.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "59e3": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 120,
+      "costo_posa_atteso": 1759,
+      "nota": "[Rimanenze 31/12] Fatt. da ricevere SERVIZIO PARQUET: € 1759.00 ; Lavoro in corso WOOD SERVICE (FT 45 DEL 27/10/2026): € 120.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "c0k4": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": 1250,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 0.00) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] Fatt. da ricevere D'ANDREA PIETRO: € 1250.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.361Z"
+    },
+    "ddt-17": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 1101.62,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso d'andrea (FT 38 DEL 30/09/2024): € 1101.62",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "54wx": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 943.44,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso d'andrea (Ft 12 DEL 30/06): € 943.44",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "p3mp": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 400,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso d'andrea (Ft 12 DEL 30/06): € 400.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "m7mh": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 2666.44,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso d'andrea (Ft 12 DEL 30/06): € 2666.44",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "b2jw": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 3810.36,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso gefest (FT 41 DEL 21/08/2026): € 3810.36",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "c7qe": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 4856,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso MORIGI MATTIA (ft del 15/09/2026): € 4856.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "e83k": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 2061.5,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso progetto legno (Ft 33 del 26/10/2026): € 2061.50",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "z1vj": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": null,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 3707.10) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] Lavoro in corso WOOD SERVICE (FT 46 DEL 27/10/2026): € 3707.10",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "i06d": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": null,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 150.00) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] Lavoro in corso wooD SERVICE (FT 48 DEL 27/10/2026): € 150.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "62fb": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 1000,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso WOOD SERVICE (FT 49 DEL 27/10/2026): € 1000.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "z31o": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 17949.02,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso WOOD SERVICE (FT 57 DEL 27/10/2026): € 640.00 ; Lavoro in corso PALMIERI YURI (FT 12 DEL 25/11/2026): € 17309.02",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "q2yv": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 3833.6,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso WOOD SERVICE (FT 60 DEL 27/10/2026): € 3833.60",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "i6er": {
+      "forza_voce": "",
+      "valore_rettificato": null,
+      "costo_posa_atteso": null,
+      "nota": "⚠️ Presente in Rimanenze 31/12 (€ 1600.00) ma SALDO già emesso su Giobby — verificare. [Rimanenze 31/12] Lavoro in corso PAVINLEGNO (FT 69 DEL 31/10/2026): € 1600.00",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "665x": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 8526.98,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso A&A (FT 160 DEL 21/10/2026): € 8526.98",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.367Z"
+    },
+    "rim-fiori-gi": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 962.5,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso WOOD SERVICE (FT 69 DEL 18/11/2026): € 962.50",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.375Z"
+    },
+    "b1oe": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 5068.75,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso WOOD SERVICE (FT 63 DEL 04/11/2026): € 5068.75",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.375Z"
+    },
+    "80u0": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 5491.19,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso CIAMPA MORENO (FT 33 DEL 25/11/2026): € 5491.19",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.375Z"
+    },
+    "giobby:delta sost/mirko fontana": {
+      "forza_voce": "LAVORI_IN_CORSO",
+      "valore_rettificato": 4678.14,
+      "costo_posa_atteso": null,
+      "nota": "[Rimanenze 31/12] Lavoro in corso CIAMPA MORENO (FT 33 DEL 25/11/2026): € 4678.14",
+      "updated_by": "IMPORT_ODS",
+      "updated_at": "2026-12-03T11:49:39.380Z"
+    }
+  },
+  "bilancio_anticipi_fornitori": [
+    {
+      "id": "ant-10df07a6",
+      "fornitore": "D'ANDREA ACCONTI",
+      "documento": "FT 13 DEL 10/07",
+      "data": "2026-12-03",
+      "importo": 4000,
+      "nota": "Importato da RIMANENZE 31 12.ods",
+      "created_by": "IMPORT_ODS",
+      "created_at": "2026-12-03T11:49:39.389Z"
+    },
+    {
+      "id": "ant-374ee65a",
+      "fornitore": "D'ANDREA ACCONTI",
+      "documento": "FT 15 DEL 03/08",
+      "data": "2026-12-03",
+      "importo": 4000,
+      "nota": "Importato da RIMANENZE 31 12.ods",
+      "created_by": "IMPORT_ODS",
+      "created_at": "2026-12-03T11:49:39.389Z"
+    },
+    {
+      "id": "ant-5ed52a37",
+      "fornitore": "D'ANDREA ACCONTI",
+      "documento": "FT 16 DEL 01/09",
+      "data": "2026-12-03",
+      "importo": 4000,
+      "nota": "Importato da RIMANENZE 31 12.ods",
+      "created_by": "IMPORT_ODS",
+      "created_at": "2026-12-03T11:49:39.389Z"
+    },
+    {
+      "id": "ant-e729f3de",
+      "fornitore": "D'ANDREA ACCONTI",
+      "documento": "FT 17 DEL 01/10",
+      "data": "2026-12-03",
+      "importo": 4000,
+      "nota": "Importato da RIMANENZE 31 12.ods",
+      "created_by": "IMPORT_ODS",
+      "created_at": "2026-12-03T11:49:39.389Z"
+    },
+    {
+      "id": "ant-4f661f67",
+      "fornitore": "D'ANDREA ACCONTI",
+      "documento": "FT 19 DEL 02/11",
+      "data": "2026-12-03",
+      "importo": 4000,
+      "nota": "Importato da RIMANENZE 31 12.ods",
+      "created_by": "IMPORT_ODS",
+      "created_at": "2026-12-03T11:49:39.389Z"
+    }
+  ],
+  "rimanenze_commesse_ai": [
+    {
+      "id": "RIM-2026-BIGUZZI-TIZIANA-COMANDIN",
+      "sede_code": "romagna",
+      "quote_code": "RIM-BIGUZZI-",
+      "genesy_reference": "BIGUZZI TIZIANA COMANDINI GABRIO",
+      "agent_name": "Rimanenze 31/12",
+      "client_name": "BIGUZZI TIZIANA COMANDINI GABRIO",
+      "client_aliases": [],
+      "quote_date": "2026-12-03",
+      "operational_status": "rimanenza_31_12",
+      "association_status": "manual_rimanenza",
+      "genesy_notes": "Importato da RIMANENZE 31 12.ods (0 doc Giobby collegati)",
+      "docs": [],
+      "materials": [],
+      "workings": [],
+      "reminders": []
+    },
+    {
+      "id": "RIM-2026-EF-SRLS",
+      "sede_code": "romagna",
+      "quote_code": "OF-284",
+      "genesy_reference": "EF SRLS",
+      "agent_name": "Rimanenze 31/12",
+      "client_name": "EF SRLS",
+      "client_aliases": [],
+      "quote_date": "2026-10-01",
+      "operational_status": "rimanenza_31_12",
+      "association_status": "linked_giobby_rimanenza",
+      "genesy_notes": "Importato da RIMANENZE 31 12.ods (27 doc Giobby collegati)",
+      "docs": [
+        {
+          "id": "DOC-OF-1847",
+          "doc_id": "DOC-OF-1847",
+          "giobby_id": "1847",
+          "doc_type": "OF",
+          "doc_number": "284",
+          "doc_date": "2026-10-01",
+          "reference": "EF SRLS - A116",
+          "contact_name": "ITALWOOD TRADING SRL",
+          "total_amount": 0,
+          "doc_status": "GOOD_RECEIVED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-EM-5149",
+          "doc_id": "DOC-EM-5149",
+          "giobby_id": "5149",
+          "doc_type": "EM",
+          "doc_number": "6458",
+          "doc_date": "2026-11-06",
+          "reference": "EF SRLS - A116",
+          "contact_name": "ITALWOOD TRADING SRL",
+          "total_amount": 0,
+          "doc_status": "CREATED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-5184",
+          "doc_id": "DOC-DDT-5184",
+          "giobby_id": "5184",
+          "doc_type": "DDT",
+          "doc_number": "519",
+          "doc_date": "2026-10-25",
+          "reference": "[Compilato da: Fulvio | Data/Ora: 25/10/2026 14:22 | Agente: Gallon Marco]",
+          "contact_name": "GEFEST SRLS",
+          "total_amount": 241.13,
+          "doc_status": "CREATED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-4786",
+          "doc_id": "DOC-DDT-4786",
+          "giobby_id": "4786",
+          "doc_type": "DDT",
+          "doc_number": "266",
+          "doc_date": "2026-06-30",
+          "reference": "DDT-UM N. 266 del 30/06/26",
+          "contact_name": "GEFEST SRLS",
+          "total_amount": 7.02,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-4422",
+          "doc_id": "DOC-DDT-4422",
+          "giobby_id": "4422",
+          "doc_type": "DDT",
+          "doc_number": "86",
+          "doc_date": "2026-03-17",
+          "reference": "DDT-UM N. 86 del 17/03/26",
+          "contact_name": "GEFEST SRLS",
+          "total_amount": 12.69,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-4365",
+          "doc_id": "DOC-DDT-4365",
+          "giobby_id": "4365",
+          "doc_type": "DDT",
+          "doc_number": "58",
+          "doc_date": "2026-02-26",
+          "reference": "DDT-UM N. 58 del 26/02/26",
+          "contact_name": "GEFEST SRLS",
+          "total_amount": 181.05,
+          "doc_status": "CREATED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-4132",
+          "doc_id": "DOC-DDT-4132",
+          "giobby_id": "4132",
+          "doc_type": "DDT",
+          "doc_number": "579",
+          "doc_date": "2025-12-05",
+          "reference": "DDT-UM N. 579 del 05/12/25",
+          "contact_name": "GEFEST SRLS",
+          "total_amount": 153.51,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-4060",
+          "doc_id": "DOC-DDT-4060",
+          "giobby_id": "4060",
+          "doc_type": "DDT",
+          "doc_number": "552",
+          "doc_date": "2025-11-20",
+          "reference": "DDT-UM N. 552 del 20/11/25",
+          "contact_name": "GEFEST SRLS",
+          "total_amount": 13.31,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-3876",
+          "doc_id": "DOC-DDT-3876",
+          "giobby_id": "3876",
+          "doc_type": "DDT",
+          "doc_number": "479",
+          "doc_date": "2025-09-29",
+          "reference": "DDT-UM N. 479 del 29/09/25",
+          "contact_name": "GEFEST SRLS",
+          "total_amount": 431.76,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-3724",
+          "doc_id": "DOC-DDT-3724",
+          "giobby_id": "3724",
+          "doc_type": "DDT",
+          "doc_number": "381",
+          "doc_date": "2025-07-21",
+          "reference": "DDT-UM N. 381 del 21/07/25",
+          "contact_name": "GEFEST SRLS",
+          "total_amount": 58.72,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-3380",
+          "doc_id": "DOC-DDT-3380",
+          "giobby_id": "3380",
+          "doc_type": "DDT",
+          "doc_number": "192",
+          "doc_date": "2025-05-04",
+          "reference": "DDT-UM N. 192 del 04/05/25",
+          "contact_name": "GEFEST SRLS",
+          "total_amount": 17.58,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-3311",
+          "doc_id": "DOC-DDT-3311",
+          "giobby_id": "3311",
+          "doc_type": "DDT",
+          "doc_number": "152",
+          "doc_date": "2025-03-30",
+          "reference": "DDT-UM N. 152 del 30/03/25",
+          "contact_name": "GEFEST SRLS",
+          "total_amount": 389.72,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-3278",
+          "doc_id": "DOC-DDT-3278",
+          "giobby_id": "3278",
+          "doc_type": "DDT",
+          "doc_number": "133",
+          "doc_date": "2025-03-23",
+          "reference": "DDT-UM N. 133 del 23/03/25",
+          "contact_name": "GEFEST SRLS",
+          "total_amount": 885.72,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-3259",
+          "doc_id": "DOC-DDT-3259",
+          "giobby_id": "3259",
+          "doc_type": "DDT",
+          "doc_number": "118",
+          "doc_date": "2025-03-17",
+          "reference": "DDT-UM N. 118 del 17/03/25",
+          "contact_name": "GEFEST SRLS",
+          "total_amount": 395.63,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-3204",
+          "doc_id": "DOC-DDT-3204",
+          "giobby_id": "3204",
+          "doc_type": "DDT",
+          "doc_number": "81",
+          "doc_date": "2025-02-23",
+          "reference": "DDT-UM N. 81 del 23/02/25",
+          "contact_name": "GEFEST SRLS",
+          "total_amount": 141.72,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        }
+      ],
+      "materials": [],
+      "workings": [],
+      "reminders": []
+    },
+    {
+      "id": "RIM-2026-MANETTI",
+      "sede_code": "romagna",
+      "quote_code": "EM-0-2023 ravaioli",
+      "genesy_reference": "MANETTI",
+      "agent_name": "Rimanenze 31/12",
+      "client_name": "MANETTI",
+      "client_aliases": [],
+      "quote_date": "2025-12-09",
+      "operational_status": "rimanenza_31_12",
+      "association_status": "linked_giobby_rimanenza",
+      "genesy_notes": "Importato da RIMANENZE 31 12.ods (1 doc Giobby collegati)",
+      "docs": [
+        {
+          "id": "DOC-EM-4145",
+          "doc_id": "DOC-EM-4145",
+          "giobby_id": "4145",
+          "doc_type": "EM",
+          "doc_number": "0-2023 ravaioli",
+          "doc_date": "2025-12-09",
+          "reference": "MANETTI MORENA",
+          "contact_name": "RAVAIOLI LEGNAMI SRL",
+          "total_amount": 0,
+          "doc_status": "CREATED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        }
+      ],
+      "materials": [],
+      "workings": [],
+      "reminders": []
+    },
+    {
+      "id": "RIM-2026-PIERI-DEDERICO",
+      "sede_code": "romagna",
+      "quote_code": "DDT-434",
+      "genesy_reference": "PIERI DEDERICO",
+      "agent_name": "Rimanenze 31/12",
+      "client_name": "PIERI DEDERICO",
+      "client_aliases": [],
+      "quote_date": "2025-09-07",
+      "operational_status": "rimanenza_31_12",
+      "association_status": "linked_giobby_rimanenza",
+      "genesy_notes": "Importato da RIMANENZE 31 12.ods (3 doc Giobby collegati)",
+      "docs": [
+        {
+          "id": "DOC-DDT-3804",
+          "doc_id": "DOC-DDT-3804",
+          "giobby_id": "3804",
+          "doc_type": "DDT",
+          "doc_number": "434",
+          "doc_date": "2025-09-07",
+          "reference": "DDT-UM N. 434 del 07/09/25",
+          "contact_name": "PIERI FEDERICO",
+          "total_amount": 543.71,
+          "doc_status": "CREATED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-3699",
+          "doc_id": "DOC-DDT-3699",
+          "giobby_id": "3699",
+          "doc_type": "DDT",
+          "doc_number": "362",
+          "doc_date": "2025-07-17",
+          "reference": "PIERI FEDERICO",
+          "contact_name": "PIERI FEDERICO",
+          "total_amount": 0,
+          "doc_status": "CREATED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-FTV-8286",
+          "doc_id": "DOC-FTV-8286",
+          "giobby_id": "8286",
+          "doc_type": "FTV",
+          "doc_number": "97",
+          "doc_date": "2025-03-12",
+          "reference": "FTV N. 97 del 12/03/25",
+          "contact_name": "PIERI FEDERICO",
+          "total_amount": 2495.9,
+          "doc_status": "PAID_STATUS",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        }
+      ],
+      "materials": [],
+      "workings": [],
+      "reminders": []
+    },
+    {
+      "id": "RIM-2026-ROSETTI-FILIPPO",
+      "sede_code": "romagna",
+      "quote_code": "RIM-ROSETTI-",
+      "genesy_reference": "ROSETTI FILIPPO",
+      "agent_name": "Rimanenze 31/12",
+      "client_name": "ROSETTI FILIPPO",
+      "client_aliases": [],
+      "quote_date": "2026-12-03",
+      "operational_status": "rimanenza_31_12",
+      "association_status": "manual_rimanenza",
+      "genesy_notes": "Importato da RIMANENZE 31 12.ods (0 doc Giobby collegati)",
+      "docs": [],
+      "materials": [],
+      "workings": [],
+      "reminders": []
+    },
+    {
+      "id": "RIM-2026-SALDUCCI-AGG",
+      "sede_code": "romagna",
+      "quote_code": "OC-263",
+      "genesy_reference": "SALDUCCI AGG",
+      "agent_name": "Rimanenze 31/12",
+      "client_name": "SALDUCCI AGG",
+      "client_aliases": [],
+      "quote_date": "2025-10-15",
+      "operational_status": "rimanenza_31_12",
+      "association_status": "linked_giobby_rimanenza",
+      "genesy_notes": "Importato da RIMANENZE 31 12.ods (14 doc Giobby collegati)",
+      "docs": [
+        {
+          "id": "DOC-OC-1310",
+          "doc_id": "DOC-OC-1310",
+          "giobby_id": "1310",
+          "doc_type": "OC",
+          "doc_number": "263",
+          "doc_date": "2025-10-15",
+          "reference": "SALDUCCI BENATI COMPLETAMENTO",
+          "contact_name": "SALDUCCI ANGELA",
+          "total_amount": 0,
+          "doc_status": "B2B_SEND_STATUS",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-OC-1117",
+          "doc_id": "DOC-OC-1117",
+          "giobby_id": "1117",
+          "doc_type": "OC",
+          "doc_number": "73",
+          "doc_date": "2025-03-17",
+          "reference": "RIF SALDUCCI BENATI",
+          "contact_name": "SALDUCCI ANGELA",
+          "total_amount": 0,
+          "doc_status": "GOOD_DELIVERY",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-OF-1487",
+          "doc_id": "DOC-OF-1487",
+          "giobby_id": "1487",
+          "doc_type": "OF",
+          "doc_number": "260",
+          "doc_date": "2025-10-15",
+          "reference": "salducci aggiunta",
+          "contact_name": "ITALWOOD TRADING SRL",
+          "total_amount": 0,
+          "doc_status": "CREATED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-OF-1296",
+          "doc_id": "DOC-OF-1296",
+          "giobby_id": "1296",
+          "doc_type": "OF",
+          "doc_number": "73",
+          "doc_date": "2025-03-17",
+          "reference": "SALDUCCI ANGELA",
+          "contact_name": "ITALWOOD TRADING SRL",
+          "total_amount": 0,
+          "doc_status": "GOOD_RECEIVED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-EM-3964",
+          "doc_id": "DOC-EM-3964",
+          "giobby_id": "3964",
+          "doc_type": "EM",
+          "doc_number": "5780",
+          "doc_date": "2025-10-21",
+          "reference": "salducci aggiunta",
+          "contact_name": "ITALWOOD TRADING SRL",
+          "total_amount": 0,
+          "doc_status": "CREATED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-EM-3263",
+          "doc_id": "DOC-EM-3263",
+          "giobby_id": "3263",
+          "doc_type": "EM",
+          "doc_number": "1475",
+          "doc_date": "2025-03-17",
+          "reference": "SALDUCCI ANGELA",
+          "contact_name": "ITALWOOD TRADING SRL",
+          "total_amount": 0,
+          "doc_status": "CREATED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-EM-3264",
+          "doc_id": "DOC-EM-3264",
+          "giobby_id": "3264",
+          "doc_type": "EM",
+          "doc_number": "1475.",
+          "doc_date": "2025-03-17",
+          "reference": "SALDUCCI ANGELA",
+          "contact_name": "ITALWOOD TRADING SRL",
+          "total_amount": 0,
+          "doc_status": "CREATED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-3421",
+          "doc_id": "DOC-DDT-3421",
+          "giobby_id": "3421",
+          "doc_type": "DDT",
+          "doc_number": "215",
+          "doc_date": "2025-05-13",
+          "reference": "DDT-UM N. 215 del 13/05/25",
+          "contact_name": "SALDUCCI ANGELA",
+          "total_amount": 306.65,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-3412",
+          "doc_id": "DOC-DDT-3412",
+          "giobby_id": "3412",
+          "doc_type": "DDT",
+          "doc_number": "213",
+          "doc_date": "2025-05-12",
+          "reference": "RIF SALDUCCI BENATI",
+          "contact_name": "SALDUCCI ANGELA",
+          "total_amount": 0,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-FTV-8610",
+          "doc_id": "DOC-FTV-8610",
+          "giobby_id": "8610",
+          "doc_type": "FTV",
+          "doc_number": "211",
+          "doc_date": "2025-05-26",
+          "reference": "FTV N. 211 del 26/05/25",
+          "contact_name": "SALDUCCI ANGELA",
+          "total_amount": 1814.89,
+          "doc_status": "PAID_STATUS",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-FTV-8496",
+          "doc_id": "DOC-FTV-8496",
+          "giobby_id": "8496",
+          "doc_type": "FTV",
+          "doc_number": "168",
+          "doc_date": "2025-04-30",
+          "reference": "FTV N. 168 del 30/04/25",
+          "contact_name": "SALDUCCI ANGELA",
+          "total_amount": 3520.66,
+          "doc_status": "PAID_STATUS",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-FTV-8477",
+          "doc_id": "DOC-FTV-8477",
+          "giobby_id": "8477",
+          "doc_type": "FTV",
+          "doc_number": "149",
+          "doc_date": "2025-04-23",
+          "reference": "FTV N. 149 del 23/04/25",
+          "contact_name": "SALDUCCI ANGELA",
+          "total_amount": 3520.66,
+          "doc_status": "PAID_STATUS",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-FTV-8476",
+          "doc_id": "DOC-FTV-8476",
+          "giobby_id": "8476",
+          "doc_type": "FTV",
+          "doc_number": "6",
+          "doc_date": "2025-04-23",
+          "reference": "NCV N. 6 del 23/04/25",
+          "contact_name": "SALDUCCI ANGELA",
+          "total_amount": 3904,
+          "doc_status": "PAID_STATUS",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-FTV-8295",
+          "doc_id": "DOC-FTV-8295",
+          "giobby_id": "8295",
+          "doc_type": "FTV",
+          "doc_number": "98",
+          "doc_date": "2025-03-17",
+          "reference": "FTV N. 98 del 17/03/25",
+          "contact_name": "SALDUCCI ANGELA",
+          "total_amount": 3904,
+          "doc_status": "PAID_STATUS",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        }
+      ],
+      "materials": [],
+      "workings": [],
+      "reminders": []
+    },
+    {
+      "id": "RIM-2026-SALA-MOSTRA-IMM-SAN-MERC",
+      "sede_code": "romagna",
+      "quote_code": "OC-17",
+      "genesy_reference": "SALA MOSTRA IMM SAN MERCURIALE",
+      "agent_name": "Rimanenze 31/12",
+      "client_name": "SALA MOSTRA IMM SAN MERCURIALE",
+      "client_aliases": [],
+      "quote_date": "2025-01-21",
+      "operational_status": "rimanenza_31_12",
+      "association_status": "linked_giobby_rimanenza",
+      "genesy_notes": "Importato da RIMANENZE 31 12.ods (2 doc Giobby collegati)",
+      "docs": [
+        {
+          "id": "DOC-OC-1060",
+          "doc_id": "DOC-OC-1060",
+          "giobby_id": "1060",
+          "doc_type": "OC",
+          "doc_number": "17",
+          "doc_date": "2025-01-21",
+          "reference": "IMMOBILIARE SAN MERCURIALE SRL",
+          "contact_name": "IMMOBILIARE SAN MERCURIALE SRL",
+          "total_amount": 0,
+          "doc_status": "INVOICED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-FTV-8025",
+          "doc_id": "DOC-FTV-8025",
+          "giobby_id": "8025",
+          "doc_type": "FTV",
+          "doc_number": "25",
+          "doc_date": "2025-01-21",
+          "reference": "FTV N. 25 del 21/01/25",
+          "contact_name": "IMMOBILIARE SAN MERCURIALE SRL",
+          "total_amount": 8966.15,
+          "doc_status": "PAID_STATUS",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        }
+      ],
+      "materials": [],
+      "workings": [],
+      "reminders": []
+    },
+    {
+      "id": "RIM-2026-SELVERI",
+      "sede_code": "romagna",
+      "quote_code": "DDT-17",
+      "genesy_reference": "SELVERI",
+      "agent_name": "Rimanenze 31/12",
+      "client_name": "SELVERI",
+      "client_aliases": [],
+      "quote_date": "2025-12-11",
+      "operational_status": "rimanenza_31_12",
+      "association_status": "linked_giobby_rimanenza",
+      "genesy_notes": "Importato da RIMANENZE 31 12.ods (3 doc Giobby collegati)",
+      "docs": [
+        {
+          "id": "DOC-EM-4171",
+          "doc_id": "DOC-EM-4171",
+          "giobby_id": "4171",
+          "doc_type": "EM",
+          "doc_number": "12",
+          "doc_date": "2025-12-11",
+          "reference": "SELVERI/LULLO",
+          "contact_name": "ITALWOOD TRADING SRL",
+          "total_amount": 0,
+          "doc_status": "CREATED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-EM-4168",
+          "doc_id": "DOC-EM-4168",
+          "giobby_id": "4168",
+          "doc_type": "EM",
+          "doc_number": "11",
+          "doc_date": "2025-12-11",
+          "reference": "SELVERI STEFANO",
+          "contact_name": "ITALWOOD TRADING SRL",
+          "total_amount": 0,
+          "doc_status": "WRITE_OFF",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        },
+        {
+          "id": "DOC-DDT-4169",
+          "doc_id": "DOC-DDT-4169",
+          "giobby_id": "4169",
+          "doc_type": "DDT",
+          "doc_number": "17",
+          "doc_date": "2025-12-11",
+          "reference": "SELVERI STEFANO - 3356934343",
+          "contact_name": "SELVERI STEFANO",
+          "total_amount": 0,
+          "doc_status": "CREATED",
+          "link_source": "rimanenze_31_12_import",
+          "link_status": "active"
+        }
+      ],
+      "materials": [],
+      "workings": [],
+      "reminders": []
+    },
+    {
+      "id": "RIM-2026-FIORI-GIOVANNI",
+      "sede_code": "romagna",
+      "quote_code": "RIM-FIORI-GI",
+      "genesy_reference": "FIORI GIOVANNI",
+      "agent_name": "Rimanenze 31/12",
+      "client_name": "FIORI GIOVANNI",
+      "client_aliases": [],
+      "quote_date": "2026-12-03",
+      "operational_status": "rimanenza_31_12",
+      "association_status": "manual_rimanenza",
+      "genesy_notes": "Importato da RIMANENZE 31 12.ods (0 doc Giobby collegati)",
+      "docs": [],
+      "materials": [],
+      "workings": [],
+      "reminders": []
+    }
+  ]
 }

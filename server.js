@@ -21,7 +21,8 @@ import {
   getGiobbyBilancioInventario,
   saveInventarioRettifica,
   deleteInventarioRettifica,
-  warmGiobbyCache
+  warmGiobbyCache,
+  syncGiobbyFtaRowRefs
 } from './lib/connectors/giobby-live.js';
 import { getDriveAppsStatus } from './lib/connectors/drive-apps.js';
 import { getMagazzinoListiniOverview, saveConciliazionePrezzo } from './lib/magazzino-listini.js';
@@ -37,6 +38,13 @@ import {
   archiveToStoricoAi,
   removeFromStoricoAi
 } from './lib/storico-ai.js';
+import {
+  getBilancioCompetenza,
+  saveBilancioOverride,
+  deleteBilancioOverride,
+  addAnticipoFornitore,
+  deleteAnticipoFornitore
+} from './lib/bilancio-competenza.js';
 import {
   readPillarStore,
   writePillarStore,
@@ -69,6 +77,30 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const DASHBOARD_PREFS_FILE = path.join(__dirname, 'data', 'dashboard_prefs.json');
+
+function readDashboardPrefsStore() {
+  try {
+    if (!fs.existsSync(DASHBOARD_PREFS_FILE)) return {};
+    const raw = fs.readFileSync(DASHBOARD_PREFS_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeDashboardPrefsStore(store) {
+  const dir = path.dirname(DASHBOARD_PREFS_FILE);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(DASHBOARD_PREFS_FILE, JSON.stringify(store, null, 2), 'utf8');
+}
+
+function getUserPrefsKey(user) {
+  const role = String(user?.role || 'USER').trim().toUpperCase();
+  const name = String(user?.user || 'default').trim();
+  return `${role}:${name}`;
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -191,6 +223,34 @@ const server = http.createServer(async (req, res) => {
 
       if (urlPath === '/api/auth/me' && req.method === 'GET') {
         return sendJson(res, 200, { ok: true, user });
+      }
+
+      if (urlPath === '/api/hub/dashboard-prefs' && req.method === 'GET') {
+        const store = readDashboardPrefsStore();
+        const key = getUserPrefsKey(user);
+        return sendJson(res, 200, { ok: true, prefs: store[key] || null });
+      }
+
+      if (urlPath === '/api/hub/dashboard-prefs' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const prefs = body?.prefs;
+        if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) {
+          return sendJson(res, 400, { ok: false, error: 'Preferenze non valide.' });
+        }
+        const sanitized = {
+          visibleViews: Array.isArray(prefs.visibleViews) ? prefs.visibleViews.map(String).slice(0, 30) : null,
+          viewOrder: Array.isArray(prefs.viewOrder) ? prefs.viewOrder.map(String).slice(0, 30) : null,
+          defaultView: typeof prefs.defaultView === 'string' ? prefs.defaultView.slice(0, 50) : 'ai',
+          showKpiBar: prefs.showKpiBar !== false,
+          showQuickPrompts: prefs.showQuickPrompts !== false,
+          showSavedQueries: prefs.showSavedQueries !== false,
+          showExplorer: prefs.showExplorer !== false,
+          updatedAt: Date.now()
+        };
+        const store = readDashboardPrefsStore();
+        store[getUserPrefsKey(user)] = sanitized;
+        writeDashboardPrefsStore(store);
+        return sendJson(res, 200, { ok: true, prefs: sanitized });
       }
 
       // 2. Status & Settings
@@ -788,6 +848,83 @@ const server = http.createServer(async (req, res) => {
       if (urlPath.startsWith('/api/hub/storico-ai/') && req.method === 'DELETE') {
         const key = decodeURIComponent(urlPath.slice('/api/hub/storico-ai/'.length));
         const out = removeFromStoricoAi(key, config);
+        return sendJson(res, out.ok ? 200 : 404, out);
+      }
+
+      if (urlPath === '/api/hub/bilancio-commesse' && req.method === 'GET') {
+        const cutoffDate = parsedUrl.searchParams.get('cutoffDate') || '';
+        const year = parsedUrl.searchParams.get('year') || '';
+        const query = parsedUrl.searchParams.get('q') || '';
+        const voce = parsedUrl.searchParams.get('voce') || '';
+        const onlyAnomalies = parsedUrl.searchParams.get('onlyAnomalies') === 'true';
+        const onlyNoSaldo = parsedUrl.searchParams.get('onlyNoSaldo') === 'true';
+        const onlyFtaNoSaldo = parsedUrl.searchParams.get('onlyFtaNoSaldo') === 'true';
+        return sendJson(
+          res,
+          200,
+          getBilancioCompetenza({ cutoffDate, year, query, voce, onlyAnomalies, onlyNoSaldo, onlyFtaNoSaldo }, user, config)
+        );
+      }
+
+      if (urlPath === '/api/hub/bilancio-commesse/export.xlsx' && req.method === 'GET') {
+        const cutoffDate = parsedUrl.searchParams.get('cutoffDate') || '';
+        const year = parsedUrl.searchParams.get('year') || '';
+        const query = parsedUrl.searchParams.get('q') || '';
+        const voce = parsedUrl.searchParams.get('voce') || '';
+        const onlyAnomalies = parsedUrl.searchParams.get('onlyAnomalies') === 'true';
+        const onlyNoSaldo = parsedUrl.searchParams.get('onlyNoSaldo') === 'true';
+        const onlyFtaNoSaldo = parsedUrl.searchParams.get('onlyFtaNoSaldo') === 'true';
+        const data = getBilancioCompetenza({ cutoffDate, year, query, voce, onlyAnomalies, onlyNoSaldo, onlyFtaNoSaldo }, user, config);
+        if (!data.ok) return sendJson(res, 500, data);
+
+        const headers = [
+          'Commessa', 'Cliente', 'Fornitore', 'Agente', 'Stato Operativo', 'Storico AI',
+          'Voce Bilancio', 'Valore Bilancio (€)', 'Acconti da Clienti (€)', 'Fatt. da Ricevere Posa (€)',
+          'Ricavo Previsto (€)', 'Costi Materiali (€)', 'Costi Posa (€)', 'Costi Totali (€)',
+          'Fatturato Cliente (€)', 'Incassato (€)', 'Fatture Acquisto (FTA / Link Giobby)', 'Ordini Fornitore (OF)',
+          'Anomalie', 'Dettaglio FTV', 'Note Bilancio'
+        ];
+        const rows = (data.rows || []).map(r => [
+          r.codice, r.cliente, r.fornitore || '-', r.agente, r.stato_operativo, r.in_storico_ai ? 'SI' : 'NO',
+          r.voce_label, r.valore_bilancio, r.acconti_da_clienti, r.costo_posa_atteso,
+          r.ricavo_previsto, r.costi_materiali, r.costi_posa, r.costi_totali,
+          r.fatturato_cliente, r.incassato_cliente,
+          (r.fatture_acquisto || []).map(f => `FTA ${f.numero} (${f.data ? f.data.replace(/^(\d{4})-(\d{2})-(\d{2}).*/, '$3/$2/$1') : '-'}) € ${f.totale.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${f.giobby_url || ''}`).join(' | ') || '-',
+          (r.ordini_fornitore || []).map(o => `OF ${o.numero} (${o.data ? o.data.replace(/^(\d{4})-(\d{2})-(\d{2}).*/, '$3/$2/$1') : '-'}) € ${o.totale.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${o.giobby_url || ''}`).join(' | ') || '-',
+          (r.anomalie || []).join(', '), r.ftv_dettaglio, r.override?.nota || ''
+        ]);
+        const safeCut = String(data.summary?.cutoff_date || 'oggi').replace(/[^0-9-]/g, '');
+        return sendXlsx(`bilancio_competenza_${safeCut}.xlsx`, { sheetName: 'Bilancio Commesse', headers, rows });
+      }
+
+      if (urlPath === '/api/hub/bilancio-commesse/sync-fta' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const maxDocs = Math.min(Math.max(Number(body.maxDocs) || 500, 50), 1500);
+        const out = await syncGiobbyFtaRowRefs({ sede: 'romagna', maxDocs, force: Boolean(body.force) }, config);
+        return sendJson(res, 200, out);
+      }
+
+      if (urlPath === '/api/hub/bilancio-commesse/override' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = saveBilancioOverride(body.commessa_key, body, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath.startsWith('/api/hub/bilancio-commesse/override/') && req.method === 'DELETE') {
+        const key = decodeURIComponent(urlPath.slice('/api/hub/bilancio-commesse/override/'.length));
+        const out = deleteBilancioOverride(key, config);
+        return sendJson(res, out.ok ? 200 : 404, out);
+      }
+
+      if (urlPath === '/api/hub/bilancio-commesse/anticipi' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = addAnticipoFornitore(body, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath.startsWith('/api/hub/bilancio-commesse/anticipi/') && req.method === 'DELETE') {
+        const id = decodeURIComponent(urlPath.slice('/api/hub/bilancio-commesse/anticipi/'.length));
+        const out = deleteAnticipoFornitore(id, config);
         return sendJson(res, out.ok ? 200 : 404, out);
       }
 

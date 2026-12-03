@@ -1,0 +1,31 @@
+{
+  "ADMIN:ADMIN": {
+    "visibleViews": [
+      "storico-ai",
+      "inventario",
+      "magazzino-listini",
+      "tickets",
+      "ai"
+    ],
+    "viewOrder": [
+      "marginalita",
+      "storico-ai",
+      "inventario",
+      "magazzino-listini",
+      "genesy-stats",
+      "tickets",
+      "ai",
+      "ciclo-commessa",
+      "cruscotto-op",
+      "calendario-pose",
+      "rapportini",
+      "scadenze"
+    ],
+    "defaultView": "storico-ai",
+    "showKpiBar": true,
+    "showQuickPrompts": true,
+    "showSavedQueries": true,
+    "showExplorer": true,
+    "updatedAt": 1796292707291
+  }
+}

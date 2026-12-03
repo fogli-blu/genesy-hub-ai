@@ -318,6 +318,8 @@ async function enterApp(user) {
   } else {
     $('#btn-settings').classList.add('hidden');
   }
+  const prefs = await loadDashboardPrefs(user);
+  applyDashboardPrefs(prefs, { switchToDefault: true });
   await Promise.all([refreshStatus(), loadKpis(), loadExplorer()]);
 }
 
@@ -536,6 +538,19 @@ function fmtEur(v) {
   return '€ ' + n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+function fmtNumIt(v, decimals = 0) {
+  const n = Number(v) || 0;
+  return n.toLocaleString('it-IT', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+
+function fmtDateIt(v) {
+  const s = String(v || '').trim();
+  if (!s || s === '-') return '-';
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  return s;
+}
+
 function switchView(view) {
   state.activeView = view;
   document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
@@ -547,6 +562,7 @@ function switchView(view) {
   $('#view-scadenze').classList.toggle('hidden', view !== 'scadenze');
   $('#view-storico-ai').classList.toggle('hidden', view !== 'storico-ai');
   $('#view-inventario').classList.toggle('hidden', view !== 'inventario');
+  $('#view-bilancio-commesse')?.classList.toggle('hidden', view !== 'bilancio-commesse');
   $('#view-magazzino-listini').classList.toggle('hidden', view !== 'magazzino-listini');
   $('#view-ciclo-commessa').classList.toggle('hidden', view !== 'ciclo-commessa');
   $('#view-cruscotto-op').classList.toggle('hidden', view !== 'cruscotto-op');
@@ -559,6 +575,7 @@ function switchView(view) {
   if (view === 'scadenze') loadScadenze();
   if (view === 'storico-ai') loadStoricoAiView();
   if (view === 'inventario') loadInventarioBilancio(false);
+  if (view === 'bilancio-commesse') loadBilancioCompetenza();
   if (view === 'magazzino-listini') loadMagazzinoListini();
   if (view === 'ciclo-commessa') loadCicloCommessa();
   if (view === 'cruscotto-op') loadCruscottoOperativo();
@@ -671,7 +688,7 @@ function renderCantiereEconomicModal(detail) {
     <tr class="${v.is_dubbio ? 'row-warn' : ''}">
       <td><span class="pill">${escapeHtml(v.tipo)}</span></td>
       <td>${fmtDocLink(v.doc_number, v.giobby_url)}</td>
-      <td>${escapeHtml(v.doc_date || '-')}</td>
+      <td>${escapeHtml(fmtDateIt(v.doc_date))}</td>
       <td>${escapeHtml(v.partner || '-')}</td>
       <td>${escapeHtml(v.description || '-')}</td>
       <td><strong>${fmtEur(v.amount)}</strong>${v.counts_in_realized ? '' : ' <span class="muted-small">(non sommato)</span>'}</td>
@@ -684,7 +701,7 @@ function renderCantiereEconomicModal(detail) {
     <tr>
       <td><span class="pill">${escapeHtml(a.tipo)}</span></td>
       <td>${fmtDocLink(a.doc_number, a.giobby_url)}</td>
-      <td>${escapeHtml(a.doc_date || '-')}</td>
+      <td>${escapeHtml(fmtDateIt(a.doc_date))}</td>
       <td>${escapeHtml(a.partner || '-')}</td>
       <td>${escapeHtml(a.description || '-')}</td>
       <td><strong>${fmtEur(a.amount)}</strong></td>
@@ -721,7 +738,7 @@ function renderCantiereEconomicModal(detail) {
       }).join('');
       return `
         <div style="margin-bottom:12px">
-          <div><strong>DDT #${fmtDocLink(d.doc_number || '-', d.giobby_url)}</strong> (${escapeHtml(d.doc_date || '')}) — <span class="muted-small">${escapeHtml(d.reference || '')} · Totale: <b>${fmtEur(d.total_estimated)}</b></span></div>
+          <div><strong>DDT #${fmtDocLink(d.doc_number || '-', d.giobby_url)}</strong> (${escapeHtml(d.doc_date ? fmtDateIt(d.doc_date) : '')}) — <span class="muted-small">${escapeHtml(d.reference || '')} · Totale: <b>${fmtEur(d.total_estimated)}</b></span></div>
           <div class="table-wrap" style="margin-top:6px">
             <table class="data-table">
               <thead><tr><th>Codice</th><th>Articolo</th><th>Q.tà</th><th>Prezzo Unit. (€)</th><th>Totale</th><th>Fonte</th></tr></thead>
@@ -1262,7 +1279,7 @@ function renderFtvBadges(items) {
     const docLink = it.giobby_url
       ? `<a href="${escapeHtml(it.giobby_url)}" target="_blank" rel="noopener noreferrer" title="Apri su Giobby" style="color:inherit;text-decoration:underline">${docText} ↗</a>`
       : docText;
-    return `<div style="margin-bottom:3px"><span class="${cls}">${icon} ${docLink} · ${fmtEur(it.amount)} · ${label}</span> <span class="muted-small">(${escapeHtml(it.doc_date || '-')})</span></div>`;
+    return `<div style="margin-bottom:3px"><span class="${cls}">${icon} ${docLink} · ${fmtEur(it.amount)} · ${label}</span> <span class="muted-small">(${escapeHtml(fmtDateIt(it.doc_date))})</span></div>`;
   }).join('');
 }
 
@@ -2204,7 +2221,7 @@ async function loadCruscottoOperativo() {
         const link = r.giobby_url ? `<a href="${escapeHtml(r.giobby_url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">OF ${escapeHtml(r.doc_number)} ↗</a>` : `OF ${escapeHtml(r.doc_number)}`;
         tr.innerHTML = `
           <td><strong>${link}</strong></td>
-          <td>${escapeHtml(r.doc_date)}</td>
+          <td>${escapeHtml(fmtDateIt(r.doc_date))}</td>
           <td>${escapeHtml(r.expected_date)}</td>
           <td class="${r.delay_days > 0 ? 'neg' : 'badge-warn'}"><strong>${r.delay_days > 0 ? `+${r.delay_days} gg` : `${r.delay_days} gg`}</strong></td>
           <td><strong>${escapeHtml(r.fornitore)}</strong></td>
@@ -2627,6 +2644,600 @@ $('#tck-msg-form')?.addEventListener('submit', async (e) => {
     });
     input.value = '';
     await loadTicketsView();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+// ============================================================================
+// PERSONALIZZAZIONE DASHBOARD PER UTENTE
+// ============================================================================
+
+const DASHBOARD_VIEWS = [
+  { id: 'ai', label: '🤖 Assistente AI' },
+  { id: 'marginalita', label: '📊 Marginalità & Cash Flow' },
+  { id: 'genesy-stats', label: '📈 Statistiche Genesy' },
+  { id: 'calendario-pose', label: '📅 Calendario Pose' },
+  { id: 'rapportini', label: '🛠️ Rapportini & Listini Posa' },
+  { id: 'scadenze', label: '🛡️ Scadenze & Sicurezza' },
+  { id: 'storico-ai', label: '💶 Fatturazione & Storico AI' },
+  { id: 'inventario', label: '📦 Inventario Bilancio' },
+  { id: 'magazzino-listini', label: '🏷️ Magazzino & Listini' },
+  { id: 'ciclo-commessa', label: '🔄 Ciclo Commessa' },
+  { id: 'cruscotto-op', label: '🚦 Cruscotto Operativo' },
+  { id: 'tickets', label: '🎫 Ticket Interni' }
+];
+
+const DASHBOARD_PRESETS = {
+  full: {
+    visibleViews: DASHBOARD_VIEWS.map(v => v.id),
+    viewOrder: DASHBOARD_VIEWS.map(v => v.id),
+    defaultView: 'ai',
+    showKpiBar: true,
+    showQuickPrompts: true,
+    showSavedQueries: true,
+    showExplorer: true
+  },
+  operativo: {
+    visibleViews: ['calendario-pose', 'rapportini', 'scadenze', 'cruscotto-op', 'tickets', 'ai'],
+    viewOrder: ['calendario-pose', 'rapportini', 'scadenze', 'cruscotto-op', 'tickets', 'ai', 'ciclo-commessa', 'marginalita', 'genesy-stats', 'storico-ai', 'inventario', 'magazzino-listini'],
+    defaultView: 'calendario-pose',
+    showKpiBar: true,
+    showQuickPrompts: true,
+    showSavedQueries: false,
+    showExplorer: true
+  },
+  commerciale: {
+    visibleViews: ['ai', 'ciclo-commessa', 'cruscotto-op', 'genesy-stats', 'calendario-pose', 'tickets'],
+    viewOrder: ['ai', 'ciclo-commessa', 'cruscotto-op', 'genesy-stats', 'calendario-pose', 'tickets', 'marginalita', 'rapportini', 'scadenze', 'storico-ai', 'inventario', 'magazzino-listini'],
+    defaultView: 'ai',
+    showKpiBar: true,
+    showQuickPrompts: true,
+    showSavedQueries: true,
+    showExplorer: true
+  },
+  amministrazione: {
+    visibleViews: ['marginalita', 'storico-ai', 'inventario', 'magazzino-listini', 'genesy-stats', 'tickets', 'ai'],
+    viewOrder: ['marginalita', 'storico-ai', 'inventario', 'magazzino-listini', 'genesy-stats', 'tickets', 'ai', 'ciclo-commessa', 'cruscotto-op', 'calendario-pose', 'rapportini', 'scadenze'],
+    defaultView: 'marginalita',
+    showKpiBar: true,
+    showQuickPrompts: false,
+    showSavedQueries: true,
+    showExplorer: true
+  }
+};
+
+function getDashboardPrefsStorageKey(user) {
+  const role = String(user?.role || 'USER').toUpperCase();
+  const name = String(user?.user || 'default');
+  return `hub_ai_dashboard_prefs_v1:${role}:${name}`;
+}
+
+function normalizeDashboardPrefs(raw) {
+  const validIds = new Set(DASHBOARD_VIEWS.map(v => v.id));
+  const baseOrder = DASHBOARD_VIEWS.map(v => v.id);
+
+  let viewOrder = Array.isArray(raw?.viewOrder)
+    ? raw.viewOrder.filter(id => validIds.has(id))
+    : [];
+  for (const id of baseOrder) {
+    if (!viewOrder.includes(id)) viewOrder.push(id);
+  }
+
+  let visibleViews = Array.isArray(raw?.visibleViews)
+    ? raw.visibleViews.filter(id => validIds.has(id))
+    : [...baseOrder];
+  if (visibleViews.length === 0) {
+    visibleViews = [viewOrder[0] || 'ai'];
+  }
+
+  let defaultView = validIds.has(raw?.defaultView) ? raw.defaultView : visibleViews[0];
+  if (!visibleViews.includes(defaultView)) {
+    defaultView = visibleViews[0];
+  }
+
+  return {
+    visibleViews,
+    viewOrder,
+    defaultView,
+    showKpiBar: raw?.showKpiBar !== false,
+    showQuickPrompts: raw?.showQuickPrompts !== false,
+    showSavedQueries: raw?.showSavedQueries !== false,
+    showExplorer: raw?.showExplorer !== false
+  };
+}
+
+let currentDashboardPrefs = normalizeDashboardPrefs(DASHBOARD_PRESETS.full);
+let draftDashboardPrefs = null;
+
+async function loadDashboardPrefs(user) {
+  const key = getDashboardPrefsStorageKey(user);
+  let localPrefs = null;
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) localPrefs = JSON.parse(raw);
+  } catch {}
+
+  try {
+    const res = await api('/api/hub/dashboard-prefs');
+    if (res?.ok && res.prefs) {
+      const normalized = normalizeDashboardPrefs(res.prefs);
+      try { localStorage.setItem(key, JSON.stringify(normalized)); } catch {}
+      currentDashboardPrefs = normalized;
+      return normalized;
+    }
+  } catch {}
+
+  currentDashboardPrefs = normalizeDashboardPrefs(localPrefs || DASHBOARD_PRESETS.full);
+  return currentDashboardPrefs;
+}
+
+async function saveDashboardPrefs(prefs) {
+  const normalized = normalizeDashboardPrefs(prefs);
+  currentDashboardPrefs = normalized;
+  const key = getDashboardPrefsStorageKey(state.user);
+  try {
+    localStorage.setItem(key, JSON.stringify(normalized));
+  } catch {}
+
+  try {
+    await api('/api/hub/dashboard-prefs', {
+      method: 'POST',
+      body: JSON.stringify({ prefs: normalized })
+    });
+  } catch {}
+  return normalized;
+}
+
+function applyDashboardPrefs(prefs, { switchToDefault = false } = {}) {
+  const p = normalizeDashboardPrefs(prefs);
+  currentDashboardPrefs = p;
+
+  const nav = document.querySelector('.view-nav');
+  if (nav) {
+    const btnMap = new Map();
+    nav.querySelectorAll('.view-btn').forEach(btn => {
+      btnMap.set(btn.dataset.view, btn);
+    });
+    const visibleSet = new Set(p.visibleViews);
+    p.viewOrder.forEach(viewId => {
+      const btn = btnMap.get(viewId);
+      if (!btn) return;
+      btn.classList.toggle('hidden', !visibleSet.has(viewId));
+      nav.appendChild(btn);
+    });
+  }
+
+  $('#kpi-bar')?.classList.toggle('hidden', !p.showKpiBar);
+  document.querySelector('.quick-prompts')?.classList.toggle('hidden', !p.showQuickPrompts);
+  document.querySelector('.saved-queries-bar')?.classList.toggle('hidden', !p.showSavedQueries);
+  document.querySelector('.explorer-panel')?.classList.toggle('hidden', !p.showExplorer);
+  $('#view-ai')?.classList.toggle('no-explorer', !p.showExplorer);
+
+  if (switchToDefault) {
+    switchView(p.defaultView);
+  } else if (!p.visibleViews.includes(state.activeView)) {
+    switchView(p.defaultView);
+  }
+}
+
+function renderCustomizeModal() {
+  if (!draftDashboardPrefs) return;
+  const listEl = $('#customize-views-list');
+  if (!listEl) return;
+
+  const visibleSet = new Set(draftDashboardPrefs.visibleViews);
+  listEl.innerHTML = draftDashboardPrefs.viewOrder.map((viewId, idx) => {
+    const meta = DASHBOARD_VIEWS.find(v => v.id === viewId);
+    if (!meta) return '';
+    const isVisible = visibleSet.has(viewId);
+    const isDefault = draftDashboardPrefs.defaultView === viewId;
+    return `
+      <div class="customize-view-row ${isVisible ? '' : 'is-hidden'}" data-view-id="${escapeHtml(viewId)}">
+        <label class="customize-view-left">
+          <input type="checkbox" class="cust-view-check" data-view="${escapeHtml(viewId)}" ${isVisible ? 'checked' : ''} />
+          <span>${escapeHtml(meta.label)}</span>
+        </label>
+        <div class="customize-view-controls">
+          <button type="button" class="cust-icon-btn cust-default-btn ${isDefault ? 'is-default' : ''}" data-view="${escapeHtml(viewId)}" title="Imposta come scheda iniziale" ${isVisible ? '' : 'disabled'}>★</button>
+          <button type="button" class="cust-icon-btn cust-up-btn" data-idx="${idx}" title="Sposta su" ${idx === 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" class="cust-icon-btn cust-down-btn" data-idx="${idx}" title="Sposta giù" ${idx === draftDashboardPrefs.viewOrder.length - 1 ? 'disabled' : ''}>↓</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  $('#cust-show-kpi').checked = draftDashboardPrefs.showKpiBar;
+  $('#cust-show-quick-prompts').checked = draftDashboardPrefs.showQuickPrompts;
+  $('#cust-show-saved-queries').checked = draftDashboardPrefs.showSavedQueries;
+  $('#cust-show-explorer').checked = draftDashboardPrefs.showExplorer;
+
+  listEl.querySelectorAll('.cust-view-check').forEach(chk => {
+    chk.addEventListener('change', () => {
+      const id = chk.dataset.view;
+      if (!chk.checked && draftDashboardPrefs.visibleViews.length <= 1) {
+        chk.checked = true;
+        $('#cust-status-msg').textContent = 'Almeno una scheda deve restare visibile.';
+        return;
+      }
+      $('#cust-status-msg').textContent = '';
+      if (chk.checked) {
+        if (!draftDashboardPrefs.visibleViews.includes(id)) {
+          draftDashboardPrefs.visibleViews.push(id);
+        }
+      } else {
+        draftDashboardPrefs.visibleViews = draftDashboardPrefs.visibleViews.filter(v => v !== id);
+        if (draftDashboardPrefs.defaultView === id) {
+          draftDashboardPrefs.defaultView = draftDashboardPrefs.visibleViews[0];
+        }
+      }
+      renderCustomizeModal();
+    });
+  });
+
+  listEl.querySelectorAll('.cust-default-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.view;
+      if (draftDashboardPrefs.visibleViews.includes(id)) {
+        draftDashboardPrefs.defaultView = id;
+        renderCustomizeModal();
+      }
+    });
+  });
+
+  listEl.querySelectorAll('.cust-up-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.idx);
+      if (i <= 0) return;
+      const arr = draftDashboardPrefs.viewOrder;
+      [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+      renderCustomizeModal();
+    });
+  });
+
+  listEl.querySelectorAll('.cust-down-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.idx);
+      const arr = draftDashboardPrefs.viewOrder;
+      if (i < 0 || i >= arr.length - 1) return;
+      [arr[i], arr[i + 1]] = [arr[i + 1], arr[i]];
+      renderCustomizeModal();
+    });
+  });
+}
+
+$('#btn-customize')?.addEventListener('click', () => {
+  draftDashboardPrefs = normalizeDashboardPrefs(currentDashboardPrefs);
+  $('#cust-status-msg').textContent = '';
+  document.querySelectorAll('.customize-preset-btn').forEach(b => b.classList.remove('active'));
+  renderCustomizeModal();
+  $('#modal-customize')?.classList.remove('hidden');
+});
+
+document.querySelectorAll('.customize-preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const presetKey = btn.dataset.preset;
+    const preset = DASHBOARD_PRESETS[presetKey];
+    if (!preset) return;
+    document.querySelectorAll('.customize-preset-btn').forEach(b => b.classList.toggle('active', b === btn));
+    draftDashboardPrefs = normalizeDashboardPrefs(preset);
+    $('#cust-status-msg').textContent = `Profilo "${btn.textContent.trim()}" applicato (clicca Salva per confermare).`;
+    renderCustomizeModal();
+  });
+});
+
+$('#cust-show-kpi')?.addEventListener('change', (e) => {
+  if (draftDashboardPrefs) draftDashboardPrefs.showKpiBar = e.target.checked;
+});
+$('#cust-show-quick-prompts')?.addEventListener('change', (e) => {
+  if (draftDashboardPrefs) draftDashboardPrefs.showQuickPrompts = e.target.checked;
+});
+$('#cust-show-saved-queries')?.addEventListener('change', (e) => {
+  if (draftDashboardPrefs) draftDashboardPrefs.showSavedQueries = e.target.checked;
+});
+$('#cust-show-explorer')?.addEventListener('change', (e) => {
+  if (draftDashboardPrefs) draftDashboardPrefs.showExplorer = e.target.checked;
+});
+
+$('#cust-reset-btn')?.addEventListener('click', () => {
+  draftDashboardPrefs = normalizeDashboardPrefs(DASHBOARD_PRESETS.full);
+  document.querySelectorAll('.customize-preset-btn').forEach(b => b.classList.remove('active'));
+  $('#cust-status-msg').textContent = 'Impostazioni predefinite pronte (clicca Salva per confermare).';
+  renderCustomizeModal();
+});
+
+$('#cust-save-btn')?.addEventListener('click', async () => {
+  if (!draftDashboardPrefs) return;
+  const saved = await saveDashboardPrefs(draftDashboardPrefs);
+  applyDashboardPrefs(saved);
+  $('#modal-customize')?.classList.add('hidden');
+});
+
+// ==========================================
+// BILANCIO & COMPETENZA IN TEMPO REALE
+// ==========================================
+let bilancioEditKey = null;
+let lastBilancioData = null;
+
+const BILANCIO_ANOMALIA_DESC = {
+  COSTI_SENZA_SALDO: 'Sono presenti costi (materiali/posa o fattura di acquisto) ma non risulta emessa alcuna fattura di saldo al cliente: a bilancio i costi vanno sospesi come Lavori in Corso / Rimanenze oppure va emessa la fattura di saldo.',
+  CONSEGNATO_NON_SALDATO: 'Risulta emesso almeno un DDT di consegna al cliente ma manca la fattura di saldo: se il lavoro è ultimato entro la data di taglio, valutare la rilevazione di Fattura da Emettere.',
+  STORICO_AI_SENZA_SALDO: 'La commessa è archiviata in Storico AI, ma nei documenti Giobby collegati non è stata trovata una fattura di saldo (INTSAL/ESTSAL): verificare se il saldo è stato emesso con altro codice/riferimento.',
+  SOLO_GIOBBY_NON_COLLEGATA: 'Documenti trovati su Giobby (OF/OC/FTV/FTA) non collegati a nessuna scheda commessa/cantiere nel cruscotto: verificare abbinamento o stato lavoro.'
+};
+
+function buildBilancioQueryParams() {
+  const cutoff = $('#bil-cutoff')?.value || '';
+  const q = $('#bil-search')?.value.trim() || '';
+  const voce = $('#bil-voce')?.value || '';
+  const onlyAnom = Boolean($('#bil-only-anom')?.checked);
+  const onlyFtaNoSaldo = Boolean($('#bil-only-fta-no-saldo')?.checked);
+  const p = new URLSearchParams();
+  if (cutoff) p.set('cutoffDate', cutoff);
+  if (q) p.set('q', q);
+  if (voce) p.set('voce', voce);
+  if (onlyAnom) p.set('onlyAnomalies', 'true');
+  if (onlyFtaNoSaldo) p.set('onlyFtaNoSaldo', 'true');
+  return p.toString();
+}
+
+async function loadBilancioCompetenza() {
+  const cutoffInput = $('#bil-cutoff');
+  if (cutoffInput && !cutoffInput.value) {
+    cutoffInput.value = new Date().toISOString().slice(0, 10);
+  }
+  const tbody = $('#bil-tbody');
+  if (tbody) tbody.innerHTML = '<tr><td colspan="13">Calcolo bilancio in tempo reale...</td></tr>';
+
+  try {
+    const qs = buildBilancioQueryParams();
+    const data = await api(`/api/hub/bilancio-commesse?${qs}`);
+    lastBilancioData = data;
+    renderBilancioCompetenza(data);
+  } catch (err) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="13" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+function renderBilancioCompetenza(data) {
+  const s = data.summary || {};
+  const sumEl = $('#bil-summary');
+  if (sumEl) {
+    sumEl.innerHTML = `
+      <div class="summary-card"><div class="summary-label">Lavori in Corso / Rimanenze (${fmtNumIt(s.lavori_in_corso_count)})</div><div class="summary-val">${fmtEur(s.lavori_in_corso_eur)}</div></div>
+      <div class="summary-card"><div class="summary-label">Fatture da Emettere (${fmtNumIt(s.fatture_da_emettere_count)})</div><div class="summary-val">${fmtEur(s.fatture_da_emettere_eur)}</div></div>
+      <div class="summary-card"><div class="summary-label">Acconti da Clienti (Passivo)</div><div class="summary-val">${fmtEur(s.acconti_da_clienti_eur)}</div></div>
+      <div class="summary-card"><div class="summary-label">Fatture da Ricevere (${fmtNumIt(s.fatture_da_ricevere_count)})</div><div class="summary-val">${fmtEur(s.fatture_da_ricevere_eur)}</div></div>
+      <div class="summary-card"><div class="summary-label">Anticipi a Fornitori</div><div class="summary-val">${fmtEur(s.anticipi_fornitori_eur)}</div></div>
+      <div class="summary-card"><div class="summary-label">Da Rendere / Rivendere</div><div class="summary-val">${fmtEur(s.da_rendere_rivendere_eur)}</div></div>
+      <div class="summary-card"><div class="summary-label">Anomalie rilevate</div><div class="summary-val" style="color:${(s.anomalie_count || 0) > 0 ? '#f59e0b' : 'inherit'}">${fmtNumIt(s.anomalie_count)}</div></div>
+      <div class="summary-card"><div class="summary-label">Competenza OK (Saldate)</div><div class="summary-val">${fmtNumIt(s.competenza_ok_count)} / ${fmtNumIt(s.totale_commesse)}</div></div>
+    `;
+  }
+
+  const countEl = $('#bil-count-label');
+  if (countEl) countEl.textContent = `${fmtNumIt(data.total_filtered)} commesse (al ${fmtDateIt(s.cutoff_date)})`;
+
+  const tbody = $('#bil-tbody');
+  if (tbody) {
+    const rows = data.rows || [];
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="13">Nessuna commessa trovata con i filtri selezionati.</td></tr>';
+    } else {
+      const html = [];
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const badgeStorico = r.in_storico_ai ? '<span class="badge">Storico AI</span>' : '';
+        const badgeGiobby = r.is_unlinked_giobby ? '<span class="badge">Solo Giobby</span>' : '';
+        const anomHtml = (r.anomalie || []).map(a => {
+          const tip = BILANCIO_ANOMALIA_DESC[a] || a;
+          return `<span class="badge bil-anom-badge" data-tooltip="${escapeHtml(tip)}" title="${escapeHtml(tip)}">${escapeHtml(a)}</span>`;
+        }).join(' ');
+        const noteHtml = r.override?.nota ? `<div style="font-size:11px;color:var(--text-muted);margin-top:3px">${escapeHtml(r.override.nota)}</div>` : '';
+        const ovBadge = r.override?.forza_voce || r.override?.valore_rettificato != null ? ' ✏️' : '';
+
+        const ftaLinks = (r.fatture_acquisto || []).map(f => {
+          const label = `FTA ${f.numero || '?'} (${fmtEur(f.totale)})`;
+          return f.giobby_url
+            ? `<a href="${escapeHtml(f.giobby_url)}" target="_blank" rel="noopener" title="${escapeHtml(f.fornitore)} - ${escapeHtml(fmtDateIt(f.data))}" style="color:#38bdf8;text-decoration:underline;display:block">${escapeHtml(label)}</a>`
+            : `<span style="display:block">${escapeHtml(label)}</span>`;
+        }).join('');
+        const ofLinks = (!ftaLinks && (r.ordini_fornitore || []).length > 0)
+          ? r.ordini_fornitore.map(o => {
+              const label = `OF ${o.numero || '?'} (${fmtEur(o.totale)})`;
+              return o.giobby_url
+                ? `<a href="${escapeHtml(o.giobby_url)}" target="_blank" rel="noopener" style="color:#94a3b8;text-decoration:underline;display:block;font-size:11px">${escapeHtml(label)}</a>`
+                : `<span style="display:block;font-size:11px;color:#94a3b8">${escapeHtml(label)}</span>`;
+            }).join('')
+          : '';
+        const docAcqHtml = ftaLinks || ofLinks || '<span style="color:var(--text-muted)">-</span>';
+
+        html.push(`
+          <tr>
+            <td style="color:var(--text-muted);font-size:12px">${fmtNumIt(i + 1)}</td>
+            <td><strong>${escapeHtml(r.codice)}</strong> ${badgeStorico} ${badgeGiobby}</td>
+            <td>${escapeHtml(r.cliente)}</td>
+            <td style="font-size:12px">${escapeHtml(r.fornitore || '-')}</td>
+            <td>${escapeHtml(r.stato_operativo)}</td>
+            <td>${fmtEur(r.ricavo_previsto)}</td>
+            <td>${fmtEur(r.costi_totali)}<div style="font-size:11px;color:var(--text-muted)">Mat ${fmtEur(r.costi_materiali)} / Posa ${fmtEur(r.costi_posa)}</div></td>
+            <td>${docAcqHtml}</td>
+            <td>${fmtEur(r.fatturato_cliente)}<div style="font-size:11px;color:var(--text-muted)">Acc ${fmtEur(r.acconti_fatturati)} / Sal ${fmtEur(r.saldo_fatturato)}</div></td>
+            <td><strong>${escapeHtml(r.voce_label)}${ovBadge}</strong></td>
+            <td>
+              <strong>${fmtEur(r.valore_bilancio)}</strong>
+              ${r.acconti_da_clienti > 0 ? `<div style="font-size:11px;color:#60a5fa">Acc. clienti: ${fmtEur(r.acconti_da_clienti)}</div>` : ''}
+              ${r.costo_posa_atteso > 0 ? `<div style="font-size:11px;color:#f87171">Fatt. ric. posa: ${fmtEur(r.costo_posa_atteso)}</div>` : ''}
+            </td>
+            <td>${anomHtml || '-'}${noteHtml}</td>
+            <td style="white-space:nowrap">
+              <button class="btn-ghost bil-edit-btn" data-key="${escapeHtml(r.commessa_key)}" type="button" style="padding:4px 8px;font-size:12px">✏️ Rettifica</button>
+              ${r.voce_bilancio === 'ESCLUDI'
+                ? `<button class="btn-ghost bil-del-ov" data-key="${escapeHtml(r.commessa_key)}" title="Ripristina riga nel bilancio" type="button" style="padding:4px 8px;font-size:12px">↩️</button>`
+                : `<button class="btn-ghost bil-exclude-btn" data-key="${escapeHtml(r.commessa_key)}" title="Elimina/escludi riga dal bilancio" type="button" style="padding:4px 8px;font-size:12px">🗑️</button>`}
+            </td>
+          </tr>
+        `);
+
+        if (bilancioEditKey === r.commessa_key) {
+          const opts = (data.voci || []).map(v =>
+            `<option value="${escapeHtml(v.code)}" ${(r.override?.forza_voce || r.voce_bilancio) === v.code ? 'selected' : ''}>${escapeHtml(v.label)}</option>`
+          ).join('');
+          html.push(`
+            <tr style="background:rgba(255,255,255,0.04)">
+              <td colspan="13">
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0">
+                  <select id="bil-ed-voce" style="max-width:230px">${opts}</select>
+                  <input id="bil-ed-val" type="number" step="0.01" placeholder="Valore rettificato € (vuoto=auto)" value="${r.override?.valore_rettificato ?? ''}" style="max-width:190px" />
+                  <input id="bil-ed-posa" type="number" step="0.01" placeholder="Fatt. da ricevere posa €" value="${r.override?.costo_posa_atteso ?? ''}" style="max-width:170px" />
+                  <input id="bil-ed-nota" type="text" placeholder="Nota per commercialista..." value="${escapeHtml(r.override?.nota || '')}" style="min-width:220px;flex:1" />
+                  <button class="btn-primary bil-save-ov" data-key="${escapeHtml(r.commessa_key)}" type="button">💾 Salva</button>
+                  ${r.override ? `<button class="btn-ghost bil-del-ov" data-key="${escapeHtml(r.commessa_key)}" type="button">🗑️ Ripristina Auto</button>` : ''}
+                  <button class="btn-ghost bil-cancel-ov" type="button">Annulla</button>
+                </div>
+              </td>
+            </tr>
+          `);
+        }
+      }
+      tbody.innerHTML = html.join('');
+    }
+  }
+
+  const antBody = $('#bil-anticipi-tbody');
+  if (antBody) {
+    const ants = data.anticipi_fornitori || [];
+    if (ants.length === 0) {
+      antBody.innerHTML = '<tr><td colspan="6">Nessun anticipo generico registrato alla data di taglio.</td></tr>';
+    } else {
+      antBody.innerHTML = ants.map(a => `
+        <tr>
+          <td>${escapeHtml(fmtDateIt(a.data))}</td>
+          <td><strong>${escapeHtml(a.fornitore)}</strong></td>
+          <td>${escapeHtml(a.documento || '-')}</td>
+          <td><strong>${fmtEur(a.importo)}</strong></td>
+          <td>${escapeHtml(a.nota || '-')}</td>
+          <td><button class="btn-ghost bil-del-ant" data-id="${escapeHtml(a.id)}" type="button" style="padding:3px 8px;font-size:12px">🗑️</button></td>
+        </tr>
+      `).join('');
+    }
+  }
+}
+
+$('#bil-tbody')?.addEventListener('click', async (e) => {
+  const editBtn = e.target.closest('.bil-edit-btn');
+  if (editBtn) {
+    const k = editBtn.dataset.key;
+    bilancioEditKey = bilancioEditKey === k ? null : k;
+    if (lastBilancioData) renderBilancioCompetenza(lastBilancioData);
+    return;
+  }
+  if (e.target.closest('.bil-cancel-ov')) {
+    bilancioEditKey = null;
+    if (lastBilancioData) renderBilancioCompetenza(lastBilancioData);
+    return;
+  }
+  const saveBtn = e.target.closest('.bil-save-ov');
+  if (saveBtn) {
+    const commessa_key = saveBtn.dataset.key;
+    const forza_voce = $('#bil-ed-voce')?.value || '';
+    const valore_rettificato = $('#bil-ed-val')?.value ?? '';
+    const costo_posa_atteso = $('#bil-ed-posa')?.value ?? '';
+    const nota = $('#bil-ed-nota')?.value || '';
+    await api('/api/hub/bilancio-commesse/override', {
+      method: 'POST',
+      body: JSON.stringify({ commessa_key, forza_voce, valore_rettificato, costo_posa_atteso, nota })
+    });
+    bilancioEditKey = null;
+    await loadBilancioCompetenza();
+    return;
+  }
+  const delBtn = e.target.closest('.bil-del-ov');
+  if (delBtn) {
+    await api(`/api/hub/bilancio-commesse/override/${encodeURIComponent(delBtn.dataset.key)}`, { method: 'DELETE' });
+    bilancioEditKey = null;
+    await loadBilancioCompetenza();
+    return;
+  }
+  const exclBtn = e.target.closest('.bil-exclude-btn');
+  if (exclBtn) {
+    const commessa_key = exclBtn.dataset.key;
+    await api('/api/hub/bilancio-commesse/override', {
+      method: 'POST',
+      body: JSON.stringify({
+        commessa_key,
+        forza_voce: 'ESCLUDI',
+        nota: 'Esclusa direttamente dalla tabella bilancio'
+      })
+    });
+    if (bilancioEditKey === commessa_key) bilancioEditKey = null;
+    await loadBilancioCompetenza();
+  }
+});
+
+$('#bil-anticipi-tbody')?.addEventListener('click', async (e) => {
+  const delAnt = e.target.closest('.bil-del-ant');
+  if (!delAnt) return;
+  await api(`/api/hub/bilancio-commesse/anticipi/${encodeURIComponent(delAnt.dataset.id)}`, { method: 'DELETE' });
+  await loadBilancioCompetenza();
+});
+
+$('#bil-ant-add')?.addEventListener('click', async () => {
+  const fornitore = $('#bil-ant-forn')?.value.trim() || '';
+  const documento = $('#bil-ant-doc')?.value.trim() || '';
+  const data = $('#bil-ant-data')?.value || '';
+  const importo = Number($('#bil-ant-imp')?.value || 0);
+  const nota = $('#bil-ant-nota')?.value.trim() || '';
+  if (!fornitore || importo <= 0) {
+    alert('Inserisci almeno Fornitore e Importo > 0.');
+    return;
+  }
+  await api('/api/hub/bilancio-commesse/anticipi', {
+    method: 'POST',
+    body: JSON.stringify({ fornitore, documento, data, importo, nota })
+  });
+  $('#bil-ant-forn').value = '';
+  $('#bil-ant-doc').value = '';
+  $('#bil-ant-imp').value = '';
+  $('#bil-ant-nota').value = '';
+  await loadBilancioCompetenza();
+});
+
+$('#bil-refresh-btn')?.addEventListener('click', loadBilancioCompetenza);
+$('#bil-sync-fta-btn')?.addEventListener('click', async () => {
+  const btn = $('#bil-sync-fta-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Indicizzazione FTA...';
+  }
+  try {
+    const res = await api('/api/hub/bilancio-commesse/sync-fta', {
+      method: 'POST',
+      body: JSON.stringify({ maxDocs: 600 })
+    });
+    if (btn) btn.textContent = `✅ FTA indicizzate (${res.total_cached || 0})`;
+    await loadBilancioCompetenza();
+  } catch (err) {
+    alert(err.message);
+    if (btn) btn.textContent = '🔄 Indicizza Righe FTA';
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+$('#bil-cutoff')?.addEventListener('change', loadBilancioCompetenza);
+$('#bil-voce')?.addEventListener('change', loadBilancioCompetenza);
+$('#bil-only-anom')?.addEventListener('change', loadBilancioCompetenza);
+$('#bil-only-fta-no-saldo')?.addEventListener('change', loadBilancioCompetenza);
+let bilSearchTimer = null;
+$('#bil-search')?.addEventListener('input', () => {
+  clearTimeout(bilSearchTimer);
+  bilSearchTimer = setTimeout(loadBilancioCompetenza, 300);
+});
+$('#bil-export-xlsx')?.addEventListener('click', async () => {
+  try {
+    const qs = buildBilancioQueryParams();
+    const cut = ($('#bil-cutoff')?.value || 'oggi').replace(/[^0-9-]/g, '');
+    await downloadCsvWithAuth(`/api/hub/bilancio-commesse/export.xlsx?${qs}`, `bilancio_competenza_${cut}.xlsx`);
   } catch (err) {
     alert(err.message);
   }
