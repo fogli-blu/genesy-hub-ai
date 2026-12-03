@@ -50,7 +50,7 @@ function renderMarkdown(md) {
       if (cells.every(c => /^[-:]+$/.test(c))) continue;
       if (!inTable) {
         inTable = true;
-        html += '<table><thead><tr>' + cells.map(c => `<th>${formatInline(c)}</th>`).join('') + '</tr></thead><tbody>';
+        html += '<div class="msg-table-wrap"><table><thead><tr>' + cells.map(c => `<th>${formatInline(c)}</th>`).join('') + '</tr></thead><tbody>';
       } else {
         html += '<tr>' + cells.map(c => {
           const itFormatted = c.replace(/\b(20\d{2})-(\d{2})-(\d{2})\b/g, '$3/$2/$1');
@@ -60,7 +60,7 @@ function renderMarkdown(md) {
       }
       continue;
     } else if (inTable) {
-      html += '</tbody></table>';
+      html += '</tbody></table></div>';
       inTable = false;
     }
 
@@ -86,7 +86,7 @@ function renderMarkdown(md) {
     }
   }
 
-  if (inTable) html += '</tbody></table>';
+  if (inTable) html += '</tbody></table></div>';
   if (inList) html += '</ul>';
   return html;
 }
@@ -178,7 +178,9 @@ async function exportAssistantMessageToExcel(bodyEl) {
 }
 
 async function sendQuestion(question) {
-  if (!question.trim()) return;
+  const cleanQ = String(question || '').trim();
+  if (!cleanQ) return;
+  question = cleanQ;
   appendMessage('user', question);
   state.history.push({ role: 'user', text: question });
 
@@ -325,6 +327,7 @@ async function enterApp(user) {
     ? requestedView
     : (prefs.visibleViews.includes('ai') ? 'ai' : prefs.defaultView);
   switchView(initialView);
+  startTicketPolling();
   await Promise.all([refreshStatus(), loadKpis(), loadExplorer()]);
 }
 
@@ -358,7 +361,7 @@ $('#chat-form').addEventListener('submit', (e) => {
   sendQuestion($('#chat-input').value);
 });
 
-document.querySelectorAll('.chip').forEach(btn => {
+document.querySelectorAll('.chip[data-q]').forEach(btn => {
   btn.addEventListener('click', () => sendQuestion(btn.dataset.q));
 });
 
@@ -2788,6 +2791,140 @@ function updateTicketsNavBadge(stats) {
     badge.textContent = String(count);
     badge.classList.toggle('hidden', count <= 0);
   }
+  try {
+    if (count > 0 && typeof navigator.setAppBadge === 'function') {
+      navigator.setAppBadge(count).catch(() => {});
+    } else if (count <= 0 && typeof navigator.clearAppBadge === 'function') {
+      navigator.clearAppBadge().catch(() => {});
+    }
+  } catch {}
+}
+
+let tckAudioCtx = null;
+function unlockTicketAudio() {
+  try {
+    if (!tckAudioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      tckAudioCtx = new Ctx();
+    }
+    if (tckAudioCtx && tckAudioCtx.state === 'suspended') {
+      tckAudioCtx.resume().catch(() => {});
+    }
+  } catch {}
+}
+window.addEventListener('click', unlockTicketAudio, { passive: true });
+window.addEventListener('keydown', unlockTicketAudio, { passive: true });
+
+function playTicketNotificationSound() {
+  try {
+    if (!tckAudioCtx || tckAudioCtx.state !== 'running') return;
+    const now = tckAudioCtx.currentTime;
+    const tones = [
+      { freq: 880, start: 0, dur: 0.09 },
+      { freq: 1174.66, start: 0.11, dur: 0.14 }
+    ];
+    for (const t of tones) {
+      const osc = tckAudioCtx.createOscillator();
+      const gain = tckAudioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(t.freq, now + t.start);
+      gain.gain.setValueAtTime(0.001, now + t.start);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + t.start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + t.start + t.dur);
+      osc.connect(gain);
+      gain.connect(tckAudioCtx.destination);
+      osc.start(now + t.start);
+      osc.stop(now + t.start + t.dur + 0.02);
+    }
+  } catch {}
+}
+
+let tckSnapshotReady = false;
+const tckKnownState = new Map();
+let tckPollTimer = null;
+
+function syncTicketSnapshot(tickets, notify = false) {
+  const me = String(state.user?.user || '').trim().toLowerCase();
+  const incoming = [];
+  for (const t of tickets || []) {
+    const key = `${t.updated_at || ''}|${t.messaggi_count || 0}`;
+    const prev = tckKnownState.get(t.id);
+    if (notify && tckSnapshotReady && prev !== key) {
+      const lastAuthor = String(t.ultimo_messaggio?.autore || t.created_by || '').trim().toLowerCase();
+      if (!me || lastAuthor !== me) {
+        incoming.push(t);
+      }
+    }
+    tckKnownState.set(t.id, key);
+  }
+  tckSnapshotReady = true;
+
+  if (incoming.length > 0) {
+    playTicketNotificationSound();
+    if ('Notification' in window && Notification.permission === 'granted') {
+      const first = incoming[0];
+      const title = incoming.length === 1
+        ? `Ticket: ${first.oggetto}`
+        : `${incoming.length} nuovi aggiornamenti Ticket`;
+      const body = first.ultimo_messaggio?.testo
+        ? `${first.ultimo_messaggio.autore}: ${first.ultimo_messaggio.testo}`
+        : `${first.reparto_mittente} → ${first.reparto_destinatario}`;
+      try {
+        const n = new Notification(title, {
+          body: body.slice(0, 120),
+          icon: '/icon-parquet-romagna.jpg',
+          tag: 'hub-ai-tickets'
+        });
+        n.onclick = () => {
+          window.focus();
+          switchView('tickets');
+          n.close();
+        };
+      } catch {}
+    }
+  }
+}
+
+async function pollTicketsInBackground() {
+  if (!state.user) return;
+  try {
+    const data = await api('/api/hub/tickets?stato=ATTIVI&reparto=TUTTI&q=');
+    updateTicketsNavBadge(data.stats);
+    syncTicketSnapshot(data.tickets || [], true);
+    if (state.activeView === 'tickets') {
+      const stato = $('#tck-filter-stato')?.value || 'ATTIVI';
+      const reparto = $('#tck-filter-reparto')?.value || 'TUTTI';
+      const q = $('#tck-search')?.value.trim() || '';
+      if (stato === 'ATTIVI' && reparto === 'TUTTI' && !q) {
+        tckCache = data.tickets || [];
+        renderTicketsSummary(data.stats);
+        renderTicketsList();
+        const selected = tckCache.find(t => t.id === tckSelectedId);
+        if (selected) renderTicketDetail(selected);
+      }
+    }
+  } catch {}
+}
+
+function syncNotifButton() {
+  const btn = $('#btn-enable-notifs');
+  if (!btn) return;
+  const shouldShow = 'Notification' in window && Notification.permission === 'default';
+  btn.classList.toggle('hidden', !shouldShow);
+}
+
+syncNotifButton();
+$('#btn-enable-notifs')?.addEventListener('click', async () => {
+  if (!('Notification' in window)) return;
+  const perm = await Notification.requestPermission().catch(() => 'denied');
+  syncNotifButton();
+  if (perm === 'granted') playTicketNotificationSound();
+});
+
+function startTicketPolling() {
+  if (tckPollTimer) clearInterval(tckPollTimer);
+  pollTicketsInBackground();
+  tckPollTimer = setInterval(pollTicketsInBackground, 15000);
 }
 
 function renderTicketsSummary(stats) {
@@ -2898,7 +3035,8 @@ function renderTicketDetail(t) {
   msgsEl.innerHTML = '';
   for (const m of t.messaggi || []) {
     const row = document.createElement('div');
-    row.className = `tck-msg${m.tipo === 'sistema' ? ' sistema' : ''}`;
+    const isMine = m.tipo !== 'sistema' && state.user?.user && String(m.autore || '').toLowerCase() === String(state.user.user).toLowerCase();
+    row.className = `tck-msg${m.tipo === 'sistema' ? ' sistema' : ''}${isMine ? ' mine' : ''}`;
     const time = (m.created_at || '').slice(0, 16).replace('T', ' ');
     if (m.tipo === 'sistema') {
       row.innerHTML = `<div>⚙️ <strong>${escapeHtml(m.autore)}</strong>: ${escapeHtml(m.testo)} <span class="muted-small">(${escapeHtml(time)})</span></div>`;
@@ -2938,6 +3076,7 @@ async function loadTicketsView() {
     if (data.reparti) populateTicketRepartiUI(data.reparti);
     tckCache = data.tickets || [];
     updateTicketsNavBadge(data.stats);
+    syncTicketSnapshot(tckCache, false);
     renderTicketsSummary(data.stats);
     renderTicketsList();
     const selected = tckCache.find(t => t.id === tckSelectedId) || tckCache[0] || null;
@@ -3604,7 +3743,77 @@ $('#bil-export-xlsx')?.addEventListener('click', async () => {
   }
 });
 
+// Temi colori
+const THEMES = [
+  { id: 'whatsapp', label: '💬 WhatsApp Dark', metaColor: '#202c33' },
+  { id: 'default', label: '🌌 Blu Scuro', metaColor: '#0f1419' },
+  { id: 'emerald', label: '🌲 Verde Parquet', metaColor: '#0e1512' },
+  { id: 'light', label: '☀️ Chiaro', metaColor: '#ffffff' }
+];
+
+function applyTheme(themeId) {
+  const chosen = THEMES.find(t => t.id === themeId) || THEMES[0];
+  if (chosen.id === 'default') {
+    document.documentElement.removeAttribute('data-theme');
+  } else {
+    document.documentElement.setAttribute('data-theme', chosen.id);
+  }
+  localStorage.setItem('ai_hub_theme', chosen.id);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', chosen.metaColor);
+  document.querySelectorAll('.theme-preset-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.theme === chosen.id);
+    btn.style.borderColor = btn.dataset.theme === chosen.id ? 'var(--accent)' : '';
+  });
+}
+
+applyTheme(localStorage.getItem('ai_hub_theme') || 'whatsapp');
+
+document.querySelectorAll('.theme-preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
+});
+
 // Mobile & PWA
+const mobileMediaQuery = window.matchMedia('(max-width: 860px)');
+let mobilePreviewEnabled = localStorage.getItem('ai_hub_mobile_preview') === '1';
+
+function syncMobileUiMode() {
+  const isNativeMobile = mobileMediaQuery.matches;
+  const activeMobileUi = isNativeMobile || mobilePreviewEnabled;
+  document.body.classList.toggle('mobile-ui', activeMobileUi);
+  document.body.classList.toggle('mobile-preview', !isNativeMobile && mobilePreviewEnabled);
+  const previewBtn = $('#btn-mobile-preview');
+  if (previewBtn) {
+    previewBtn.textContent = mobilePreviewEnabled ? '💻 Torna a Desktop' : '📱 Vista Mobile';
+  }
+}
+
+syncMobileUiMode();
+mobileMediaQuery.addEventListener?.('change', syncMobileUiMode);
+
+$('#btn-mobile-preview')?.addEventListener('click', () => {
+  mobilePreviewEnabled = !mobilePreviewEnabled;
+  localStorage.setItem('ai_hub_mobile_preview', mobilePreviewEnabled ? '1' : '0');
+  syncMobileUiMode();
+});
+
+$('#btn-mobile-explorer')?.addEventListener('click', () => {
+  const panel = document.querySelector('.explorer-panel');
+  if (!panel) return;
+  panel.classList.add('mobile-open');
+  if (!$('#explorer-list')?.children.length) loadExplorer();
+});
+
+$('#btn-explorer-close')?.addEventListener('click', () => {
+  document.querySelector('.explorer-panel')?.classList.remove('mobile-open');
+});
+
+$('#explorer-list')?.addEventListener('click', (e) => {
+  if (e.target.closest('.exp-card')) {
+    document.querySelector('.explorer-panel')?.classList.remove('mobile-open');
+  }
+});
+
 $('#tck-mobile-back')?.addEventListener('click', () => {
   $('#view-tickets')?.classList.remove('tck-mobile-chat-open');
 });
@@ -3637,7 +3846,7 @@ $('#mobile-nav-more')?.addEventListener('click', () => {
   }
   if (actionsBox) {
     actionsBox.innerHTML = '';
-    const actionIds = ['#btn-install-app', '#btn-sync-live', '#btn-customize', '#btn-status', '#btn-settings', '#btn-logout'];
+    const actionIds = ['#btn-install-app', '#btn-enable-notifs', '#btn-mobile-preview', '#btn-sync-live', '#btn-customize', '#btn-status', '#btn-settings', '#btn-logout'];
     for (const id of actionIds) {
       const src = $(id);
       if (!src || src.classList.contains('hidden')) continue;
@@ -3651,6 +3860,19 @@ $('#mobile-nav-more')?.addEventListener('click', () => {
       });
       actionsBox.appendChild(btn);
     }
+    const themeBtn = document.createElement('button');
+    themeBtn.type = 'button';
+    themeBtn.className = 'btn-ghost';
+    const curId = localStorage.getItem('ai_hub_theme') || 'whatsapp';
+    const curTheme = THEMES.find(t => t.id === curId) || THEMES[0];
+    themeBtn.textContent = `🎨 Tema: ${curTheme.label}`;
+    themeBtn.addEventListener('click', () => {
+      const idx = THEMES.findIndex(t => t.id === (localStorage.getItem('ai_hub_theme') || 'whatsapp'));
+      const next = THEMES[(idx + 1) % THEMES.length];
+      applyTheme(next.id);
+      themeBtn.textContent = `🎨 Tema: ${next.label}`;
+    });
+    actionsBox.appendChild(themeBtn);
   }
   $('#mobile-menu-modal')?.classList.remove('hidden');
 });

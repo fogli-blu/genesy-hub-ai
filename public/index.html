@@ -44,6 +44,8 @@
         <span id="user-badge" class="pill pill-user"></span>
         <span id="ai-mode-badge" class="pill"></span>
         <button id="btn-install-app" class="btn-ghost hidden" type="button" title="Installa Hub AI su smartphone o PC">📲 Installa App</button>
+        <button id="btn-enable-notifs" class="btn-ghost hidden" type="button" title="Attiva avvisi popup per nuovi ticket">🔔 Attiva Notifiche</button>
+        <button id="btn-mobile-preview" class="btn-ghost" type="button" title="Attiva/disattiva anteprima layout smartphone">📱 Vista Mobile</button>
         <button id="btn-sync-live" class="btn-ghost" type="button" title="Sincronizza commesse e documenti direttamente da Genesy e Giobby">🔄 Sincronizza Live</button>
         <button id="btn-customize" class="btn-ghost" type="button" title="Scegli quali schede ed elementi mostrare nella dashboard">⚙️ Personalizza</button>
         <button id="btn-status" class="btn-ghost" type="button">Connessioni</button>
@@ -78,6 +80,7 @@
         <div class="tabs">
           <button class="tab-btn active" data-tab="commesse" type="button">Commesse</button>
           <button class="tab-btn" data-tab="cantieri" type="button">Cantieri</button>
+          <button id="btn-explorer-close" class="btn-ghost explorer-mobile-close" type="button" title="Chiudi">✕</button>
         </div>
         <div class="search-box">
           <input id="explorer-search" type="search" placeholder="Cerca cliente, codice, indirizzo..." />
@@ -88,6 +91,7 @@
       <!-- RIGHT: AI CHAT -->
       <section class="chat-panel">
         <div class="quick-prompts">
+          <button id="btn-mobile-explorer" class="chip mobile-only-chip" type="button">🏗️ Commesse &amp; Cantieri</button>
           <button class="chip" data-q="Esegui un audit completo delle anomalie: DDT senza fattura, margini bassi, ritardi e DURC in scadenza" type="button">🔍 Audit Anomalie</button>
           <button class="chip" data-q="Dammi il riepilogo KPI delle commesse e dei materiali in ritardo" type="button">📊 Riepilogo KPI &amp; Ritardi</button>
           <button class="chip" data-q="Quali commesse hanno materiali da ordinare?" type="button">📦 Materiali da ordinare</button>
@@ -750,32 +754,37 @@
           <button id="tck-new-close" class="btn-ghost" type="button">Chiudi</button>
         </div>
         <form id="tck-new-form" class="form-grid">
-          <label>Oggetto *
-            <input id="tck-oggetto" type="text" placeholder="Es. Verifica arrivo battiscopa / Sblocco FTV" required />
-          </label>
-          <label>Da Reparto / Persona
-            <select id="tck-mittente"></select>
-          </label>
-          <label>A Reparto / Persona *
+          <label style="grid-column:1 / -1">A Reparto / Persona *
             <select id="tck-destinatario"></select>
           </label>
-          <label>Priorità
-            <select id="tck-priorita">
-              <option value="Normale">Normale</option>
-              <option value="Alta">Alta</option>
-              <option value="Urgente">Urgente</option>
-              <option value="Bassa">Bassa</option>
-            </select>
+          <label style="grid-column:1 / -1">Messaggio *
+            <textarea id="tck-messaggio" rows="4" placeholder="Scrivi tutto qui (es. richiesta, commessa, cliente, urgenza)..." required></textarea>
           </label>
-          <label>Codice Commessa (opz.)
-            <input id="tck-commessa" type="text" placeholder="Es. 68QO" />
-          </label>
-          <label>Cantiere / Cliente (opz.)
-            <input id="tck-cantiere" type="text" placeholder="Es. Balestra Marzia" />
-          </label>
-          <label style="grid-column:1 / -1">Messaggio iniziale *
-            <textarea id="tck-messaggio" rows="2" placeholder="Scrivi i dettagli della richiesta..." required></textarea>
-          </label>
+          <details style="grid-column:1 / -1">
+            <summary class="muted-small" style="cursor:pointer;user-select:none">⚙️ Opzioni aggiuntive (Oggetto, Priorità, Commessa, Da chi)</summary>
+            <div class="form-grid" style="margin-top:8px">
+              <label>Oggetto (opz.)
+                <input id="tck-oggetto" type="text" placeholder="Auto dal messaggio se vuoto" />
+              </label>
+              <label>Priorità
+                <select id="tck-priorita">
+                  <option value="Normale">Normale</option>
+                  <option value="Alta">Alta</option>
+                  <option value="Urgente">Urgente</option>
+                  <option value="Bassa">Bassa</option>
+                </select>
+              </label>
+              <label>Da Reparto / Persona
+                <select id="tck-mittente"></select>
+              </label>
+              <label>Codice Commessa (opz.)
+                <input id="tck-commessa" type="text" placeholder="Es. 68QO" />
+              </label>
+              <label>Cantiere / Cliente (opz.)
+                <input id="tck-cantiere" type="text" placeholder="Es. Balestra Marzia" />
+              </label>
+            </div>
+          </details>
           <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;gap:8px">
             <button type="submit" class="btn-primary">Apri Ticket</button>
           </div>
@@ -926,6 +935,16 @@
         <p class="muted-small" style="margin-top:0">
           Scegli un profilo rapido oppure attiva, disattiva e riordina le schede che usi di più. Le modifiche valgono solo per il tuo utente.
         </p>
+
+        <div class="customize-section">
+          <div class="customize-section-title">Tema colori</div>
+          <div class="customize-presets" id="theme-presets">
+            <button type="button" class="btn-ghost theme-preset-btn" data-theme="default">🌌 Blu Scuro</button>
+            <button type="button" class="btn-ghost theme-preset-btn" data-theme="whatsapp">💬 WhatsApp Dark</button>
+            <button type="button" class="btn-ghost theme-preset-btn" data-theme="emerald">🌲 Verde Parquet</button>
+            <button type="button" class="btn-ghost theme-preset-btn" data-theme="light">☀️ Chiaro</button>
+          </div>
+        </div>
 
         <div class="customize-section">
           <div class="customize-section-title">Profili rapidi per reparto</div>

@@ -10,6 +10,50 @@
   --ok: #22c55e;
   --warn: #f59e0b;
   --err: #ef4444;
+  --msg-mine-bg: rgba(59, 130, 246, 0.16);
+  --msg-mine-border: rgba(59, 130, 246, 0.40);
+}
+
+:root[data-theme="whatsapp"] {
+  --bg: #0b141a;
+  --surface: #202c33;
+  --surface-2: #2a3942;
+  --border: #2a3942;
+  --text: #e9edef;
+  --muted: #8696a0;
+  --accent: #00a884;
+  --accent-hover: #008f70;
+  --msg-mine-bg: #005c4b;
+  --msg-mine-border: #00755f;
+}
+
+:root[data-theme="light"] {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-2: #e2e8f0;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --muted: #475569;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --ok: #16a34a;
+  --warn: #d97706;
+  --err: #dc2626;
+  --msg-mine-bg: #dbeafe;
+  --msg-mine-border: #93c5fd;
+}
+
+:root[data-theme="emerald"] {
+  --bg: #0e1512;
+  --surface: #16201b;
+  --surface-2: #1f2d26;
+  --border: #2c3f35;
+  --text: #ecf3ef;
+  --muted: #90a89b;
+  --accent: #10b981;
+  --accent-hover: #059669;
+  --msg-mine-bg: rgba(16, 185, 129, 0.18);
+  --msg-mine-border: rgba(16, 185, 129, 0.45);
 }
 
 * { box-sizing: border-box; }
@@ -629,205 +673,508 @@ select, input[type="date"], input[type="number"] {
   font-weight: 600;
 }
 
-.mobile-bottom-nav {
+.mobile-bottom-nav,
+.tck-mobile-bar,
+.mobile-only-chip,
+.explorer-mobile-close {
   display: none;
 }
-.tck-mobile-bar {
-  display: none;
+
+@media (min-width: 861px) {
+  body.mobile-preview {
+    background: #0d0e11;
+  }
+  body.mobile-preview .app-shell,
+  body.mobile-preview .mobile-bottom-nav,
+  body.mobile-preview .explorer-panel.mobile-open {
+    max-width: 430px;
+    margin: 0 auto;
+  }
+  body.mobile-preview .app-shell {
+    min-height: 100dvh;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.55);
+  }
+  body.mobile-preview #btn-mobile-preview {
+    display: inline-flex !important;
+  }
+  body.mobile-preview #view-tickets #tck-toggle-new {
+    right: calc(50% - 200px);
+  }
+  body.mobile-preview select {
+    font-size: 13.5px;
+  }
 }
 
 @media (max-width: 860px) {
-  .app-shell {
-    padding-bottom: calc(68px + env(safe-area-inset-bottom));
-  }
-  .topbar {
-    padding: 8px 12px;
-    flex-wrap: nowrap;
-    gap: 8px;
-  }
-  .topbar-left .muted-small {
-    display: none;
-  }
-  .topbar-left strong {
-    font-size: 14px;
-  }
-  .topbar-right {
-    width: auto;
-    gap: 6px;
-    justify-content: flex-end;
-  }
-  .topbar-right .btn-ghost,
-  .topbar-right #ai-mode-badge {
-    display: none !important;
-  }
-  .kpi-bar {
-    display: none !important;
-  }
-  .view-nav {
-    display: none !important;
-  }
-  .main-grid {
-    grid-template-columns: 1fr;
-    padding: 8px 10px;
-  }
-  .chat-panel {
-    min-height: calc(100dvh - 130px);
-  }
-  .explorer-panel {
-    display: none;
-  }
-  .pillar-view {
-    padding: 8px 10px;
-  }
-  .two-col, .form-grid {
-    grid-template-columns: 1fr;
-  }
-  .summary-cards {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-  }
-  .table-wrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  input, select, textarea {
-    font-size: 16px;
-  }
-  .mobile-menu-card {
-    max-height: 85dvh;
-    overflow-y: auto;
-  }
-  .mobile-menu-views {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .mobile-menu-view-btn {
-    text-align: left;
-    padding: 10px 10px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: rgba(255,255,255,0.03);
-    color: var(--text);
-    font-size: 13px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .mobile-menu-view-btn.active {
-    border-color: var(--accent);
-    background: rgba(77, 163, 255, 0.14);
-    font-weight: 600;
-  }
-  .mobile-menu-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .mobile-menu-actions .btn-ghost {
-    flex: 1 1 45%;
-    text-align: center;
-    padding: 9px 10px;
-  }
+  #btn-mobile-preview { display: none !important; }
+}
 
-  /* Bottom Navigation Smartphone */
-  .mobile-bottom-nav {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 95;
-    background: #1d1f24;
-    border-top: 1px solid var(--border);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
-  }
-  .mobile-nav-btn {
-    position: relative;
-    background: transparent;
-    border: none;
-    color: var(--muted);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: 4px 2px;
-    cursor: pointer;
-    font-size: 11px;
-    border-radius: 8px;
-  }
-  .mobile-nav-btn .mnav-ico {
-    font-size: 18px;
-    line-height: 1.1;
-  }
-  .mobile-nav-btn.active {
-    color: var(--accent);
-    font-weight: 600;
-  }
-  .mobile-nav-btn .ticket-nav-badge {
-    position: absolute;
-    top: 1px;
-    right: 14%;
-    margin-left: 0;
-    min-width: 16px;
-    height: 16px;
-    font-size: 10px;
-  }
+body.mobile-ui .app-shell {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+body.mobile-ui .topbar {
+  padding: 8px 10px;
+  flex-wrap: nowrap;
+  gap: 6px;
+  flex-shrink: 0;
+}
+body.mobile-ui .topbar-left {
+  min-width: 0;
+  overflow: hidden;
+}
+body.mobile-ui .topbar-left .muted-small {
+  display: none;
+}
+body.mobile-ui .topbar-left strong {
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+body.mobile-ui .topbar-right {
+  width: auto;
+  flex-shrink: 0;
+  gap: 6px;
+  justify-content: flex-end;
+}
+body.mobile-ui .topbar-right .btn-ghost,
+body.mobile-ui .topbar-right #ai-mode-badge {
+  display: none !important;
+}
+body.mobile-ui .kpi-bar {
+  display: none !important;
+}
+body.mobile-ui .view-nav {
+  display: none !important;
+}
+body.mobile-ui .main-grid {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+body.mobile-ui .chat-panel {
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+body.mobile-ui .quick-prompts,
+body.mobile-ui .saved-queries-bar {
+  max-width: 100%;
+  padding: 7px 10px;
+}
+body.mobile-ui .chat-messages {
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  word-break: break-word;
+}
+body.mobile-ui .msg {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+body.mobile-ui .msg-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 8px 0;
+}
+body.mobile-ui .msg-table-wrap table {
+  width: max-content;
+  min-width: 100%;
+}
+body.mobile-ui .msg th,
+body.mobile-ui .msg td {
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 6px 8px;
+}
+body.mobile-ui .chat-input-form {
+  padding: 8px 10px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+body.mobile-ui .chat-input-form input {
+  min-width: 0;
+  flex: 1;
+}
+body.mobile-ui .explorer-panel {
+  display: none;
+}
+body.mobile-ui .mobile-only-chip {
+  display: inline-flex;
+  border-color: var(--accent);
+  color: var(--text);
+}
+body.mobile-ui .explorer-mobile-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  margin: 4px;
+}
+body.mobile-ui .explorer-panel.mobile-open {
+  display: flex !important;
+  position: fixed;
+  inset: 46px 0 58px 0;
+  z-index: 94;
+  width: 100%;
+  max-width: 100%;
+  border-right: none;
+}
+body.mobile-ui .pillar-view {
+  padding: 8px 10px;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+body.mobile-ui .two-col,
+body.mobile-ui .form-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+body.mobile-ui .form-grid > *,
+body.mobile-ui .form-stack > *,
+body.mobile-ui .card label {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+body.mobile-ui .summary-cards {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+body.mobile-ui .table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+body.mobile-ui input,
+body.mobile-ui select,
+body.mobile-ui textarea {
+  font-size: 16px;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+body.mobile-ui .mobile-menu-card {
+  max-height: 85dvh;
+  overflow-y: auto;
+}
+body.mobile-ui .mobile-menu-views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+body.mobile-ui .mobile-menu-view-btn {
+  text-align: left;
+  padding: 10px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.03);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+body.mobile-ui .mobile-menu-view-btn.active {
+  border-color: var(--accent);
+  background: rgba(77, 163, 255, 0.14);
+  font-weight: 600;
+}
+body.mobile-ui .mobile-menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body.mobile-ui .mobile-menu-actions .btn-ghost {
+  flex: 1 1 45%;
+  text-align: center;
+  padding: 9px 10px;
+}
 
-  /* Ticket Interni su Smartphone (Lista <-> Chat a schermo intero) */
-  #view-tickets .toolbar > * {
-    flex: 1 1 140px;
-    max-width: none !important;
-  }
-  #view-tickets #tck-search {
-    flex: 1 1 100%;
-  }
-  .tickets-layout {
-    grid-template-columns: 1fr !important;
-  }
-  .tickets-list-panel {
-    max-height: none;
-    padding: 8px;
-  }
-  .tickets-chat-panel {
-    display: none;
-  }
-  #view-tickets.tck-mobile-chat-open .tickets-list-panel,
-  #view-tickets.tck-mobile-chat-open #tck-summary,
-  #view-tickets.tck-mobile-chat-open > .toolbar,
-  #view-tickets.tck-mobile-chat-open #tck-new-card {
-    display: none !important;
-  }
-  #view-tickets.tck-mobile-chat-open .tickets-chat-panel {
-    display: flex !important;
-    min-height: calc(100dvh - 180px);
-    max-height: none;
-  }
-  .tck-mobile-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-bottom: 8px;
-    margin-bottom: 8px;
-    border-bottom: 1px solid var(--border);
-  }
-  .tck-messages {
-    max-height: calc(100dvh - 390px);
-    min-height: 220px;
-  }
-  .tck-mentions-bar {
-    gap: 6px;
-  }
-  #tck-reply-reparto {
-    max-width: none !important;
-    width: 100%;
-    margin-left: 0 !important;
-  }
+/* Bottom Navigation Smartphone */
+body.mobile-ui .mobile-bottom-nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  flex-shrink: 0;
+  position: relative;
+  width: 100%;
+  z-index: 95;
+  background: #1d1f24;
+  border-top: 1px solid var(--border);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+body.mobile-ui .mobile-nav-btn {
+  position: relative;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+  cursor: pointer;
+  font-size: 11px;
+  border-radius: 8px;
+}
+body.mobile-ui .mobile-nav-btn .mnav-ico {
+  font-size: 18px;
+  line-height: 1.1;
+}
+body.mobile-ui .mobile-nav-btn.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+body.mobile-ui .mobile-nav-btn .ticket-nav-badge {
+  position: absolute;
+  top: 1px;
+  right: 14%;
+  margin-left: 0;
+  min-width: 16px;
+  height: 16px;
+  font-size: 10px;
+}
+
+/* Ticket Interni su Smartphone */
+body.mobile-ui #view-tickets {
+  background: var(--bg);
+}
+body.mobile-ui .topbar,
+body.mobile-ui .mobile-bottom-nav {
+  background: var(--surface);
+  border-color: var(--border);
+}
+body.mobile-ui .mobile-nav-btn.active {
+  color: var(--accent);
+}
+body.mobile-ui #view-tickets .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+body.mobile-ui #view-tickets #tck-search {
+  flex: 1 1 100%;
+  height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+body.mobile-ui #view-tickets #tck-filter-reparto,
+body.mobile-ui #view-tickets #tck-filter-stato {
+  flex: 1 1 45%;
+  min-width: 0;
+  max-width: none !important;
+  height: 34px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+body.mobile-ui #view-tickets #tck-toggle-new {
+  flex: 1 1 55%;
+  white-space: nowrap;
+  height: 34px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+body.mobile-ui #view-tickets #tck-refresh {
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+body.mobile-ui #view-tickets .btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+body.mobile-ui #tck-new-card {
+  background: var(--surface);
+  border-color: var(--border);
+}
+body.mobile-ui #tck-new-card input,
+body.mobile-ui #tck-new-card select,
+body.mobile-ui #tck-new-card textarea {
+  width: 100%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 8px 10px;
+  margin-top: 4px;
+  box-sizing: border-box;
+}
+body.mobile-ui #tck-summary {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+body.mobile-ui #tck-summary::-webkit-scrollbar {
+  display: none;
+}
+body.mobile-ui #tck-summary .kpi-card {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  background: var(--surface);
+  border-color: var(--border);
+}
+body.mobile-ui #tck-summary .kpi-label {
+  font-size: 11px;
+  margin: 0;
+  color: var(--muted);
+}
+body.mobile-ui #tck-summary .kpi-value {
+  font-size: 12.5px;
+  margin: 0;
+  color: var(--text);
+}
+body.mobile-ui .tickets-layout {
+  grid-template-columns: 1fr !important;
+}
+body.mobile-ui .tickets-list-panel {
+  max-height: none;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+body.mobile-ui .tickets-list {
+  gap: 0;
+}
+body.mobile-ui .ticket-item {
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 11px 6px;
+  background: transparent;
+}
+body.mobile-ui .ticket-item.active {
+  background: var(--surface);
+}
+body.mobile-ui .tickets-chat-panel {
+  display: none;
+  background: var(--bg);
+  border-color: var(--border);
+}
+body.mobile-ui #view-tickets.tck-mobile-chat-open .tickets-list-panel,
+body.mobile-ui #view-tickets.tck-mobile-chat-open #tck-summary,
+body.mobile-ui #view-tickets.tck-mobile-chat-open > .toolbar,
+body.mobile-ui #view-tickets.tck-mobile-chat-open #tck-new-card {
+  display: none !important;
+}
+body.mobile-ui #view-tickets.tck-mobile-chat-open .tickets-chat-panel {
+  display: flex !important;
+  min-height: calc(100dvh - 135px);
+  max-height: none;
+  padding: 10px;
+}
+body.mobile-ui .tck-mobile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+body.mobile-ui .tck-messages {
+  max-height: calc(100dvh - 340px);
+  min-height: 240px;
+  gap: 8px;
+}
+body.mobile-ui .tck-msg {
+  max-width: 86%;
+  align-self: flex-start;
+  border-radius: 12px 12px 12px 2px;
+  padding: 8px 11px;
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+body.mobile-ui .tck-msg.mine {
+  align-self: flex-end;
+  border-radius: 12px 12px 2px 12px;
+  background: var(--msg-mine-bg);
+  border-color: var(--msg-mine-border);
+  color: var(--text);
+}
+body.mobile-ui .tck-msg.sistema {
+  align-self: center;
+  max-width: 95%;
+  text-align: center;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 11px;
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--muted);
+}
+body.mobile-ui .tck-mentions-bar {
+  gap: 6px;
+}
+body.mobile-ui #tck-reply-reparto {
+  max-width: none !important;
+  width: 100%;
+  margin-left: 0 !important;
+  height: 34px;
+  font-size: 13px;
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+body.mobile-ui #tck-msg-input {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 8px 14px;
 }
 
 /* Ticket Chat Interna */
