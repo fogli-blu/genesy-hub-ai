@@ -29,7 +29,13 @@ import { getMagazzinoListiniOverview, saveConciliazionePrezzo } from './lib/maga
 import { getCicloCommessa } from './lib/ciclo-commessa.js';
 import { annotatePossibleOutItems } from './lib/inventario-usciti.js';
 import { syncDirectGenesyAndGiobby } from './lib/cruscotto-sync.js';
-import { getCruscottoOperativo } from './lib/cruscotto-operativo.js';
+import {
+  getCruscottoOperativo,
+  saveRegiaPosaOverride,
+  upsertRegiaLavorazione,
+  deleteRegiaLavorazione,
+  includeCommessaInRegia
+} from './lib/cruscotto-operativo.js';
 import { buildXlsxBuffer } from './lib/excel-export.js';
 import { runAiQuery } from './lib/ai-engine.js';
 import {
@@ -573,15 +579,35 @@ const server = http.createServer(async (req, res) => {
 
       if (urlPath === '/api/hub/cruscotto-operativo' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
-        const section = parsedUrl.searchParams.get('section') || 'all';
+        const section = parsedUrl.searchParams.get('section') || 'regia_pose';
+        const year = parsedUrl.searchParams.get('year') ?? '2026';
         const limit = Number(parsedUrl.searchParams.get('limit')) || 250;
-        return sendJson(res, 200, getCruscottoOperativo({ q, section, limit }, user, config));
+        return sendJson(res, 200, getCruscottoOperativo({ q, section, year, limit }, user, config));
       }
 
       if (urlPath === '/api/hub/cruscotto-operativo/export.xlsx' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
-        const section = parsedUrl.searchParams.get('section') || 'da_ordinare';
-        const data = getCruscottoOperativo({ q, section, limit: 1000 }, user, config);
+        const section = parsedUrl.searchParams.get('section') || 'regia_pose';
+        const year = parsedUrl.searchParams.get('year') ?? '2026';
+        const data = getCruscottoOperativo({ q, section, year, limit: 1000 }, user, config);
+        if (section === 'regia_pose' || section === 'urgenze_pose') {
+          const list = section === 'urgenze_pose' ? (data.urgenze_pose || []) : (data.regia_pose || []);
+          const headers = ['Semaforo', 'Commessa', 'Cliente', 'Data Posa', 'Giorni alla Posa', 'Posatore', 'Magazzino', 'Da Ordinare', 'In Attesa', 'In Ritardo', 'Lav. Esterne', 'Manca Campione', 'Blocchi / Note'];
+          const rows = list.map(x => [
+            x.semaforo, x.commessa, x.cliente, x.data_posa || '-', x.days_to_posa ?? '-', x.posatore,
+            x.magazzino_count, x.da_ordinare, x.in_attesa, x.in_ritardo, x.lavorazioni_esterne_open, x.manca_campione,
+            [...(x.blocchi || []), x.nota_regia].filter(Boolean).join(' | ')
+          ]);
+          return sendXlsx(`regia_pose_${new Date().toISOString().slice(0, 10)}.xlsx`, { sheetName: 'Regia Pose', headers, rows });
+        }
+        if (section === 'lavorazioni_esterne') {
+          const headers = ['Commessa', 'Cliente', 'Data Posa', 'Origine', 'Lavorazione', 'Fornitore/Lavorante', 'Richiede Campione', 'Campione Inviato', 'Data Rientro Prevista', 'Stato', 'Nota'];
+          const rows = (data.lavorazioni_esterne || []).map(x => [
+            x.commessa, x.cliente, x.data_posa || '-', x.origine, x.descrizione, x.fornitore_lavorante,
+            x.richiede_campione ? 'SI' : 'NO', x.campione_inviato ? 'SI' : 'NO', x.data_rientro_prevista || '-', x.stato, x.nota
+          ]);
+          return sendXlsx(`lavorazioni_esterne_${new Date().toISOString().slice(0, 10)}.xlsx`, { sheetName: 'Lavorazioni', headers, rows });
+        }
         if (section === 'of_ritardo') {
           const headers = ['OF N.', 'Data OF', 'Consegna Prevista', 'Giorni Ritardo', 'Fornitore', 'Riferimento', 'Importo (€)', 'Stato'];
           const rows = (data.of_ritardo || []).map(x => [x.doc_number, x.doc_date, x.expected_date, x.delay_days, x.fornitore, x.riferimento, x.importo, x.stato]);
@@ -595,6 +621,30 @@ const server = http.createServer(async (req, res) => {
         const headers = ['Commessa', 'Cliente', 'Agente', 'Scadenza', 'Codice', 'Descrizione', 'Qta', 'UM', 'Fornitore', 'Stato'];
         const rows = (data.da_ordinare || []).map(x => [x.commessa, x.cliente, x.agente, x.deadline, x.codice, x.descrizione, x.qty, x.um, x.fornitore, x.stato]);
         return sendXlsx(`cruscotto_da_ordinare_${new Date().toISOString().slice(0, 10)}.xlsx`, { sheetName: 'Da Ordinare', headers, rows });
+      }
+
+      if (urlPath === '/api/hub/cruscotto-operativo/posa-override' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = saveRegiaPosaOverride(body.commessa_key, body, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/cruscotto-operativo/lavorazione' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = upsertRegiaLavorazione(body, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath.startsWith('/api/hub/cruscotto-operativo/lavorazione/') && req.method === 'DELETE') {
+        const id = decodeURIComponent(urlPath.slice('/api/hub/cruscotto-operativo/lavorazione/'.length));
+        const out = deleteRegiaLavorazione(id, config);
+        return sendJson(res, out.ok ? 200 : 404, out);
+      }
+
+      if (urlPath === '/api/hub/cruscotto-operativo/include' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = includeCommessaInRegia(body.query || body.commessa, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
       }
 
       if (urlPath === '/api/hub/ciclo-commessa' && req.method === 'GET') {

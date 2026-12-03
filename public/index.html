@@ -684,12 +684,23 @@
     <section id="view-cruscotto-op" class="pillar-view hidden">
       <div class="toolbar" style="flex-wrap:wrap;gap:10px">
         <input id="cop-search" type="search" placeholder="Cerca commessa, cliente, prodotto o fornitore..." />
-        <select id="cop-section" style="max-width:260px">
+        <select id="cop-section" style="max-width:290px">
+          <option value="regia_pose">🎯 Regia Preparazione Pose (Tutte)</option>
+          <option value="urgenze_pose">🔥 Urgenze Posa (prossimi 14 gg)</option>
+          <option value="lavorazioni_esterne">🏭 Lavorazioni Esterne &amp; Campioni</option>
+          <option value="lavorazioni_interne">🪚 Lavorazioni Interne (Graffiatura / Primer)</option>
           <option value="da_ordinare">🛒 Prodotti da Ordinare</option>
           <option value="of_ritardo">⏰ OF in Ritardo / In Arrivo</option>
           <option value="lavorazioni">🔧 Lavorazioni da Fare</option>
           <option value="commesse">📋 Riepilogo Commesse Operative</option>
         </select>
+        <select id="cop-year" style="max-width:170px">
+          <option value="2026" selected>📅 Anno 2026</option>
+          <option value="2025">📅 Anno 2025</option>
+          <option value="all">📅 Tutti gli anni</option>
+        </select>
+        <input id="cop-add-other" type="text" placeholder="Codice/cliente altro anno..." style="max-width:190px" />
+        <button id="cop-add-other-btn" class="btn-ghost" type="button" title="Aggiungi una commessa di altro anno (2024/2025) nell'elenco 2026">➕ Aggiungi mancante</button>
         <button id="cop-refresh" class="btn-ghost" type="button">🔍 Aggiorna</button>
         <button id="cop-export-xlsx" class="btn-primary" type="button">📊 Stampa Excel (.xlsx)</button>
       </div>

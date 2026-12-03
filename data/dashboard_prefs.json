@@ -1,27 +1,30 @@
 {
   "ADMIN:ADMIN": {
     "visibleViews": [
+      "ai",
+      "cruscotto-op",
+      "bilancio-commesse",
       "storico-ai",
       "inventario",
       "magazzino-listini",
-      "tickets",
-      "ai"
+      "tickets"
     ],
     "viewOrder": [
+      "ai",
+      "cruscotto-op",
+      "bilancio-commesse",
       "marginalita",
       "storico-ai",
       "inventario",
       "magazzino-listini",
       "genesy-stats",
       "tickets",
-      "ai",
       "ciclo-commessa",
-      "cruscotto-op",
       "calendario-pose",
       "rapportini",
       "scadenze"
     ],
-    "defaultView": "storico-ai",
+    "defaultView": "ai",
     "showKpiBar": true,
     "showQuickPrompts": true,
     "showSavedQueries": true,

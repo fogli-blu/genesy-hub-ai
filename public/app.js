@@ -319,7 +319,8 @@ async function enterApp(user) {
     $('#btn-settings').classList.add('hidden');
   }
   const prefs = await loadDashboardPrefs(user);
-  applyDashboardPrefs(prefs, { switchToDefault: true });
+  applyDashboardPrefs(prefs, { switchToDefault: false });
+  switchView(prefs.visibleViews.includes('ai') ? 'ai' : prefs.defaultView);
   await Promise.all([refreshStatus(), loadKpis(), loadExplorer()]);
 }
 
@@ -2184,24 +2185,45 @@ $('#ciclo-search')?.addEventListener('keydown', (e) => {
 // =========================================================
 // CRUSCOTTO OPERATIVO (DA ORDINARE, OF RITARDO, LAVORAZIONI)
 // =========================================================
+const REGIA_LAV_LABELS = {
+  graffiatura: 'Graffiatura',
+  primer: 'Primer / Fondo',
+  colore_campione: 'Colorazione a campione',
+  scala: 'Lavorazione scala',
+  tori: 'Tori per scale',
+  lamelle_scivoli: 'Lamelle / Scivoli legno',
+  battiscopa_ord: 'Battiscopa da ordinare',
+  battiscopa_definire: 'Battiscopa da definire',
+  altro_definire: 'Altro da definire'
+};
+
+function fmtLavLabel(codeOrDesc) {
+  const k = String(codeOrDesc || '').toLowerCase().trim();
+  return REGIA_LAV_LABELS[k] || String(codeOrDesc || '-');
+}
+
 async function loadCruscottoOperativo() {
   const q = $('#cop-search')?.value.trim() || '';
-  const section = $('#cop-section')?.value || 'da_ordinare';
+  const section = $('#cop-section')?.value || 'regia_pose';
+  const year = $('#cop-year')?.value || '2026';
   const thead = $('#cop-thead');
   const tbody = $('#cop-tbody');
   const titleEl = $('#cop-title');
   if (!thead || !tbody) return;
-  tbody.innerHTML = '<tr><td colspan="9">Caricamento dati operativi...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="10">Caricamento regia preparazione pose...</td></tr>';
 
   try {
-    const data = await api(`/api/hub/cruscotto-operativo?q=${encodeURIComponent(q)}&section=${encodeURIComponent(section)}&limit=300`);
+    const data = await api(`/api/hub/cruscotto-operativo?q=${encodeURIComponent(q)}&section=${encodeURIComponent(section)}&year=${encodeURIComponent(year)}&limit=1000`);
     const s = data.summary || {};
     $('#cop-summary').innerHTML = `
-      <div class="summary-card" style="cursor:pointer" data-sec="da_ordinare"><span>Da Ordinare</span><strong class="neg">${s.da_ordinare || 0}</strong></div>
-      <div class="summary-card" style="cursor:pointer" data-sec="of_ritardo"><span>OF in Ritardo</span><strong class="neg">${s.of_ritardo || 0}</strong></div>
-      <div class="summary-card" style="cursor:pointer" data-sec="of_ritardo"><span>OF in Arrivo</span><strong class="badge-warn">${s.of_in_arrivo || 0}</strong></div>
-      <div class="summary-card" style="cursor:pointer" data-sec="lavorazioni"><span>Lavorazioni da Fare</span><strong>${s.lavorazioni_pending || 0}</strong></div>
-      <div class="summary-card" style="cursor:pointer" data-sec="commesse"><span>Commesse Operative</span><strong>${s.commesse_operative || 0}</strong></div>
+      <div class="summary-card" style="cursor:pointer" data-sec="urgenze_pose"><span>🔥 Urgenze Posa</span><strong class="neg">${fmtNumIt(s.urgenze_pose)}</strong></div>
+      <div class="summary-card" style="cursor:pointer" data-sec="regia_pose"><span>🔴 Bloccanti</span><strong class="neg">${fmtNumIt(s.bloccanti_rossi)}</strong></div>
+      <div class="summary-card" style="cursor:pointer" data-sec="regia_pose"><span>🟡 A Rischio</span><strong class="badge-warn">${fmtNumIt(s.a_rischio_gialli)}</strong></div>
+      <div class="summary-card" style="cursor:pointer" data-sec="regia_pose"><span>🟢 Pronte Posa</span><strong class="pos">${fmtNumIt(s.pronte_verdi)}</strong></div>
+      <div class="summary-card" style="cursor:pointer" data-sec="lavorazioni_esterne"><span>🏭 Lav. Esterne</span><strong>${fmtNumIt(s.lavorazioni_esterne_aperte)}</strong></div>
+      <div class="summary-card" style="cursor:pointer" data-sec="lavorazioni_esterne"><span>🎨 Manca Campione</span><strong class="neg">${fmtNumIt(s.manca_campione)}</strong></div>
+      <div class="summary-card" style="cursor:pointer" data-sec="da_ordinare"><span>🛒 Da Ordinare</span><strong class="neg">${fmtNumIt(s.da_ordinare)}</strong></div>
+      <div class="summary-card" style="cursor:pointer" data-sec="of_ritardo"><span>⏰ OF in Ritardo</span><strong class="neg">${fmtNumIt(s.of_ritardo)}</strong></div>
     `;
     document.querySelectorAll('#cop-summary .summary-card[data-sec]').forEach(el => {
       el.addEventListener('click', () => {
@@ -2209,6 +2231,227 @@ async function loadCruscottoOperativo() {
         loadCruscottoOperativo();
       });
     });
+
+    if (section === 'regia_pose' || section === 'urgenze_pose') {
+      const list = section === 'urgenze_pose' ? (data.urgenze_pose || []) : (data.regia_pose || []);
+      if (titleEl) {
+        titleEl.textContent = section === 'urgenze_pose'
+          ? `🔥 Urgenze Posa (prossimi 14 gg) — ${fmtNumIt(list.length)} commesse`
+          : `🎯 Regia Preparazione Pose — ${fmtNumIt(list.length)} commesse`;
+      }
+      thead.innerHTML = '<tr><th>Semaforo</th><th>Commessa</th><th>Cliente</th><th>Data Posa</th><th>Posatore</th><th>Magazzino</th><th>Ordini Fornitori (OF)</th><th>Lav. Esterne / Campioni</th><th>Blocchi / Note</th><th>Azioni</th></tr>';
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="10">Nessuna commessa trovata.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = '';
+      for (const r of list) {
+        const semBadge = r.semaforo === 'ROSSO'
+          ? '<span class="badge-err">🔴 BLOCCO</span>'
+          : r.semaforo === 'GIALLO'
+            ? '<span class="badge-warn">🟡 RISCHIO</span>'
+            : '<span class="badge-ok">🟢 PRONTA</span>';
+        const daysTxt = r.days_to_posa === null
+          ? ''
+          : r.days_to_posa < 0
+            ? `<div style="font-size:11px;color:#f87171">Scaduta da ${Math.abs(r.days_to_posa)} gg</div>`
+            : `<div style="font-size:11px;color:var(--text-muted)">tra ${r.days_to_posa} gg</div>`;
+
+        const ofHtml = (r.of_list || []).length > 0
+          ? r.of_list.map(o => {
+              const tag = o.alert === 'BLOCCANTE' ? '🔴' : o.alert === 'A_RISCHIO' ? '🟡' : o.is_closed ? '✅' : '⏳';
+              const link = o.giobby_url
+                ? `<a href="${escapeHtml(o.giobby_url)}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline">OF ${escapeHtml(o.doc_number)}</a>`
+                : `OF ${escapeHtml(o.doc_number)}`;
+              const arr = o.expected_date ? ` → ${fmtDateIt(o.expected_date)}` : '';
+              return `<div style="font-size:12px">${tag} ${link}${arr}</div>`;
+            }).join('')
+          : (r.da_ordinare > 0 ? `<span class="badge-err">${r.da_ordinare} da ordinare</span>` : '<span class="muted-small">-</span>');
+
+        const lavHtml = r.lavorazioni_esterne_open > 0 || r.manca_campione > 0 || r.lavorazioni_pending > 0
+          ? `<div>${r.lavorazioni_esterne_open} esterne / ${r.lavorazioni_pending} tot</div>` +
+            (r.manca_campione > 0 ? `<div style="font-size:11px;color:#f87171">🎨 Manca campione (${r.manca_campione})</div>` : '')
+          : '<span class="muted-small">-</span>';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${semBadge}</td>
+          <td><strong>${escapeHtml(r.commessa)}</strong></td>
+          <td>${escapeHtml(r.cliente)}</td>
+          <td><strong>${escapeHtml(fmtDateIt(r.data_posa))}</strong>${daysTxt}</td>
+          <td>${escapeHtml(r.posatore || '-')}</td>
+          <td>${r.magazzino_count > 0 ? `${r.magazzino_count} in casa` : '-'}</td>
+          <td>${ofHtml}</td>
+          <td>${lavHtml}</td>
+          <td style="font-size:12px">${escapeHtml((r.blocchi || []).join(' · ') || '-')}${r.nota_regia ? `<div class="muted-small">${escapeHtml(r.nota_regia)}</div>` : ''}</td>
+          <td style="white-space:nowrap">
+            <button class="btn-ghost cop-toggle-det" data-key="${escapeHtml(r.commessa_key)}" type="button" style="padding:4px 8px;font-size:12px">📋 Dettaglio</button>
+            <button class="btn-ghost cop-toggle-ready" data-key="${escapeHtml(r.commessa_key)}" data-ready="${r.pronto_posa ? '1' : '0'}" type="button" style="padding:4px 8px;font-size:12px">${r.pronto_posa ? '↩️ Riapri' : '✅ Pronta'}</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+
+        const detTr = document.createElement('tr');
+        detTr.id = `cop-det-${r.commessa_key}`;
+        detTr.className = 'hidden';
+        const matFiltered = (r.materiali || []).filter(m => !(m.qty === 0 && /prezzi si intendono|tempisitche|tempistiche|extra sconto/i.test(m.descrizione)));
+        const matTableRows = matFiltered.map(m => {
+          const stBadge = /pronto|in_stock/i.test(m.stato)
+            ? '<span class="badge-ok">Pronto</span>'
+            : /ritardo/i.test(m.stato)
+              ? '<span class="badge-err">In ritardo</span>'
+              : /ordinare/i.test(m.stato)
+                ? '<span class="badge-warn">Da ordinare</span>'
+                : `<span class="badge">${escapeHtml(m.stato)}</span>`;
+          return `
+            <tr>
+              <td><code>${escapeHtml(m.codice)}</code></td>
+              <td style="white-space:normal;max-width:420px">${escapeHtml(m.descrizione)}</td>
+              <td style="white-space:nowrap"><strong>${fmtNumIt(m.qty, m.qty % 1 ? 2 : 0)}</strong> ${escapeHtml(m.um)}</td>
+              <td>${escapeHtml(m.origine)}</td>
+              <td>${stBadge}</td>
+              <td style="white-space:nowrap">${m.em_num ? `<span class="badge-ok">EM ${escapeHtml(m.em_num)}</span>${m.em_date ? ` ${fmtDateIt(m.em_date)}` : ''}` : (m.of_num ? `OF ${escapeHtml(m.of_num)}` : '-')}${!m.em_num && m.arrivo_previsto ? ` · ${fmtDateIt(m.arrivo_previsto)}` : ''}</td>
+            </tr>
+          `;
+        }).join('') || '<tr><td colspan="6" class="muted-small">Nessun materiale dettagliato.</td></tr>';
+
+        const lavEsterne = (r.lavorazioni || []).filter(w => w.origine === 'ESTERNA');
+        const lavInterne = (r.lavorazioni || []).filter(w => w.origine === 'INTERNA');
+
+        const renderLavTable = (items, isEsterna) => {
+          if (!items.length) {
+            return `<div class="muted-small" style="padding:4px 0">Nessuna lavorazione ${isEsterna ? 'esterna' : 'interna'}.</div>`;
+          }
+          const rowsHtml = items.map(w => {
+            const campOrAutoCell = isEsterna
+              ? (w.richiede_campione
+                  ? `<label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" class="cop-lav-camp" data-id="${escapeHtml(w.id)}" data-custom="${w.is_custom ? '1' : '0'}" ${w.campione_inviato ? 'checked' : ''} style="width:auto;margin:0" /> ${w.campione_inviato ? 'Inviato' : 'Da inviare'}</label>`
+                  : '<span class="muted-small">—</span>')
+              : (w.auto_detected ? '<span class="badge-ok">⚡ Auto da ordine</span>' : '<span class="muted-small">Manuale</span>');
+            const fornVal = w.fornitore_lavorante && w.fornitore_lavorante !== '-' ? w.fornitore_lavorante : '';
+            const fornCell = isEsterna
+              ? `<td><input type="text" class="cop-lav-forn" data-id="${escapeHtml(w.id)}" data-custom="${w.is_custom ? '1' : '0'}" placeholder="Assegna fornitore..." value="${escapeHtml(fornVal)}" style="width:155px;padding:4px 8px;font-size:12px" /></td>`
+              : '';
+            return `
+              <tr>
+                <td><strong>${escapeHtml(fmtLavLabel(w.descrizione))}</strong></td>
+                ${fornCell}
+                <td>${campOrAutoCell}</td>
+                <td>
+                  <select class="cop-lav-stato" data-id="${escapeHtml(w.id)}" data-custom="${w.is_custom ? '1' : '0'}" style="width:165px;padding:4px 8px;font-size:12px">
+                    <option value="DA_AVVIARE" ${w.stato === 'DA_AVVIARE' ? 'selected' : ''}>Da avviare</option>
+                    ${isEsterna ? `<option value="ATTESA_CAMPIONE" ${w.stato === 'ATTESA_CAMPIONE' ? 'selected' : ''}>Attesa campione</option>` : ''}
+                    <option value="IN_LAVORAZIONE" ${w.stato === 'IN_LAVORAZIONE' ? 'selected' : ''}>In lavorazione</option>
+                    <option value="RIENTRATO" ${w.stato === 'RIENTRATO' ? 'selected' : ''}>✅ ${isEsterna ? 'Rientrato / Pronto' : 'Eseguito / Pronto'}</option>
+                  </select>
+                </td>
+                <td><input type="date" class="cop-lav-rientro" data-id="${escapeHtml(w.id)}" data-custom="${w.is_custom ? '1' : '0'}" value="${escapeHtml(w.data_rientro_prevista || '')}" style="width:140px;padding:4px 8px;font-size:12px" /></td>
+              </tr>
+            `;
+          }).join('');
+          return `
+            <table class="data-table" style="font-size:12px">
+              <thead><tr><th>Lavorazione</th>${isEsterna ? '<th style="width:165px">Fornitore Esterno</th>' : ''}<th style="width:130px">${isEsterna ? 'Campione' : 'Rilevamento'}</th><th style="width:175px">Stato</th><th style="width:150px">${isEsterna ? 'Rientro Previsto' : 'Scadenza'}</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          `;
+        };
+
+        detTr.innerHTML = `
+          <td colspan="10" style="padding:10px 14px;background:#0b1220">
+            <div style="border:1px solid var(--border);border-radius:8px;padding:14px;display:grid;gap:14px;background:#0f172a">
+              <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border)">
+                <label style="font-size:12px;font-weight:600">📅 Data Posa: <input type="date" class="cop-ov-posa" value="${escapeHtml(r.data_posa || '')}" style="width:auto;padding:4px 8px;margin-left:6px" /></label>
+                <input type="text" class="cop-ov-nota" placeholder="Nota preparazione posa..." value="${escapeHtml(r.nota_regia || '')}" style="flex:1;min-width:220px;padding:5px 10px" />
+                <button class="btn-primary cop-save-ov" data-key="${escapeHtml(r.commessa_key)}" type="button" style="padding:6px 12px;font-size:12px">💾 Salva Data/Nota</button>
+              </div>
+              <div>
+                <div style="font-weight:600;margin-bottom:6px;font-size:13px">📦 Materiali (${matFiltered.length})</div>
+                <table class="data-table" style="font-size:12px">
+                  <thead><tr><th>Codice</th><th>Prodotto</th><th>Q.tà</th><th>Origine</th><th>Stato</th><th>OF / Arrivo</th></tr></thead>
+                  <tbody>${matTableRows}</tbody>
+                </table>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px">
+                <div>
+                  <div style="font-weight:600;margin-bottom:6px;font-size:13px">🏭 Lavorazioni Esterne (${lavEsterne.length})</div>
+                  ${renderLavTable(lavEsterne, true)}
+                </div>
+                <div>
+                  <div style="font-weight:600;margin-bottom:6px;font-size:13px">🪚 Lavorazioni Interne (${lavInterne.length})</div>
+                  ${renderLavTable(lavInterne, false)}
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:8px;border-top:1px solid var(--border)">
+                <input type="text" class="cop-new-lav-desc" placeholder="Nuova lavorazione (es. Battiscopa a campione, Tori scale...)" style="flex:1;min-width:240px;padding:5px 10px" />
+                <select class="cop-new-lav-orig" style="max-width:130px;padding:5px 8px"><option value="ESTERNA">Esterna</option><option value="INTERNA">Interna</option></select>
+                <input type="text" class="cop-new-lav-forn" placeholder="Fornitore esterno (opz.)" style="max-width:190px;padding:5px 8px" />
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer"><input type="checkbox" class="cop-new-lav-camp" style="width:auto;margin:0" /> Richiede campione</label>
+                <input type="date" class="cop-new-lav-rientro" title="Data rientro prevista" style="width:auto;padding:5px 8px" />
+                <button class="btn-ghost cop-add-lav" data-key="${escapeHtml(r.commessa_key)}" type="button" style="padding:5px 12px;font-size:12px">➕ Aggiungi Lavorazione</button>
+              </div>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(detTr);
+      }
+      return;
+    }
+
+    if (section === 'lavorazioni_esterne' || section === 'lavorazioni_interne') {
+      const isEst = section === 'lavorazioni_esterne';
+      const rows = isEst ? (data.lavorazioni_esterne || []) : (data.lavorazioni_interne || []);
+      if (titleEl) {
+        titleEl.textContent = isEst
+          ? `🏭 Lavorazioni Esterne & Campioni (${fmtNumIt(rows.length)})`
+          : `🪚 Lavorazioni Interne — Graffiatura / Primer / Lamelle (${fmtNumIt(rows.length)})`;
+      }
+      thead.innerHTML = isEst
+        ? '<tr><th>Commessa</th><th>Cliente</th><th>Data Posa</th><th>Lavorazione</th><th>Fornitore Esterno</th><th>Richiede Campione</th><th>Campione Inviato</th><th>Rientro Previsto</th><th>Stato</th></tr>'
+        : '<tr><th>Commessa</th><th>Cliente</th><th>Data Posa</th><th>Lavorazione</th><th>Rilevamento</th><th>Scadenza</th><th>Stato</th></tr>';
+      if (!rows.length) { tbody.innerHTML = `<tr><td colspan="${isEst ? 9 : 7}">Nessuna lavorazione ${isEst ? 'esterna' : 'interna'} aperta.</td></tr>`; return; }
+      tbody.innerHTML = '';
+      for (const w of rows) {
+        const fornVal = w.fornitore_lavorante && w.fornitore_lavorante !== '-' ? w.fornitore_lavorante : '';
+        const tr = document.createElement('tr');
+        tr.innerHTML = isEst
+          ? `
+            <td><code>${escapeHtml(w.commessa)}</code></td>
+            <td><strong>${escapeHtml(w.cliente)}</strong></td>
+            <td>${escapeHtml(fmtDateIt(w.data_posa))}</td>
+            <td><strong>${escapeHtml(fmtLavLabel(w.descrizione))}</strong></td>
+            <td><input type="text" class="cop-lav-forn" data-id="${escapeHtml(w.id)}" data-custom="${w.is_custom ? '1' : '0'}" placeholder="Assegna fornitore..." value="${escapeHtml(fornVal)}" style="width:160px;padding:3px 6px" /></td>
+            <td>${w.richiede_campione ? '🎨 Sì' : 'No'}</td>
+            <td>${w.richiede_campione ? `<input type="checkbox" class="cop-lav-camp" data-id="${escapeHtml(w.id)}" data-custom="${w.is_custom ? '1' : '0'}" ${w.campione_inviato ? 'checked' : ''} style="width:auto" />` : '—'}</td>
+            <td><input type="date" class="cop-lav-rientro" data-id="${escapeHtml(w.id)}" data-custom="${w.is_custom ? '1' : '0'}" value="${escapeHtml(w.data_rientro_prevista || '')}" style="width:auto;padding:3px 6px" /></td>
+            <td>
+              <select class="cop-lav-stato" data-id="${escapeHtml(w.id)}" data-custom="${w.is_custom ? '1' : '0'}" style="max-width:160px;padding:3px 6px">
+                <option value="DA_AVVIARE" ${w.stato === 'DA_AVVIARE' ? 'selected' : ''}>Da avviare</option>
+                <option value="ATTESA_CAMPIONE" ${w.stato === 'ATTESA_CAMPIONE' ? 'selected' : ''}>Attesa campione</option>
+                <option value="IN_LAVORAZIONE" ${w.stato === 'IN_LAVORAZIONE' ? 'selected' : ''}>In lavorazione</option>
+                <option value="RIENTRATO" ${w.stato === 'RIENTRATO' ? 'selected' : ''}>✅ Rientrato / Pronto</option>
+              </select>
+            </td>
+          `
+          : `
+            <td><code>${escapeHtml(w.commessa)}</code></td>
+            <td><strong>${escapeHtml(w.cliente)}</strong></td>
+            <td>${escapeHtml(fmtDateIt(w.data_posa))}</td>
+            <td><strong>${escapeHtml(fmtLavLabel(w.descrizione))}</strong></td>
+            <td>${w.auto_detected ? '<span class="badge-ok">⚡ Auto da ordine</span>' : '<span class="muted-small">Manuale</span>'}</td>
+            <td><input type="date" class="cop-lav-rientro" data-id="${escapeHtml(w.id)}" data-custom="${w.is_custom ? '1' : '0'}" value="${escapeHtml(w.data_rientro_prevista || '')}" style="width:auto;padding:3px 6px" /></td>
+            <td>
+              <select class="cop-lav-stato" data-id="${escapeHtml(w.id)}" data-custom="${w.is_custom ? '1' : '0'}" style="max-width:160px;padding:3px 6px">
+                <option value="DA_AVVIARE" ${w.stato === 'DA_AVVIARE' ? 'selected' : ''}>Da avviare</option>
+                <option value="IN_LAVORAZIONE" ${w.stato === 'IN_LAVORAZIONE' ? 'selected' : ''}>In lavorazione</option>
+                <option value="RIENTRATO" ${w.stato === 'RIENTRATO' ? 'selected' : ''}>✅ Eseguito / Pronto</option>
+              </select>
+            </td>
+          `;
+        tbody.appendChild(tr);
+      }
+      return;
+    }
 
     if (section === 'of_ritardo') {
       if (titleEl) titleEl.textContent = `⏰ OF in Ritardo / In Arrivo (${(data.of_ritardo || []).length})`;
@@ -2222,7 +2465,7 @@ async function loadCruscottoOperativo() {
         tr.innerHTML = `
           <td><strong>${link}</strong></td>
           <td>${escapeHtml(fmtDateIt(r.doc_date))}</td>
-          <td>${escapeHtml(r.expected_date)}</td>
+          <td>${escapeHtml(fmtDateIt(r.expected_date))}</td>
           <td class="${r.delay_days > 0 ? 'neg' : 'badge-warn'}"><strong>${r.delay_days > 0 ? `+${r.delay_days} gg` : `${r.delay_days} gg`}</strong></td>
           <td><strong>${escapeHtml(r.fornitore)}</strong></td>
           <td>${escapeHtml(r.riferimento)}</td>
@@ -2307,6 +2550,82 @@ async function loadCruscottoOperativo() {
 
 $('#cop-refresh')?.addEventListener('click', loadCruscottoOperativo);
 $('#cop-section')?.addEventListener('change', loadCruscottoOperativo);
+$('#cop-year')?.addEventListener('change', loadCruscottoOperativo);
+$('#cop-add-other-btn')?.addEventListener('click', async () => {
+  const inp = $('#cop-add-other');
+  const val = inp?.value.trim() || '';
+  if (!val) return alert('Inserisci codice commessa o nome cliente di altro anno.');
+  try {
+    const res = await api('/api/hub/cruscotto-operativo/include', {
+      method: 'POST',
+      body: JSON.stringify({ query: val })
+    });
+    if (inp) inp.value = '';
+    alert(`Aggiunta nell'elenco: ${(res.added || []).join(', ') || 'già presente'}`);
+    await loadCruscottoOperativo();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+$('#cop-tbody')?.addEventListener('click', async (e) => {
+  const tog = e.target.closest('.cop-toggle-det');
+  if (tog) {
+    const row = document.getElementById(`cop-det-${tog.dataset.key}`);
+    if (row) row.classList.toggle('hidden');
+    return;
+  }
+  const readyBtn = e.target.closest('.cop-toggle-ready');
+  if (readyBtn) {
+    const pronto_posa = readyBtn.dataset.ready !== '1';
+    await api('/api/hub/cruscotto-operativo/posa-override', {
+      method: 'POST',
+      body: JSON.stringify({ commessa_key: readyBtn.dataset.key, pronto_posa })
+    });
+    await loadCruscottoOperativo();
+    return;
+  }
+  const saveOv = e.target.closest('.cop-save-ov');
+  if (saveOv) {
+    const box = saveOv.closest('td');
+    const data_posa = box?.querySelector('.cop-ov-posa')?.value || '';
+    const nota_regia = box?.querySelector('.cop-ov-nota')?.value || '';
+    await api('/api/hub/cruscotto-operativo/posa-override', {
+      method: 'POST',
+      body: JSON.stringify({ commessa_key: saveOv.dataset.key, data_posa, nota_regia })
+    });
+    await loadCruscottoOperativo();
+    return;
+  }
+  const addLav = e.target.closest('.cop-add-lav');
+  if (addLav) {
+    const box = addLav.closest('div');
+    const descrizione = box?.querySelector('.cop-new-lav-desc')?.value.trim() || '';
+    if (!descrizione) return alert('Inserisci la descrizione della lavorazione.');
+    const origine = box?.querySelector('.cop-new-lav-orig')?.value || 'ESTERNA';
+    const fornitore_lavorante = box?.querySelector('.cop-new-lav-forn')?.value.trim() || '';
+    const richiede_campione = Boolean(box?.querySelector('.cop-new-lav-camp')?.checked);
+    const data_rientro_prevista = box?.querySelector('.cop-new-lav-rientro')?.value || '';
+    await api('/api/hub/cruscotto-operativo/lavorazione', {
+      method: 'POST',
+      body: JSON.stringify({ commessa_key: addLav.dataset.key, descrizione, origine, fornitore_lavorante, richiede_campione, data_rientro_prevista })
+    });
+    await loadCruscottoOperativo();
+  }
+});
+$('#cop-tbody')?.addEventListener('change', async (e) => {
+  const el = e.target.closest('.cop-lav-camp, .cop-lav-stato, .cop-lav-rientro, .cop-lav-forn');
+  if (!el) return;
+  const payload = { id: el.dataset.id, is_custom: el.dataset.custom === '1' };
+  if (el.classList.contains('cop-lav-camp')) payload.campione_inviato = el.checked;
+  if (el.classList.contains('cop-lav-stato')) payload.stato = el.value;
+  if (el.classList.contains('cop-lav-rientro')) payload.data_rientro_prevista = el.value;
+  if (el.classList.contains('cop-lav-forn')) payload.fornitore_lavorante = el.value.trim();
+  await api('/api/hub/cruscotto-operativo/lavorazione', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+  await loadCruscottoOperativo();
+});
 let copTimer = null;
 $('#cop-search')?.addEventListener('input', () => {
   clearTimeout(copTimer);
@@ -2314,10 +2633,11 @@ $('#cop-search')?.addEventListener('input', () => {
 });
 $('#cop-export-xlsx')?.addEventListener('click', async () => {
   const q = $('#cop-search')?.value.trim() || '';
-  const section = $('#cop-section')?.value || 'da_ordinare';
+  const section = $('#cop-section')?.value || 'regia_pose';
+  const year = $('#cop-year')?.value || '2026';
   try {
     await downloadCsvWithAuth(
-      `/api/hub/cruscotto-operativo/export.xlsx?q=${encodeURIComponent(q)}&section=${encodeURIComponent(section)}`,
+      `/api/hub/cruscotto-operativo/export.xlsx?q=${encodeURIComponent(q)}&section=${encodeURIComponent(section)}&year=${encodeURIComponent(year)}`,
       `cruscotto_${section}_${new Date().toISOString().slice(0, 10)}.xlsx`
     );
   } catch (err) {
@@ -2662,6 +2982,7 @@ const DASHBOARD_VIEWS = [
   { id: 'scadenze', label: '🛡️ Scadenze & Sicurezza' },
   { id: 'storico-ai', label: '💶 Fatturazione & Storico AI' },
   { id: 'inventario', label: '📦 Inventario Bilancio' },
+  { id: 'bilancio-commesse', label: '⚖️ Bilancio & Competenza' },
   { id: 'magazzino-listini', label: '🏷️ Magazzino & Listini' },
   { id: 'ciclo-commessa', label: '🔄 Ciclo Commessa' },
   { id: 'cruscotto-op', label: '🚦 Cruscotto Operativo' },
