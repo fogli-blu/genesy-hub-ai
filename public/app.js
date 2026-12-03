@@ -3617,11 +3617,42 @@ document.querySelectorAll('.mobile-nav-btn[data-view]').forEach(btn => {
 });
 
 $('#mobile-nav-more')?.addEventListener('click', () => {
-  const nav = document.querySelector('.view-nav');
-  if (nav) {
-    nav.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    nav.focus?.();
+  const viewsBox = $('#mobile-menu-views');
+  const actionsBox = $('#mobile-menu-actions');
+  if (viewsBox) {
+    viewsBox.innerHTML = '';
+    document.querySelectorAll('.view-nav .view-btn').forEach(srcBtn => {
+      if (srcBtn.classList.contains('hidden')) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `mobile-menu-view-btn${srcBtn.dataset.view === state.activeView ? ' active' : ''}`;
+      btn.innerHTML = srcBtn.innerHTML;
+      btn.addEventListener('click', () => {
+        $('#mobile-menu-modal')?.classList.add('hidden');
+        switchView(srcBtn.dataset.view);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      viewsBox.appendChild(btn);
+    });
   }
+  if (actionsBox) {
+    actionsBox.innerHTML = '';
+    const actionIds = ['#btn-install-app', '#btn-sync-live', '#btn-customize', '#btn-status', '#btn-settings', '#btn-logout'];
+    for (const id of actionIds) {
+      const src = $(id);
+      if (!src || src.classList.contains('hidden')) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-ghost';
+      btn.textContent = src.textContent;
+      btn.addEventListener('click', () => {
+        $('#mobile-menu-modal')?.classList.add('hidden');
+        src.click();
+      });
+      actionsBox.appendChild(btn);
+    }
+  }
+  $('#mobile-menu-modal')?.classList.remove('hidden');
 });
 
 if ('serviceWorker' in navigator) {

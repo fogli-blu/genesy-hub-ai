@@ -638,57 +638,46 @@ select, input[type="date"], input[type="number"] {
 
 @media (max-width: 860px) {
   .app-shell {
-    padding-bottom: calc(74px + env(safe-area-inset-bottom));
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
   }
   .topbar {
-    padding: 10px 12px;
-    flex-wrap: wrap;
+    padding: 8px 12px;
+    flex-wrap: nowrap;
     gap: 8px;
   }
   .topbar-left .muted-small {
     display: none;
   }
-  .topbar-right {
-    width: 100%;
-    flex-wrap: wrap;
-    gap: 6px;
-    justify-content: flex-start;
+  .topbar-left strong {
+    font-size: 14px;
   }
-  .topbar-right .btn-ghost {
-    padding: 6px 9px;
-    font-size: 12px;
+  .topbar-right {
+    width: auto;
+    gap: 6px;
+    justify-content: flex-end;
+  }
+  .topbar-right .btn-ghost,
+  .topbar-right #ai-mode-badge {
+    display: none !important;
   }
   .kpi-bar {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 8px;
-    padding: 8px 12px;
+    display: none !important;
   }
   .view-nav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding: 8px 12px;
-    gap: 6px;
-  }
-  .view-nav::-webkit-scrollbar {
-    display: none;
-  }
-  .view-btn {
-    flex-shrink: 0;
-    white-space: nowrap;
-    padding: 8px 12px;
-    font-size: 12.5px;
+    display: none !important;
   }
   .main-grid {
     grid-template-columns: 1fr;
-    padding: 10px 12px;
+    padding: 8px 10px;
+  }
+  .chat-panel {
+    min-height: calc(100dvh - 130px);
   }
   .explorer-panel {
     display: none;
   }
   .pillar-view {
-    padding: 10px 12px;
+    padding: 8px 10px;
   }
   .two-col, .form-grid {
     grid-template-columns: 1fr;
@@ -703,6 +692,44 @@ select, input[type="date"], input[type="number"] {
   }
   input, select, textarea {
     font-size: 16px;
+  }
+  .mobile-menu-card {
+    max-height: 85dvh;
+    overflow-y: auto;
+  }
+  .mobile-menu-views {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .mobile-menu-view-btn {
+    text-align: left;
+    padding: 10px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03);
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .mobile-menu-view-btn.active {
+    border-color: var(--accent);
+    background: rgba(77, 163, 255, 0.14);
+    font-weight: 600;
+  }
+  .mobile-menu-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .mobile-menu-actions .btn-ghost {
+    flex: 1 1 45%;
+    text-align: center;
+    padding: 9px 10px;
   }
 
   /* Bottom Navigation Smartphone */
