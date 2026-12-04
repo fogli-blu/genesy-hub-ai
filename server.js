@@ -25,7 +25,12 @@ import {
   syncGiobbyFtaRowRefs
 } from './lib/connectors/giobby-live.js';
 import { getDriveAppsStatus } from './lib/connectors/drive-apps.js';
-import { getMagazzinoListiniOverview, saveConciliazionePrezzo } from './lib/magazzino-listini.js';
+import {
+  getMagazzinoListiniOverview,
+  saveConciliazionePrezzo,
+  publishListinoUnicoToSupabase,
+  syncListinoToGiobby
+} from './lib/magazzino-listini.js';
 import { getCicloCommessa } from './lib/ciclo-commessa.js';
 import { annotatePossibleOutItems } from './lib/inventario-usciti.js';
 import { syncDirectGenesyAndGiobby } from './lib/cruscotto-sync.js';
@@ -751,8 +756,25 @@ const server = http.createServer(async (req, res) => {
 
       if (urlPath === '/api/hub/magazzino-listini/concilia' && req.method === 'POST') {
         const body = await readJsonBody(req);
-        const out = saveConciliazionePrezzo(body, user, config);
+        const out = await saveConciliazionePrezzo(body, user, config);
         return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/magazzino-listini/sync-cloud' && req.method === 'POST') {
+        if (user.role !== 'ADMIN') {
+          return sendJson(res, 403, { ok: false, error: 'Solo Admin può pubblicare il Listino Unico.' });
+        }
+        const out = await publishListinoUnicoToSupabase(config);
+        return sendJson(res, out.ok ? 200 : 500, out);
+      }
+
+      if (urlPath === '/api/hub/magazzino-listini/sync-giobby' && req.method === 'POST') {
+        if (user.role !== 'ADMIN') {
+          return sendJson(res, 403, { ok: false, error: 'Solo Admin può aggiornare i prezzi su Giobby.' });
+        }
+        const body = await readJsonBody(req).catch(() => ({}));
+        const out = await syncListinoToGiobby(body || {}, user, config);
+        return sendJson(res, out.ok ? 200 : 500, out);
       }
 
       if (urlPath === '/api/hub/inventario-bilancio' && req.method === 'GET') {

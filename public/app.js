@@ -2100,6 +2100,43 @@ async function loadMagazzinoListini() {
 $('#ml-mode-grid')?.addEventListener('click', () => setMlDisplayMode('grid'));
 $('#ml-mode-table')?.addEventListener('click', () => setMlDisplayMode('table'));
 $('#ml-refresh-btn')?.addEventListener('click', loadMagazzinoListini);
+$('#ml-sync-cloud-btn')?.addEventListener('click', async () => {
+  const btn = $('#ml-sync-cloud-btn');
+  if (!btn) return;
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Pubblicazione...';
+  try {
+    const res = await api('/api/hub/magazzino-listini/sync-cloud', { method: 'POST', body: '{}' });
+    alert(`Listino Unico pubblicato su Supabase! (${res.count || 0} articoli)`);
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+});
+$('#ml-sync-giobby-btn')?.addEventListener('click', async () => {
+  if (!confirm('Vuoi applicare su Giobby tutti i prezzi conciliati marcati "Da aggiornare"?')) return;
+  const btn = $('#ml-sync-giobby-btn');
+  if (!btn) return;
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Aggiornamento Giobby...';
+  try {
+    const res = await api('/api/hub/magazzino-listini/sync-giobby', {
+      method: 'POST',
+      body: JSON.stringify({ onlyDaAggiornare: true })
+    });
+    alert(`Aggiornamento Giobby completato!\nAggiornati: ${res.updated || 0} / ${res.total || 0}${res.failed ? `\nErrori: ${res.failed}` : ''}`);
+    await loadMagazzinoListini();
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+});
 $('#ml-export-xlsx')?.addEventListener('click', async () => {
   const q = $('#ml-search')?.value.trim() || '';
   const filter = $('#ml-filter')?.value || 'all';
