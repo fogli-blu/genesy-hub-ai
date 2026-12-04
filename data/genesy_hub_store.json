@@ -57,7 +57,37 @@
   "rapportini_posa": [],
   "scadenze_sicurezza": [],
   "manual_economic_entries": {
-    "cantiere-ord-genesy-Q-1775821306459": []
+    "cantiere-ord-genesy-Q-1775821306459": [],
+    "cantiere-ord-genesy-Q-1770801160597": [
+      {
+        "id": "MAN-2ff5b6dd",
+        "cantiere_id": "cantiere-ord-genesy-Q-1770801160597",
+        "side": "acquisto",
+        "tipo": "Materiale Manuale",
+        "doc_number": "DDT 399",
+        "doc_date": "2026-09-14",
+        "partner": "Magazzino Interno",
+        "description": "PRCOL ULTRABOND P913 2K CHIARA COLLANTE BICOMPONENTE (150 KG)",
+        "amount": 352,
+        "note": "",
+        "updated_by": "Fulvio",
+        "updated_at": "2026-12-04T18:10:29.899Z"
+      },
+      {
+        "id": "MAN-b56a41e9",
+        "cantiere_id": "cantiere-ord-genesy-Q-1770801160597",
+        "side": "acquisto",
+        "tipo": "Materiale Manuale",
+        "doc_number": "DDT 399",
+        "doc_date": "2026-09-14",
+        "partner": "Magazzino Interno",
+        "description": "PRCOL ULTRABOND P913 2K CHIARA COLLANTE BICOMPONENTE (150 KG)",
+        "amount": 280.88,
+        "note": "",
+        "updated_by": "Fulvio",
+        "updated_at": "2026-12-04T18:07:37.679Z"
+      }
+    ]
   },
   "storico_ai": [
     {

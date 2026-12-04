@@ -673,7 +673,36 @@ async function openMarginalitaDetail(c) {
     const detail = await api(`/api/hub/cantiere-economico?id=${encodeURIComponent(c.id)}&live_fta=1`);
     renderCantiereEconomicModal(detail);
   } catch (err) {
-    $('#marg-detail-body').innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
+    const ftaExtras = detail.fta_extra_suggestions || [];
+  const ddtWarehouse = detail.ddt_warehouse_suggestions || [];
+  const ftaExtrasHtml = (ftaExtras.length > 0 || ddtWarehouse.length > 0) ? `
+    <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:8px;padding:8px 10px;margin:8px 0 10px">
+      ${ddtWarehouse.length > 0 ? `
+        <div class="muted-small" style="margin-bottom:6px">📦 <b>Materiale prelevato da magazzino (DDT) non coperto da FTA:</b></div>
+        <div style="display:flex;flex-direction:column;gap:5px;${ftaExtras.length > 0 ? 'margin-bottom:8px' : ''}">
+          ${ddtWarehouse.map((dw, idx) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px">
+              <span><code>${escapeHtml(dw.doc_number)}</code> <b>${escapeHtml(dw.description)}</b> · ${escapeHtml(dw.source)} — <strong>${fmtEur(dw.amount)}</strong></span>
+              <button class="btn-primary btn-add-ddt-wh" data-idx="${idx}" type="button" style="padding:3px 9px;font-size:11px">+ Aggiungi ai costi</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${ftaExtras.length > 0 ? `
+        <div class="muted-small" style="margin-bottom:6px">💡 <b>Voci extra rilevate nelle FTA collegate</b> (es. trasporto, spese accessorie):</div>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          ${ftaExtras.map((ex, idx) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px">
+              <span><code>FTA ${escapeHtml(ex.doc_number)}</code> <b>${escapeHtml(ex.description)}</b> · ${escapeHtml(ex.partner || '-')} — <strong>${fmtEur(ex.amount)}</strong></span>
+              <button class="btn-primary btn-add-fta-extra" data-idx="${idx}" type="button" style="padding:3px 9px;font-size:11px">+ Aggiungi ai costi</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+  ` : '';
+
+  $('#marg-detail-body').innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
   }
 }
 
@@ -683,10 +712,18 @@ function renderCantiereEconomicModal(detail) {
   const acquisti = detail.acquisti || [];
   const ddts = detail.ddt_dettaglio || [];
 
-  const totVenditeRealizzate = vendite
+  const isLogisticaTipo = (t) => ['OC', 'OF', 'DDT'].includes(String(t || '').toUpperCase().trim());
+  const venditeFatture = vendite.filter(v => !isLogisticaTipo(v.tipo));
+  const acquistiCosti = acquisti.filter(a => !isLogisticaTipo(a.tipo));
+  const logisticaDocs = [
+    ...vendite.filter(v => isLogisticaTipo(v.tipo)).map(v => ({ ...v, direzione: 'Cliente' })),
+    ...acquisti.filter(a => isLogisticaTipo(a.tipo)).map(a => ({ ...a, direzione: 'Fornitore / Magazzino' }))
+  ].sort((a, b) => String(b.doc_date || '').localeCompare(String(a.doc_date || '')));
+
+  const totVenditeRealizzate = venditeFatture
     .filter(v => v.counts_in_realized)
     .reduce((s, v) => s + (Number(v.amount) || 0), 0);
-  const totAcquistiGriglia = acquisti.reduce((s, a) => s + (Number(a.amount) || 0), 0);
+  const totAcquistiGriglia = acquistiCosti.reduce((s, a) => s + (Number(a.amount) || 0), 0);
 
   const fmtDocLink = (num, url) => {
     const label = escapeHtml(num || '-');
@@ -695,7 +732,7 @@ function renderCantiereEconomicModal(detail) {
       : label;
   };
 
-  const venditeRows = vendite.map(v => `
+  const venditeRows = venditeFatture.map(v => `
     <tr class="${v.is_dubbio ? 'row-warn' : ''}">
       <td><span class="pill">${escapeHtml(v.tipo)}</span></td>
       <td>${fmtDocLink(v.doc_number, v.giobby_url)}</td>
@@ -710,7 +747,7 @@ function renderCantiereEconomicModal(detail) {
     </tr>
   `).join('');
 
-  const acquistiRows = acquisti.map(a => `
+  const acquistiRows = acquistiCosti.map(a => `
     <tr>
       <td><span class="pill">${escapeHtml(a.tipo)}</span></td>
       <td>${fmtDocLink(a.doc_number, a.giobby_url)}</td>
@@ -725,6 +762,19 @@ function renderCantiereEconomicModal(detail) {
     </tr>
   `).join('');
 
+  const logisticaRows = logisticaDocs.map(l => `
+    <tr>
+      <td><span class="pill">${escapeHtml(l.tipo)}</span></td>
+      <td>${fmtDocLink(l.doc_number, l.giobby_url)}</td>
+      <td>${escapeHtml(fmtDateIt(l.doc_date))}</td>
+      <td>${escapeHtml(l.partner || '-')}</td>
+      <td>${escapeHtml(l.description || '-')}</td>
+      <td class="muted-small">${escapeHtml(l.status || '-')}</td>
+      <td class="muted-small">${escapeHtml(l.direzione || '')}</td>
+      <td>${l.id ? `<button class="btn-ghost btn-exclude-doc" data-id="${escapeHtml(l.id)}" data-label="${escapeHtml(`${l.tipo} ${l.doc_number || ''}`)}" type="button" style="padding:2px 6px" title="Escludi refuso da questo cantiere">✕</button>` : ''}</td>
+    </tr>
+  `).join('');
+
   const ddtHtml = ddts.length === 0
     ? '<p class="muted-small">Nessun DDT collegato a questo cantiere.</p>'
     : ddts.map(d => {
@@ -734,7 +784,17 @@ function renderCantiereEconomicModal(detail) {
           <tr>
             <td>${r.code ? `<code>${escapeHtml(r.code)}</code>` : '<span class="muted-small">-</span>'}</td>
             <td>${escapeHtml(r.description)}</td>
-            <td>${r.qty} ${escapeHtml(r.uom)}</td>
+            <td>
+              <div style="display:flex;gap:4px;align-items:center">
+                <input class="inline-input ddt-qty-input"
+                       type="number" step="0.01" min="0"
+                       style="width:72px"
+                       value="${r.qty}"
+                       data-desc="${escapeHtml(r.description)}"
+                       data-uom="${escapeHtml(r.uom || '')}" />
+                <span class="muted-small">${escapeHtml(r.uom)}</span>
+              </div>
+            </td>
             <td>
               <div style="display:flex;gap:4px;align-items:center">
                 <input class="inline-input ${isMissing ? 'missing' : ''} ddt-price-input"
@@ -743,21 +803,24 @@ function renderCantiereEconomicModal(detail) {
                        placeholder="0.00"
                        data-doc="${escapeHtml(d.doc_number || '')}"
                        data-key="${escapeHtml(r.row_key || '')}" />
-                <button class="btn-ghost btn-save-ddt-price" type="button" style="padding:3px 7px" title="Salva prezzo manuale">💾</button>
+                <button class="btn-ghost btn-save-ddt-price" type="button" style="padding:3px 7px" title="Salva quantità e prezzo manuale">💾</button>
               </div>
             </td>
-            <td><strong>${fmtEur(r.total)}</strong></td>
+            <td><strong class="ddt-row-total" data-val="${Number(r.total) || 0}">${fmtEur(r.total)}</strong></td>
             <td class="muted-small">${escapeHtml(r.source)}</td>
+            <td>${Number(r.total) > 0
+              ? `<button class="btn-ghost btn-add-ddt-row-cost" type="button" style="padding:2px 7px;font-size:11px" title="Aggiungi questa riga DDT ai costi di acquisto" data-doc="${escapeHtml(d.doc_number || '')}" data-date="${escapeHtml(d.doc_date || '')}" data-desc="${escapeHtml(`${r.description} (${r.qty} ${r.uom || ''})`.trim())}" data-amount="${Number(r.total)}">+ Costo</button>`
+              : ''}</td>
           </tr>
         `;
       }).join('');
       return `
-        <div style="margin-bottom:12px">
-          <div><strong>DDT #${fmtDocLink(d.doc_number || '-', d.giobby_url)}</strong> (${escapeHtml(d.doc_date ? fmtDateIt(d.doc_date) : '')}) — <span class="muted-small">${escapeHtml(d.reference || '')} · Totale: <b>${fmtEur(d.total_estimated)}</b></span></div>
+        <div class="ddt-block" style="margin-bottom:12px">
+          <div><strong>DDT #${fmtDocLink(d.doc_number || '-', d.giobby_url)}</strong> (${escapeHtml(d.doc_date ? fmtDateIt(d.doc_date) : '')}) — <span class="muted-small">${escapeHtml(d.reference || '')} · Totale: <b class="ddt-doc-total">${fmtEur(d.total_estimated)}</b></span></div>
           <div class="table-wrap" style="margin-top:6px">
             <table class="data-table">
-              <thead><tr><th>Codice</th><th>Articolo</th><th>Q.tà</th><th>Prezzo Unit. (€)</th><th>Totale</th><th>Fonte</th></tr></thead>
-              <tbody>${righe || '<tr><td colspan="6">Nessuna riga con quantità</td></tr>'}</tbody>
+              <thead><tr><th>Codice</th><th>Articolo</th><th>Q.tà</th><th>Prezzo Unit. (€)</th><th>Totale</th><th>Fonte</th><th></th></tr></thead>
+              <tbody>${righe || '<tr><td colspan="7">Nessuna riga con quantità</td></tr>'}</tbody>
             </table>
           </div>
         </div>
@@ -802,6 +865,35 @@ function renderCantiereEconomicModal(detail) {
     </div>
   ` : '';
 
+  const ftaExtras = detail.fta_extra_suggestions || [];
+  const ddtWarehouse = detail.ddt_warehouse_suggestions || [];
+  const ftaExtrasHtml = (ftaExtras.length > 0 || ddtWarehouse.length > 0) ? `
+    <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);border-radius:8px;padding:8px 10px;margin:8px 0 10px">
+      ${ddtWarehouse.length > 0 ? `
+        <div class="muted-small" style="margin-bottom:6px">📦 <b>Materiale prelevato da magazzino (DDT) non coperto da FTA:</b></div>
+        <div style="display:flex;flex-direction:column;gap:5px;${ftaExtras.length > 0 ? 'margin-bottom:8px' : ''}">
+          ${ddtWarehouse.map((dw, idx) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px">
+              <span><code>${escapeHtml(dw.doc_number)}</code> <b>${escapeHtml(dw.description)}</b> · ${escapeHtml(dw.source)} — <strong>${fmtEur(dw.amount)}</strong></span>
+              <button class="btn-primary btn-add-ddt-wh" data-idx="${idx}" type="button" style="padding:3px 9px;font-size:11px">+ Aggiungi ai costi</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${ftaExtras.length > 0 ? `
+        <div class="muted-small" style="margin-bottom:6px">💡 <b>Voci extra rilevate nelle FTA collegate</b> (es. trasporto, spese accessorie):</div>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          ${ftaExtras.map((ex, idx) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px">
+              <span><code>FTA ${escapeHtml(ex.doc_number)}</code> <b>${escapeHtml(ex.description)}</b> · ${escapeHtml(ex.partner || '-')} — <strong>${fmtEur(ex.amount)}</strong></span>
+              <button class="btn-primary btn-add-fta-extra" data-idx="${idx}" type="button" style="padding:3px 9px;font-size:11px">+ Aggiungi ai costi</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    </div>
+  ` : '';
+
   $('#marg-detail-body').innerHTML = `
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -817,13 +909,13 @@ function renderCantiereEconomicModal(detail) {
     ${mergeHtml}
 
     <div class="econ-section-head">
-      <h4>📈 Documenti di Vendita (${vendite.length})</h4>
+      <h4>📈 Documenti di Vendita (${venditeFatture.length})</h4>
       <span class="muted-small">Totale fatturato reale: <b>${fmtEur(totVenditeRealizzate)}</b></span>
     </div>
     <div class="table-wrap">
       <table class="data-table">
         <thead><tr><th>Tipo</th><th>N° Doc</th><th>Data</th><th>Cliente</th><th>Descrizione</th><th>Importo</th><th>Fonte</th><th></th></tr></thead>
-        <tbody>${venditeRows || '<tr><td colspan="8" class="muted-small">Nessun documento di vendita collegato</td></tr>'}</tbody>
+        <tbody>${venditeRows || '<tr><td colspan="8" class="muted-small">Nessuna fattura di vendita collegata</td></tr>'}</tbody>
       </table>
     </div>
     <form id="form-manual-vendita" class="manual-add-row">
@@ -840,8 +932,8 @@ function renderCantiereEconomicModal(detail) {
     </form>
 
     <div class="econ-section-head">
-      <h4>📉 Documenti &amp; Costi di Acquisto (${acquisti.length})</h4>
-      <span class="muted-small">${escapeHtml(detail.fta_source || '')} · Somma voci in griglia: <b>${fmtEur(totAcquistiGriglia)}</b></span>
+      <h4>📉 Documenti &amp; Costi di Acquisto (${acquistiCosti.length})</h4>
+      <span class="muted-small">${escapeHtml(detail.fta_source || '')} · Totale costi contabili: <b>${fmtEur(totAcquistiGriglia)}</b></span>
     </div>
     <div class="table-wrap">
       <table class="data-table">
@@ -849,6 +941,7 @@ function renderCantiereEconomicModal(detail) {
         <tbody>${acquistiRows || '<tr><td colspan="8" class="muted-small">Nessun documento di acquisto collegato</td></tr>'}</tbody>
       </table>
     </div>
+    ${ftaExtrasHtml}
     <form id="form-manual-acquisto" class="manual-add-row">
       <select name="tipo">
         <option value="FTA Manuale">FTA / Fattura Acquisto</option>
@@ -865,8 +958,17 @@ function renderCantiereEconomicModal(detail) {
     </form>
 
     <div class="econ-section-head">
-      <h4>📦 Materiali in DDT — Prezzi digitabili manualmente (${ddts.length} documenti)</h4>
+      <h4>🚚 Logistica &amp; Ordini (${logisticaDocs.length} doc · ${ddts.length} DDT dettagliati)</h4>
+      <span class="muted-small">Ordini (OC/OF) e DDT separati dai totali contabili</span>
     </div>
+    ${logisticaDocs.length > 0 ? `
+      <div class="table-wrap" style="margin-bottom:10px">
+        <table class="data-table">
+          <thead><tr><th>Tipo</th><th>N° Doc</th><th>Data</th><th>Controparte</th><th>Riferimento</th><th>Stato</th><th>Ambito</th><th></th></tr></thead>
+          <tbody>${logisticaRows}</tbody>
+        </table>
+      </div>
+    ` : ''}
     ${ddtHtml}
 
     <div style="margin-top:14px;text-align:right">
@@ -944,6 +1046,82 @@ function renderCantiereEconomicModal(detail) {
   bindManualForm('#form-manual-vendita', 'vendita');
   bindManualForm('#form-manual-acquisto', 'acquisto');
 
+  $('#marg-detail-body').querySelectorAll('.btn-add-ddt-wh').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const dw = ddtWarehouse[Number(btn.dataset.idx)];
+      if (!dw) return;
+      try {
+        const updated = await api('/api/hub/cantiere-economico/manual-entry', {
+          method: 'POST',
+          body: JSON.stringify({
+            cantiere_id: c.id,
+            side: 'acquisto',
+            tipo: dw.tipo,
+            doc_number: dw.doc_number,
+            doc_date: dw.doc_date,
+            partner: dw.partner,
+            description: dw.description,
+            amount: dw.amount
+          })
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
+
+  $('#marg-detail-body').querySelectorAll('.btn-add-ddt-row-cost').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        const updated = await api('/api/hub/cantiere-economico/manual-entry', {
+          method: 'POST',
+          body: JSON.stringify({
+            cantiere_id: c.id,
+            side: 'acquisto',
+            tipo: 'Materiale Manuale',
+            doc_number: btn.dataset.doc ? `DDT ${btn.dataset.doc}` : '',
+            doc_date: btn.dataset.date || '',
+            partner: 'Magazzino Interno',
+            description: btn.dataset.desc || 'Materiale da DDT',
+            amount: Number(btn.dataset.amount) || 0
+          })
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
+
+  $('#marg-detail-body').querySelectorAll('.btn-add-fta-extra').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const ex = ftaExtras[Number(btn.dataset.idx)];
+      if (!ex) return;
+      try {
+        const updated = await api('/api/hub/cantiere-economico/manual-entry', {
+          method: 'POST',
+          body: JSON.stringify({
+            cantiere_id: c.id,
+            side: 'acquisto',
+            tipo: ex.tipo,
+            doc_number: ex.doc_number,
+            doc_date: ex.doc_date,
+            partner: ex.partner,
+            description: ex.description,
+            amount: ex.amount
+          })
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
+
   $('#marg-detail-body').querySelectorAll('.btn-del-man').forEach(btn => {
     btn.addEventListener('click', async () => {
       try {
@@ -989,9 +1167,49 @@ function renderCantiereEconomicModal(detail) {
     }
   });
 
+  const recalcDdtRow = (tr) => {
+    if (!tr) return;
+    const qtyInp = tr.querySelector('.ddt-qty-input');
+    const priceInp = tr.querySelector('.ddt-price-input');
+    const qty = Number(qtyInp?.value) || 0;
+    const unit = Number(priceInp?.value) || 0;
+    const rowTot = Math.round(qty * unit * 100) / 100;
+    const rowTotEl = tr.querySelector('.ddt-row-total');
+    if (rowTotEl) {
+      rowTotEl.dataset.val = String(rowTot);
+      rowTotEl.textContent = fmtEur(rowTot);
+    }
+    const addCostBtn = tr.querySelector('.btn-add-ddt-row-cost');
+    if (addCostBtn) {
+      addCostBtn.dataset.amount = String(rowTot);
+      if (qtyInp) {
+        addCostBtn.dataset.desc = `${qtyInp.dataset.desc || ''} (${qty} ${qtyInp.dataset.uom || ''})`.trim();
+      }
+    }
+    const block = tr.closest('.ddt-block');
+    const docTotEl = block?.querySelector('.ddt-doc-total');
+    if (docTotEl && block) {
+      let sum = 0;
+      block.querySelectorAll('.ddt-row-total').forEach(el => { sum += Number(el.dataset.val) || 0; });
+      docTotEl.textContent = fmtEur(Math.round(sum * 100) / 100);
+    }
+  };
+
+  $('#marg-detail-body').querySelectorAll('.ddt-price-input, .ddt-qty-input').forEach(inp => {
+    inp.addEventListener('input', () => recalcDdtRow(inp.closest('tr')));
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        inp.closest('tr')?.querySelector('.btn-save-ddt-price')?.click();
+      }
+    });
+  });
+
   $('#marg-detail-body').querySelectorAll('.btn-save-ddt-price').forEach(btn => {
     btn.addEventListener('click', async () => {
-      const inp = btn.parentElement.querySelector('.ddt-price-input');
+      const tr = btn.closest('tr');
+      const inp = tr?.querySelector('.ddt-price-input');
+      const qtyInp = tr?.querySelector('.ddt-qty-input');
       try {
         const updated = await api('/api/hub/cantiere-economico/ddt-price', {
           method: 'POST',
@@ -1000,6 +1218,7 @@ function renderCantiereEconomicModal(detail) {
             doc_number: inp.dataset.doc,
             row_key: inp.dataset.key,
             unit_price: inp.value,
+            qty: qtyInp?.value ?? null,
             live_fta: true
           })
         });

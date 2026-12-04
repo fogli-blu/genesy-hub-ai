@@ -66,6 +66,7 @@ import {
   addScadenza,
   deleteScadenza,
   saveDdtPriceOverride,
+  syncManualEntryFromDdtRow,
   upsertManualEconomicEntry,
   deleteManualEconomicEntry,
   excludeEconomicDoc,
@@ -439,7 +440,26 @@ const server = http.createServer(async (req, res) => {
       if (urlPath === '/api/hub/cantiere-economico/ddt-price' && req.method === 'POST') {
         const body = await readJsonBody(req);
         saveDdtPriceOverride(body, user, config);
-        const out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: body.live_fta === true }, user, config);
+        let out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: body.live_fta === true }, user, config);
+        if (out.ok && body.row_key) {
+          for (const d of (out.ddt_dettaglio || [])) {
+            const matchedRow = (d.rows || []).find(r => r.row_key === body.row_key);
+            if (matchedRow) {
+              const synced = syncManualEntryFromDdtRow({
+                cantiere_id: body.cantiere_id,
+                doc_number: d.doc_number,
+                description: matchedRow.description,
+                qty: matchedRow.qty,
+                uom: matchedRow.uom,
+                total: matchedRow.total
+              }, user, config);
+              if (synced) {
+                out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: body.live_fta === true }, user, config);
+              }
+              break;
+            }
+          }
+        }
         return sendJson(res, out.ok ? 200 : 400, out);
       }
 
