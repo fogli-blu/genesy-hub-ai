@@ -2027,10 +2027,11 @@ async function loadMagazzinoListini() {
       : '<tr><th>Codice</th><th>Prodotto</th><th>Categoria / Fornitore</th><th>Magazzino</th><th>Giacenza Giobby</th><th>Prezzo Giobby</th><th>Prezzo Conciliato</th><th>Scostamento</th><th>Valore Stimato</th><th>Stato</th><th></th></tr>';
   }
 
-  tbody.innerHTML = '<tr><td colspan="11">Caricamento magazzino G26 e listini in corso...</td></tr>';
-  if (grid) grid.innerHTML = '<div class="muted-small">Caricamento magazzino G26 e listini in corso...</div>';
+  const storage = $('#ml-storage')?.value || 'G26,CCIW';
+  tbody.innerHTML = '<tr><td colspan="11">Caricamento magazzini G26 / CCIW e listini in corso...</td></tr>';
+  if (grid) grid.innerHTML = '<div class="muted-small">Caricamento magazzini G26 / CCIW e listini in corso...</div>';
   try {
-    const data = await api(`/api/hub/magazzino-listini?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&category=${encodeURIComponent(category)}&supplier=${encodeURIComponent(supplier)}&limit=250`);
+    const data = await api(`/api/hub/magazzino-listini?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&category=${encodeURIComponent(category)}&supplier=${encodeURIComponent(supplier)}&storage=${encodeURIComponent(storage)}&limit=500`);
     populateMlSelect('#ml-category', data.categories, 'Tutte le categorie', category);
     populateMlSelect('#ml-supplier', data.suppliers, 'Tutti i fornitori', supplier);
     const s = data.summary || {};
@@ -2142,16 +2143,18 @@ $('#ml-export-xlsx')?.addEventListener('click', async () => {
   const filter = $('#ml-filter')?.value || 'all';
   const category = $('#ml-category')?.value || '';
   const supplier = $('#ml-supplier')?.value || '';
+  const storage = $('#ml-storage')?.value || 'G26,CCIW';
   const pricelist = $('#ml-pricelist-mode')?.value || 'acquisto';
   try {
     await downloadCsvWithAuth(
-      `/api/hub/magazzino-listini/export.xlsx?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&category=${encodeURIComponent(category)}&supplier=${encodeURIComponent(supplier)}&pricelist=${encodeURIComponent(pricelist)}`,
-      `listino_${pricelist}_g26_${new Date().toISOString().slice(0, 10)}.xlsx`
+      `/api/hub/magazzino-listini/export.xlsx?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&category=${encodeURIComponent(category)}&supplier=${encodeURIComponent(supplier)}&storage=${encodeURIComponent(storage)}&pricelist=${encodeURIComponent(pricelist)}`,
+      `listino_${pricelist}_${storage.replace(',', '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`
     );
   } catch (err) {
     alert(err.message);
   }
 });
+$('#ml-storage')?.addEventListener('change', loadMagazzinoListini);
 $('#ml-pricelist-mode')?.addEventListener('change', loadMagazzinoListini);
 $('#ml-filter')?.addEventListener('change', loadMagazzinoListini);
 $('#ml-category')?.addEventListener('change', loadMagazzinoListini);

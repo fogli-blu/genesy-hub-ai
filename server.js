@@ -718,8 +718,9 @@ const server = http.createServer(async (req, res) => {
         const filter = parsedUrl.searchParams.get('filter') || 'all';
         const category = parsedUrl.searchParams.get('category') || '';
         const supplier = parsedUrl.searchParams.get('supplier') || '';
-        const limit = Number(parsedUrl.searchParams.get('limit')) || 250;
-        return sendJson(res, 200, await getMagazzinoListiniOverview({ q, filter, category, supplier, limit }, user, config));
+        const storage = parsedUrl.searchParams.get('storage') || 'G26,CCIW';
+        const limit = Number(parsedUrl.searchParams.get('limit')) || 500;
+        return sendJson(res, 200, await getMagazzinoListiniOverview({ q, filter, category, supplier, storage, limit }, user, config));
       }
 
       if (urlPath === '/api/hub/magazzino-listini/export.xlsx' && req.method === 'GET') {
@@ -727,8 +728,9 @@ const server = http.createServer(async (req, res) => {
         const filter = parsedUrl.searchParams.get('filter') || 'all';
         const category = parsedUrl.searchParams.get('category') || '';
         const supplier = parsedUrl.searchParams.get('supplier') || '';
+        const storage = parsedUrl.searchParams.get('storage') || 'G26,CCIW';
         const pricelist = parsedUrl.searchParams.get('pricelist') || 'acquisto';
-        const data = await getMagazzinoListiniOverview({ q, filter, category, supplier, limit: 1000 }, user, config);
+        const data = await getMagazzinoListiniOverview({ q, filter, category, supplier, storage, limit: 1000 }, user, config);
         if (!data.ok) return sendJson(res, 500, data);
 
         if (pricelist === 'posatori' || pricelist === 'privati') {

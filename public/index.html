@@ -615,8 +615,13 @@
           <option value="posatori">🛠️ Listino Posatori (+30%)</option>
           <option value="privati">🏠 Listino Privati (+60%)</option>
         </select>
+        <select id="ml-storage" style="max-width:210px">
+          <option value="G26,CCIW">🏭 G26 + CCIW (Tutti)</option>
+          <option value="G26">🏭 Solo G26 (Giacenza 26)</option>
+          <option value="CCIW">🏭 Solo CCIW (CV Italwood)</option>
+        </select>
         <select id="ml-filter" style="max-width:250px">
-          <option value="all">Tutti i prodotti G26</option>
+          <option value="all">Tutti i prodotti</option>
           <option value="da_aggiornare">🔴 Prezzo Giobby da aggiornare</option>
           <option value="allineati">🟢 Prezzi allineati (Conciliazione)</option>
           <option value="con_giacenza">📦 Solo prodotti con giacenza &gt; 0</option>
@@ -630,7 +635,7 @@
       <div id="ml-summary" class="summary-cards"></div>
       <div class="card">
         <div class="card-header-row">
-          <h3 style="margin:0">Magazzino G26 (Giacenza 26): Listino Giobby vs Conciliazione Prodotti</h3>
+          <h3 style="margin:0">Magazzini G26 + CCIW: Listino Unico Hub AI vs Giobby</h3>
           <div class="view-mode-switch" role="group" aria-label="Modalità visualizzazione magazzino">
             <button id="ml-mode-table" class="btn-ghost view-mode-btn active" type="button">📋 Tabella</button>
             <button id="ml-mode-grid" class="btn-ghost view-mode-btn" type="button">🗂️ Griglia</button>
