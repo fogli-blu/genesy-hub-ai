@@ -62,7 +62,9 @@ import {
   deleteScadenza,
   saveDdtPriceOverride,
   upsertManualEconomicEntry,
-  deleteManualEconomicEntry
+  deleteManualEconomicEntry,
+  mergeCommesse,
+  unmergeCommessa
 } from './lib/genesy-hub-store.js';
 import {
   computeMarginalitaAndCashflow,
@@ -448,6 +450,22 @@ const server = http.createServer(async (req, res) => {
         const deleted = deleteManualEconomicEntry(cid, id, config);
         const out = await getCantiereEconomicDetail(cid, { liveFta: false }, user, config);
         return sendJson(res, deleted && out.ok ? 200 : 404, out);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/merge' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const merged = mergeCommesse(body.primary_id, body.child_ids || body.child_id, config);
+        if (!merged) return sendJson(res, 400, { ok: false, error: 'Seleziona un ordine valido da accorpare.' });
+        const out = await getCantiereEconomicDetail(body.primary_id, { liveFta: body.live_fta === true }, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/merge' && req.method === 'DELETE') {
+        const pid = parsedUrl.searchParams.get('primary_id') || '';
+        const ch = parsedUrl.searchParams.get('child_id') || '';
+        const ok = unmergeCommessa(pid, ch, config);
+        const out = await getCantiereEconomicDetail(pid, { liveFta: false }, user, config);
+        return sendJson(res, ok && out.ok ? 200 : 404, out);
       }
 
       if (urlPath === '/api/hub/listini' && req.method === 'GET') {

@@ -621,8 +621,10 @@ async function loadMarginalita() {
       const tr = document.createElement('tr');
       const pctStr = c.margine_pct !== null ? ` (${c.margine_pct}%)` : '';
       const cls = c.margine_euro >= 0 ? 'badge-ok' : 'badge-err';
+      const mergedCount = (c.merged_children || []).length;
+      const mergedBadge = mergedCount > 0 ? ` <span class="pill" title="Accorpati ${mergedCount} ordini dello stesso cliente" style="font-size:11px;padding:1px 6px">🔗 +${mergedCount}</span>` : '';
       tr.innerHTML = `
-        <td><strong>${escapeHtml(c.titolo)}</strong>${c.codice ? ` <code style="margin-left:4px">${escapeHtml(c.codice)}</code>` : ''}</td>
+        <td><strong>${escapeHtml(c.titolo)}</strong>${c.codice ? ` <code style="margin-left:4px">${escapeHtml(c.codice)}</code>` : ''}${mergedBadge}</td>
         <td><code>${escapeHtml(c.codice || '-')}</code></td>
         <td>${escapeHtml(c.stato_sal || '-')}</td>
         <td>${fmtEur(c.ricavo_previsto)}</td>
@@ -760,6 +762,37 @@ function renderCantiereEconomicModal(detail) {
 
   const guadReal = Number(c.guadagno_realizzato ?? 0);
   const guadClass = guadReal >= 0 ? 'badge-ok' : 'badge-err';
+  const codiciLabel = (c.codici_accorpati && c.codici_accorpati.length > 1)
+    ? c.codici_accorpati.join(' + ')
+    : (c.codice || '');
+  $('#marg-detail-title').textContent = `${c.titolo} ${codiciLabel ? `[${codiciLabel}]` : ''}`;
+
+  const mergedChildren = c.merged_children || [];
+  const candidates = c.same_client_candidates || [];
+  const mergeHtml = (mergedChildren.length > 0 || candidates.length > 0) ? `
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.09);border-radius:8px;padding:8px 10px;margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <span class="muted-small">🔗 Ordini accorpati:</span>
+        ${mergedChildren.length > 0
+          ? mergedChildren.map(ch => `
+              <span class="pill" style="display:inline-flex;align-items:center;gap:5px">
+                <code>${escapeHtml(ch.codice || ch.id)}</code> ${escapeHtml(ch.titolo)} (${fmtEur(ch.ricavo_previsto)})
+                <button class="btn-ghost btn-unmerge-commessa" data-child="${escapeHtml(ch.id)}" type="button" title="Separa ordine" style="padding:0 4px;line-height:1">✕</button>
+              </span>
+            `).join('')
+          : '<span class="muted-small">nessuno</span>'}
+      </div>
+      ${candidates.length > 0 ? `
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <select id="sel-merge-child" style="max-width:280px">
+            <option value="">+ Accorpa ordine dello stesso cliente (${candidates.length})...</option>
+            ${candidates.map(cand => `<option value="${escapeHtml(cand.id)}">[${escapeHtml(cand.codice || '-')}] ${escapeHtml(cand.titolo)} — ${fmtEur(cand.ricavo_previsto)}${cand.is_storico ? ' (Storico)' : ''}</option>`).join('')}
+          </select>
+          <button id="btn-merge-commessa" class="btn-primary" type="button" style="padding:4px 10px">Accorpa</button>
+        </div>
+      ` : ''}
+    </div>
+  ` : '';
 
   $('#marg-detail-body').innerHTML = `
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px">
@@ -772,6 +805,7 @@ function renderCantiereEconomicModal(detail) {
       </div>
       <button id="btn-export-cantiere-csv" class="btn-ghost" type="button">📥 Esporta Excel Cantiere</button>
     </div>
+    ${mergeHtml}
 
     <div class="econ-section-head">
       <h4>📈 Documenti di Vendita (${vendite.length})</h4>
@@ -830,6 +864,36 @@ function renderCantiereEconomicModal(detail) {
       <button id="btn-ask-ai-detail" class="btn-primary" type="button">🤖 Chiedi analisi completa all'AI</button>
     </div>
   `;
+
+  $('#btn-merge-commessa')?.addEventListener('click', async () => {
+    const childId = $('#sel-merge-child')?.value;
+    if (!childId) return alert('Seleziona prima un ordine da accorpare.');
+    try {
+      const updated = await api('/api/hub/cantiere-economico/merge', {
+        method: 'POST',
+        body: JSON.stringify({ primary_id: c.id, child_id: childId, live_fta: true })
+      });
+      renderCantiereEconomicModal(updated);
+      loadMarginalita();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  $('#marg-detail-body').querySelectorAll('.btn-unmerge-commessa').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      try {
+        const updated = await api(
+          `/api/hub/cantiere-economico/merge?primary_id=${encodeURIComponent(c.id)}&child_id=${encodeURIComponent(btn.dataset.child)}`,
+          { method: 'DELETE' }
+        );
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
 
   $('#btn-export-cantiere-csv')?.addEventListener('click', async () => {
     try {

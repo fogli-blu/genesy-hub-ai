@@ -4859,5 +4859,161 @@
     "144",
     "170",
     "139"
-  ]
+  ],
+  "ddt_price_overrides": {
+    "GEN-Q-1775141145569": {
+      "202::dental trey spc planato": {
+        "doc_number": "202",
+        "unit_price": 16,
+        "note": "Fatt. Italwood 260002520 del 07/05/2026 (52 - 36)",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:34:42.046Z"
+      },
+      "202::dental trey spc pera": {
+        "doc_number": "202",
+        "unit_price": 16,
+        "note": "Fatt. Italwood 260002520 del 07/05/2026 (52 - 36)",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:34:42.053Z"
+      },
+      "202::dental trey spc magia": {
+        "doc_number": "202",
+        "unit_price": 16,
+        "note": "Fatt. Italwood 260002520 del 07/05/2026 (52 - 36)",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:34:42.059Z"
+      },
+      "202::dental trey nylon": {
+        "doc_number": "202",
+        "unit_price": 0.32,
+        "note": "Fatt. Italwood 260002520 del 07/05/2026 (1 - 0,68)",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:34:42.067Z"
+      },
+      "202::dental trey bt planato": {
+        "doc_number": "202",
+        "unit_price": 2.72,
+        "note": "Fatt. Italwood 260002987 del 29/05/2026 (8,50 - 5,78)",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:34:42.074Z"
+      },
+      "202::dental trey bt pera": {
+        "doc_number": "202",
+        "unit_price": 2.72,
+        "note": "Fatt. Italwood 260002987 del 29/05/2026 (8,50 - 5,78)",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:34:42.081Z"
+      },
+      "202::dental trey bt magia": {
+        "doc_number": "202",
+        "unit_price": 2.72,
+        "note": "Fatt. Italwood 260002987 del 29/05/2026 (8,50 - 5,78)",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:34:42.087Z"
+      },
+      "202::dental trey giunto pera": {
+        "doc_number": "202",
+        "unit_price": 8.96,
+        "note": "Fatt. Italwood 260002987 del 29/05/2026 (28 - 19,04)",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:34:42.094Z"
+      },
+      "202::dental trey base lvt pera": {
+        "doc_number": "202",
+        "unit_price": 4.16,
+        "note": "Fatt. Italwood 260002987 del 29/05/2026 (13 - 8,84)",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:34:42.101Z"
+      }
+    },
+    "GEN-Q-1791562626038": {
+      "529::yuri calleo parq.": {
+        "doc_number": "529",
+        "unit_price": 0.32,
+        "note": "Fatt. Italwood 260005765 del 26/10/2026",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:51:25.927Z"
+      }
+    },
+    "GEN-Q-1788761484139": {
+      "424::giacomo monti parq": {
+        "doc_number": "424",
+        "unit_price": 9.6,
+        "note": "Fatt. 260004864 del 08/09/2026",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:51:25.939Z"
+      }
+    },
+    "GEN-Q-1785260776129": {
+      "380::sotbarvapmy100h50ml100nex": {
+        "doc_number": "380",
+        "unit_price": 0.32,
+        "note": "Fatt. Italwood 260005866 del 29/10/2026",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:51:25.949Z"
+      }
+    },
+    "GEN-Q-1778051626505": {
+      "351::estaccclipsaccpz01bor": {
+        "doc_number": "351",
+        "unit_price": 0.384,
+        "note": "Fatt. Italwood 260005866 del 29/10/2026",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:51:25.957Z"
+      }
+    },
+    "GEN-Q-1780474536202": {
+      "496::cavallucci .parq": {
+        "doc_number": "496",
+        "unit_price": 0.32,
+        "note": "Fatt. Italwood 260005866 del 29/10/2026",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:51:25.965Z"
+      }
+    },
+    "GEN-Q-1777902208008": {
+      "296::wpc lw08 favignana": {
+        "doc_number": "296",
+        "unit_price": 44,
+        "note": "Fatt. 2430 del 30/08/2026",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:51:25.973Z"
+      }
+    },
+    "GEN-Q-1774902080520": {
+      "127::estaccclipsaccpz01bor": {
+        "doc_number": "127",
+        "unit_price": 0.384,
+        "note": "Fatt. Italwood 260005866 del 29/10/2026",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:51:25.983Z"
+      }
+    },
+    "GEN-Q-1770801160597": {
+      "399::grassi valentina nuovo": {
+        "doc_number": "399",
+        "unit_price": 66,
+        "note": "Fatt. 114/00 del 25/08/2026",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:51:25.990Z"
+      }
+    },
+    "GEN-Q-1770760302665": {
+      "183::elena veschi italp": {
+        "doc_number": "183",
+        "unit_price": 1.512,
+        "note": "Fatt. 260796 del 24/05/2026 (3,36 -50% -10%)",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:51:25.997Z"
+      },
+      "183::elena veschi bas": {
+        "doc_number": "183",
+        "unit_price": 0,
+        "note": "Fatt. 260796 del 24/05/2026 (inclusa con basamento)",
+        "updated_by": "AI_AGENT",
+        "updated_at": "2026-12-04T06:51:26.005Z"
+      }
+    }
+  },
+  "commesse_accorpamenti": {}
 }
