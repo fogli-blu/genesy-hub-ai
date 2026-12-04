@@ -68,6 +68,8 @@ import {
   saveDdtPriceOverride,
   upsertManualEconomicEntry,
   deleteManualEconomicEntry,
+  excludeEconomicDoc,
+  restoreExcludedEconomicDoc,
   mergeCommesse,
   unmergeCommessa
 } from './lib/genesy-hub-store.js';
@@ -470,6 +472,22 @@ const server = http.createServer(async (req, res) => {
         const ch = parsedUrl.searchParams.get('child_id') || '';
         const ok = unmergeCommessa(pid, ch, config);
         const out = await getCantiereEconomicDetail(pid, { liveFta: false }, user, config);
+        return sendJson(res, ok && out.ok ? 200 : 404, out);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/exclude-doc' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const ok = excludeEconomicDoc(body.cantiere_id, body.doc_id, config);
+        if (!ok) return sendJson(res, 400, { ok: false, error: 'Dati non validi' });
+        const out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: body.live_fta === true }, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/exclude-doc' && req.method === 'DELETE') {
+        const cid = parsedUrl.searchParams.get('cantiere_id') || '';
+        const did = parsedUrl.searchParams.get('doc_id') || '*';
+        const ok = restoreExcludedEconomicDoc(cid, did, config);
+        const out = await getCantiereEconomicDetail(cid, { liveFta: false }, user, config);
         return sendJson(res, ok && out.ok ? 200 : 404, out);
       }
 

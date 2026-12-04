@@ -704,7 +704,9 @@ function renderCantiereEconomicModal(detail) {
       <td>${escapeHtml(v.description || '-')}</td>
       <td><strong>${fmtEur(v.amount)}</strong>${v.counts_in_realized ? '' : ' <span class="muted-small">(non sommato)</span>'}</td>
       <td class="muted-small">${escapeHtml(v.source || '')}</td>
-      <td>${v.is_manual ? `<button class="btn-ghost btn-del-man" data-id="${escapeHtml(v.id)}" type="button" style="padding:2px 6px">✕</button>` : ''}</td>
+      <td>${v.is_manual
+        ? `<button class="btn-ghost btn-del-man" data-id="${escapeHtml(v.id)}" type="button" style="padding:2px 6px" title="Elimina voce manuale">✕</button>`
+        : (v.id ? `<button class="btn-ghost btn-exclude-doc" data-id="${escapeHtml(v.id)}" data-label="${escapeHtml(`${v.tipo} ${v.doc_number || ''}`)}" type="button" style="padding:2px 6px" title="Escludi refuso da questo cantiere">✕</button>` : '')}</td>
     </tr>
   `).join('');
 
@@ -717,7 +719,9 @@ function renderCantiereEconomicModal(detail) {
       <td>${escapeHtml(a.description || '-')}</td>
       <td><strong>${fmtEur(a.amount)}</strong></td>
       <td class="muted-small">${escapeHtml(a.source || '')}</td>
-      <td>${a.is_manual ? `<button class="btn-ghost btn-del-man" data-id="${escapeHtml(a.id)}" type="button" style="padding:2px 6px">✕</button>` : ''}</td>
+      <td>${a.is_manual
+        ? `<button class="btn-ghost btn-del-man" data-id="${escapeHtml(a.id)}" type="button" style="padding:2px 6px" title="Elimina voce manuale">✕</button>`
+        : (a.id ? `<button class="btn-ghost btn-exclude-doc" data-id="${escapeHtml(a.id)}" data-label="${escapeHtml(`${a.tipo} ${a.doc_number || ''}`)}" type="button" style="padding:2px 6px" title="Escludi refuso da questo cantiere">✕</button>` : '')}</td>
     </tr>
   `).join('');
 
@@ -767,6 +771,10 @@ function renderCantiereEconomicModal(detail) {
     : (c.codice || '');
   $('#marg-detail-title').textContent = `${c.titolo} ${codiciLabel ? `[${codiciLabel}]` : ''}`;
 
+  const excludedCount = (detail.excluded_docs || []).length;
+  const excludedHtml = excludedCount > 0
+    ? `<div class="muted-small" style="margin-bottom:10px">🚫 <b>${excludedCount}</b> refuso/i escluso/i da questo cantiere <button id="btn-restore-excluded" class="btn-ghost" type="button" style="padding:2px 8px;margin-left:6px">Ripristina tutti</button></div>`
+    : '';
   const mergedChildren = c.merged_children || [];
   const candidates = c.same_client_candidates || [];
   const mergeHtml = (mergedChildren.length > 0 || candidates.length > 0) ? `
@@ -805,6 +813,7 @@ function renderCantiereEconomicModal(detail) {
       </div>
       <button id="btn-export-cantiere-csv" class="btn-ghost" type="button">📥 Esporta Excel Cantiere</button>
     </div>
+    ${excludedHtml}
     ${mergeHtml}
 
     <div class="econ-section-head">
@@ -948,6 +957,36 @@ function renderCantiereEconomicModal(detail) {
         alert(err.message);
       }
     });
+  });
+
+  $('#marg-detail-body').querySelectorAll('.btn-exclude-doc').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const label = btn.dataset.label || btn.dataset.id;
+      if (!confirm(`Escludere "${label}" come refuso da questo cantiere?`)) return;
+      try {
+        const updated = await api('/api/hub/cantiere-economico/exclude-doc', {
+          method: 'POST',
+          body: JSON.stringify({ cantiere_id: c.id, doc_id: btn.dataset.id })
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
+
+  $('#btn-restore-excluded')?.addEventListener('click', async () => {
+    try {
+      const updated = await api(
+        `/api/hub/cantiere-economico/exclude-doc?cantiere_id=${encodeURIComponent(c.id)}&doc_id=*`,
+        { method: 'DELETE' }
+      );
+      renderCantiereEconomicModal(updated);
+      loadMarginalita();
+    } catch (err) {
+      alert(err.message);
+    }
   });
 
   $('#marg-detail-body').querySelectorAll('.btn-save-ddt-price').forEach(btn => {

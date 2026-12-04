@@ -5015,5 +5015,10 @@
       }
     }
   },
-  "commesse_accorpamenti": {}
+  "commesse_accorpamenti": {},
+  "excluded_docs": {
+    "cantiere-ord-genesy-Q-1770801160597": [
+      "DOC-FTV-11091"
+    ]
+  }
 }
