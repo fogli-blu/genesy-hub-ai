@@ -187,7 +187,6 @@ function recordFailedLogin(ip) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const config = loadConfig();
   const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
   const urlPath = parsedUrl.pathname;
 
@@ -199,6 +198,8 @@ const server = http.createServer(async (req, res) => {
   if (urlPath === '/api/health' && req.method === 'GET') {
     return sendJson(res, 200, { ok: true, status: 'up', ts: new Date().toISOString() });
   }
+
+  const config = loadConfig();
 
   if (urlPath.startsWith('/api/')) {
     try {
