@@ -5050,5 +5050,11 @@
     "cantiere-ord-genesy-Q-1770801160597": [
       "DOC-FTV-11091"
     ]
-  }
+  },
+  "regia_lavorazioni": [],
+  "regia_pose_overrides": {},
+  "regia_work_overrides": {},
+  "regia_mat_overrides": {},
+  "regia_included_commesse": [],
+  "ddt_product_aliases": {}
 }

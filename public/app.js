@@ -2167,11 +2167,144 @@ const ML_STATE_BADGE = {
 };
 
 function setMlDisplayMode(mode) {
-  const isGrid = mode !== 'table';
+  const isGrid = mode === 'grid';
+  const isAliases = mode === 'ddt-aliases';
   $('#ml-mode-grid')?.classList.toggle('active', isGrid);
-  $('#ml-mode-table')?.classList.toggle('active', !isGrid);
+  $('#ml-mode-table')?.classList.toggle('active', mode === 'table');
+  $('#ml-mode-ddt-aliases')?.classList.toggle('active', isAliases);
   $('#ml-grid-wrap')?.classList.toggle('hidden', !isGrid);
-  $('#ml-table-wrap')?.classList.toggle('hidden', isGrid);
+  $('#ml-table-wrap')?.classList.toggle('hidden', isGrid || isAliases);
+  $('#ml-ddt-aliases-wrap')?.classList.toggle('hidden', !isAliases);
+  if (isAliases) loadDdtAliasesPanel();
+}
+
+async function loadDdtAliasesPanel() {
+  const wrap = $('#ml-ddt-aliases-wrap');
+  if (!wrap) return;
+  wrap.innerHTML = '<div class="muted-small" style="padding:12px">Caricamento righe DDT non codificate (solo commesse e cantieri attivi)...</div>';
+  try {
+    const data = await api('/api/hub/ddt-aliases');
+    const dl = $('#ml-catalog-datalist');
+    const catalogByCode = new Map();
+    if (dl && Array.isArray(mlCache)) {
+      dl.innerHTML = mlCache.map(it => {
+        const c = String(it.codice || '').trim();
+        const p = it.prezzo_conciliato > 0 ? it.prezzo_conciliato : it.prezzo_giobby;
+        if (c) catalogByCode.set(c.toLowerCase(), { code: c, desc: it.descrizione || '', price: Number(p) || 0 });
+        return `<option value="${escapeHtml(c)}">${escapeHtml(it.descrizione || '')}${p > 0 ? ` (€ ${Number(p).toFixed(2)})` : ''}</option>`;
+      }).join('');
+    }
+    const unmapped = data.unmapped || [];
+    const aliases = data.aliases || [];
+    wrap.innerHTML = `
+      <div style="margin-bottom:16px">
+        <div class="muted-small" style="margin-bottom:8px">
+          Righe DDT <strong>Non in listino</strong> presenti su <strong>commesse/cantieri attivi</strong> (${unmapped.length}). Associando un codice di catalogo o un prezzo, verrà riutilizzato automaticamente su tutti i DDT futuri con la stessa descrizione.
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Codice DDT</th>
+                <th>Descrizione DDT</th>
+                <th>Commesse / DDT</th>
+                <th>Q.tà</th>
+                <th>Associa a codice catalogo</th>
+                <th>Prezzo €</th>
+                <th>Azione</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${unmapped.length === 0 ? '<tr><td colspan="7" class="muted-small">Nessuna riga DDT non in listino sulle commesse attive.</td></tr>' : unmapped.map((r, i) => `
+                <tr data-alias-idx="${i}">
+                  <td class="mono">${escapeHtml(r.raw_code || '-')}</td>
+                  <td>${escapeHtml(r.raw_description || '-')}</td>
+                  <td class="muted-small">${escapeHtml(r.commesse.slice(0, 4).join(', '))}${r.commesse.length > 4 ? ` +${r.commesse.length - 4}` : ''}<br>${escapeHtml(r.ddt_numbers.slice(0, 2).join(', '))}</td>
+                  <td>${r.total_qty} ${escapeHtml(r.uom || '')}</td>
+                  <td><input class="inline-input ddt-alias-target" list="ml-catalog-datalist" placeholder="Codice catalogo..." style="width:170px" /></td>
+                  <td><input class="inline-input ddt-alias-price" type="number" step="0.01" min="0" placeholder="0.00" style="width:90px" /></td>
+                  <td><button class="btn-primary btn-save-ddt-alias" type="button" style="padding:4px 10px">💾 Associa</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h4 style="margin:8px 0">Alias salvati (${aliases.length})</h4>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Codice / Descrizione DDT</th><th>Associato a</th><th>Prezzo €</th><th>Aggiornato</th><th></th></tr></thead>
+            <tbody>
+              ${aliases.length === 0 ? '<tr><td colspan="5" class="muted-small">Nessun alias salvato.</td></tr>' : aliases.map(a => `
+                <tr>
+                  <td><span class="mono">${escapeHtml(a.raw_code || '-')}</span> · ${escapeHtml(a.raw_description || '-')}</td>
+                  <td><span class="mono">${escapeHtml(a.target_code || '-')}</span> ${escapeHtml(a.target_description || '')}</td>
+                  <td>${a.unit_price != null ? `€ ${Number(a.unit_price).toFixed(2)}` : 'da listino'}</td>
+                  <td class="muted-small">${escapeHtml(a.updated_by || '')}</td>
+                  <td><button class="btn-ghost btn-del-ddt-alias" data-alias-key="${escapeHtml(a.key)}" type="button" title="Elimina alias">🗑️</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    wrap.querySelectorAll('.ddt-alias-target').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const hit = catalogByCode.get(inp.value.trim().toLowerCase());
+        const priceInp = inp.closest('tr')?.querySelector('.ddt-alias-price');
+        if (hit && hit.price > 0 && priceInp && !priceInp.value) {
+          priceInp.value = hit.price.toFixed(2);
+        }
+      });
+    });
+    wrap.querySelectorAll('.btn-save-ddt-alias').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const tr = btn.closest('tr');
+        const idx = Number(tr?.dataset.aliasIdx);
+        const item = unmapped[idx];
+        if (!item) return;
+        const targetCode = tr.querySelector('.ddt-alias-target')?.value.trim() || '';
+        const hit = catalogByCode.get(targetCode.toLowerCase());
+        const priceVal = tr.querySelector('.ddt-alias-price')?.value;
+        btn.disabled = true;
+        try {
+          await api('/api/hub/ddt-aliases', {
+            method: 'POST',
+            body: JSON.stringify({
+              key: item.key,
+              raw_code: item.raw_code,
+              raw_description: item.raw_description,
+              target_code: hit ? hit.code : targetCode,
+              target_description: hit ? hit.desc : '',
+              unit_price: priceVal !== '' ? Number(priceVal) : (hit?.price || null)
+            })
+          });
+          await loadDdtAliasesPanel();
+        } catch (err) {
+          alert(err.message);
+          btn.disabled = false;
+        }
+      });
+    });
+    wrap.querySelectorAll('.btn-del-ddt-alias').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const key = btn.dataset.aliasKey;
+        if (!key) return;
+        btn.disabled = true;
+        try {
+          await api(`/api/hub/ddt-aliases/${encodeURIComponent(key)}`, { method: 'DELETE' });
+          await loadDdtAliasesPanel();
+        } catch (err) {
+          alert(err.message);
+          btn.disabled = false;
+        }
+      });
+    });
+  } catch (err) {
+    wrap.innerHTML = `<div class="muted-small" style="padding:12px;color:var(--warn)">Errore: ${escapeHtml(err.message)}</div>`;
+  }
 }
 
 function renderMagazzinoCard(it, pricelistMode = 'acquisto') {
@@ -2358,6 +2491,7 @@ async function loadMagazzinoListini() {
 
 $('#ml-mode-grid')?.addEventListener('click', () => setMlDisplayMode('grid'));
 $('#ml-mode-table')?.addEventListener('click', () => setMlDisplayMode('table'));
+$('#ml-mode-ddt-aliases')?.addEventListener('click', () => setMlDisplayMode('ddt-aliases'));
 $('#ml-refresh-btn')?.addEventListener('click', loadMagazzinoListini);
 $('#ml-sync-cloud-btn')?.addEventListener('click', async () => {
   const btn = $('#ml-sync-cloud-btn');
@@ -3259,7 +3393,7 @@ async function pollTicketsInBackground() {
       const q = $('#tck-search')?.value.trim() || '';
       if (stato === 'ATTIVI' && reparto === 'TUTTI' && !q) {
         tckCache = data.tickets || [];
-        renderTicketsSummary(data.stats);
+        renderTicketsSummary(data.stats, data.storage);
         renderTicketsList();
         const selected = tckCache.find(t => t.id === tckSelectedId);
         if (selected) renderTicketDetail(selected);
@@ -3289,11 +3423,15 @@ function startTicketPolling() {
   tckPollTimer = setInterval(pollTicketsInBackground, 15000);
 }
 
-function renderTicketsSummary(stats) {
+function renderTicketsSummary(stats, storage) {
   const box = $('#tck-summary');
   if (!box || !stats) return;
+  const warn = storage && !storage.durable
+    ? `<div class="kpi-card" style="grid-column:1/-1;border:1px solid var(--warn);color:var(--warn)">⚠️ Salvataggio temporaneo: database condiviso non raggiungibile${storage.pending ? ` (${storage.pending} operazioni in attesa di sincronizzazione)` : ''}. I ticket potrebbero andare persi o non essere visibili agli altri utenti finché non torna disponibile.</div>`
+    : '';
   const rep = stats.by_reparto || {};
   box.innerHTML = `
+    ${warn}
     <div class="kpi-card"><div class="kpi-label">Ticket Attivi</div><div class="kpi-value">${stats.attivi || 0}</div></div>
     <div class="kpi-card"><div class="kpi-label">Urgenti / Alta</div><div class="kpi-value" style="color:var(--warn)">${stats.urgenti || 0}</div></div>
     <div class="kpi-card"><div class="kpi-label">📦 Verso Magazzino</div><div class="kpi-value">${rep.Magazzino || 0}</div></div>
@@ -3439,7 +3577,7 @@ async function loadTicketsView() {
     tckCache = data.tickets || [];
     updateTicketsNavBadge(data.stats);
     syncTicketSnapshot(tckCache, false);
-    renderTicketsSummary(data.stats);
+    renderTicketsSummary(data.stats, data.storage);
     renderTicketsList();
     const selected = tckCache.find(t => t.id === tckSelectedId) || tckCache[0] || null;
     tckSelectedId = selected ? selected.id : null;

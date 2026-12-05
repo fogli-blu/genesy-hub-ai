@@ -41,6 +41,19 @@ const snapshot = {
 const outDir = path.join(APP_ROOT, 'data');
 if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
 const outPath = path.join(outDir, 'cloud_snapshot.json');
+// Evita commit/deploy inutili: se i dati sono identici (ignorando generatedAt) non riscrive il file
+let unchanged = false;
+if (fs.existsSync(outPath)) {
+  try {
+    const prev = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+    const strip = (o) => JSON.stringify({ ...o, generatedAt: null });
+    unchanged = strip(prev) === strip(snapshot);
+  } catch { unchanged = false; }
+}
+if (unchanged) {
+  console.log('Snapshot invariato: nessuna riscrittura (nessun deploy necessario).');
+  process.exit(0);
+}
 fs.writeFileSync(outPath, JSON.stringify(snapshot), 'utf8');
 const mb = (fs.statSync(outPath).size / (1024 * 1024)).toFixed(2);
 console.log(`✅ Cloud snapshot creato: ${outPath} (${mb} MB)`);

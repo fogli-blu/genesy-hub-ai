@@ -72,19 +72,25 @@ import {
   excludeEconomicDoc,
   restoreExcludedEconomicDoc,
   mergeCommesse,
-  unmergeCommessa
+  unmergeCommessa,
+  saveDdtProductAlias,
+  deleteDdtProductAlias
 } from './lib/genesy-hub-store.js';
 import {
   computeMarginalitaAndCashflow,
   getCantiereEconomicDetail,
   listScadenzeWithStatus,
-  getCalendarioPose
+  getCalendarioPose,
+  listUnmappedActiveDdtRows
 } from './lib/genesy-hub-engine.js';
+import { resetPurchasePriceCache } from './lib/connectors/purchase-prices.js';
 import { getGenesyStatistiche } from './lib/connectors/genesy-stats.js';
 import { isSupabasePillarReady, sbSelect, sbInsert, sbDelete } from './lib/supabase-genesy-hub.js';
+import { writeJsonAtomic, readJsonRecover } from './lib/safe-json.js';
 import {
   listTickets,
   getTicketStats,
+  getTicketsStorageStatus,
   getTicketRepartiConfig,
   createTicket,
   addTicketMessage,
@@ -100,8 +106,7 @@ const DASHBOARD_PREFS_FILE = path.join(__dirname, 'data', 'dashboard_prefs.json'
 function readDashboardPrefsStore() {
   try {
     if (!fs.existsSync(DASHBOARD_PREFS_FILE)) return {};
-    const raw = fs.readFileSync(DASHBOARD_PREFS_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
+    const parsed = readJsonRecover(DASHBOARD_PREFS_FILE);
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   } catch {
     return {};
@@ -111,7 +116,7 @@ function readDashboardPrefsStore() {
 function writeDashboardPrefsStore(store) {
   const dir = path.dirname(DASHBOARD_PREFS_FILE);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(DASHBOARD_PREFS_FILE, JSON.stringify(store, null, 2), 'utf8');
+  writeJsonAtomic(DASHBOARD_PREFS_FILE, store);
 }
 
 function getUserPrefsKey(user) {
@@ -593,11 +598,12 @@ const server = http.createServer(async (req, res) => {
         const stato = parsedUrl.searchParams.get('stato') || 'ATTIVI';
         const reparto = parsedUrl.searchParams.get('reparto') || 'TUTTI';
         const q = parsedUrl.searchParams.get('q') || '';
-        const [tickets, stats] = await Promise.all([
+        const [tickets, stats, storage] = await Promise.all([
           listTickets({ stato, reparto, q }, config),
-          getTicketStats(config)
+          getTicketStats(config),
+          getTicketsStorageStatus(config)
         ]);
-        return sendJson(res, 200, { ok: true, tickets, stats, reparti: getTicketRepartiConfig(config) });
+        return sendJson(res, 200, { ok: true, tickets, stats, storage, reparti: getTicketRepartiConfig(config) });
       }
 
       if (urlPath === '/api/hub/tickets' && req.method === 'POST') {
@@ -799,6 +805,24 @@ const server = http.createServer(async (req, res) => {
         const body = await readJsonBody(req);
         const out = await saveConciliazionePrezzo(body, user, config);
         return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/ddt-aliases' && req.method === 'GET') {
+        return sendJson(res, 200, listUnmappedActiveDdtRows(user, config));
+      }
+
+      if (urlPath === '/api/hub/ddt-aliases' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const alias = saveDdtProductAlias(body, user, config);
+        resetPurchasePriceCache();
+        return sendJson(res, 200, { ok: true, alias });
+      }
+
+      if (urlPath.startsWith('/api/hub/ddt-aliases/') && req.method === 'DELETE') {
+        const key = decodeURIComponent(urlPath.slice('/api/hub/ddt-aliases/'.length));
+        const deleted = deleteDdtProductAlias(key, config);
+        resetPurchasePriceCache();
+        return sendJson(res, 200, { ok: true, deleted });
       }
 
       if (urlPath === '/api/hub/magazzino-listini/sync-cloud' && req.method === 'POST') {
@@ -1125,3 +1149,4 @@ server.listen(PORT, HOST, () => {
     syncDirectGenesyAndGiobby(cfg).catch(() => {});
   }, 60 * 60 * 1000);
 });
+
