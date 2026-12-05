@@ -67,6 +67,7 @@
       <button class="view-btn" data-view="scadenze" type="button">🛡️ Scadenze &amp; Sicurezza</button>
       <button class="view-btn" data-view="storico-ai" type="button">💶 Fatturazione &amp; Storico AI</button>
       <button class="view-btn" data-view="inventario" type="button">📦 Inventario Bilancio</button>
+      <button class="view-btn" data-view="rimanenze-resi" type="button">🗄️ Rimanenze &amp; Resi</button>
       <button class="view-btn" data-view="bilancio-commesse" type="button">⚖️ Bilancio &amp; Competenza</button>
       <button class="view-btn" data-view="magazzino-listini" type="button">🏷️ Magazzino &amp; Listini</button>
       <button class="view-btn" data-view="ciclo-commessa" type="button">🔄 Ciclo Commessa</button>
@@ -599,6 +600,64 @@
       </div>
     </section>
 
+    <!-- VIEW: ARCHIVIO RIMANENZE & RESI (LOTTI E PARTITE) -->
+    <section id="view-rimanenze-resi" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="rr-search" type="search" placeholder="Cerca lotto, partita, descrizione, cliente, commessa..." />
+        <select id="rr-categoria" style="max-width:210px">
+          <option value="all">Tutte (Rimanenze + Resi)</option>
+          <option value="rimanenza">📦 Solo Rimanenze</option>
+          <option value="reso">↩️ Solo Resi</option>
+        </select>
+        <select id="rr-stato" style="max-width:210px">
+          <option value="all">Tutti gli stati</option>
+          <option value="disponibile">🟢 Disponibili</option>
+          <option value="impegnato">🟡 Impegnati</option>
+          <option value="riallocato">🔵 Riallocati su Commessa</option>
+          <option value="smaltito">⚫ Smaltiti / Chiusi</option>
+        </select>
+        <select id="rr-magazzino" style="max-width:170px">
+          <option value="all">Tutti i magazzini</option>
+          <option value="G26">G26</option>
+          <option value="MB">MB (Mag. Base)</option>
+          <option value="Area Resi">Area Resi</option>
+          <option value="Sede">Sede</option>
+          <option value="Altro">Altro</option>
+        </select>
+        <button id="rr-new-btn" class="btn-primary" type="button">➕ Nuovo Lotto / Partita</button>
+        <button id="rr-pick-source-btn" class="btn-ghost" type="button">📥 Preleva da Commesse / Inventario</button>
+        <button id="rr-import-3112-btn" class="btn-ghost" type="button">🗂️ Importa Rimanenze 31/12</button>
+        <button id="rr-refresh" class="btn-ghost" type="button">🔄 Aggiorna</button>
+        <button id="rr-export-csv" class="btn-ghost" type="button">📥 CSV</button>
+        <button id="rr-export-xlsx" class="btn-ghost" type="button">📊 Excel (.xlsx)</button>
+      </div>
+      <div id="rr-summary" class="summary-cards"></div>
+      <div class="card">
+        <div class="card-header-row">
+          <h3 style="margin:0">🗄️ Archivio Rimanenze &amp; Resi — Lotti e Partite</h3>
+          <span id="rr-count-badge" class="muted-small"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Categoria</th>
+                <th>Lotto / Partita</th>
+                <th>Materiale / Posizione</th>
+                <th>Quantità</th>
+                <th>Valore</th>
+                <th>Magazzino &amp; Ubicazione</th>
+                <th>Origine / Destinazione</th>
+                <th>Stato</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="rr-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
 
     <!-- VIEW: MAGAZZINO & LISTINI (GIOBBY + CONCILIAZIONE + FOGLI BLU) -->
     <section id="view-magazzino-listini" class="pillar-view hidden">
@@ -1004,6 +1063,226 @@
             <button id="cust-save-btn" type="button" class="btn-primary">Salva Dashboard</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NUOVO / MODIFICA LOTTO O PARTITA (RIMANENZE & RESI) -->
+  <div id="rr-edit-modal" class="modal hidden">
+    <div class="modal-card" style="max-width:620px">
+      <div class="modal-header">
+        <h3 id="rr-edit-title">➕ Nuovo Lotto / Partita</h3>
+        <button class="btn-close" data-close="rr-edit-modal" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="rr-edit-form" style="display:flex;flex-direction:column;gap:10px">
+          <input id="rr-edit-id" type="hidden" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Categoria</label>
+              <select id="rr-edit-categoria">
+                <option value="rimanenza">📦 Rimanenza</option>
+                <option value="reso">↩️ Reso</option>
+              </select>
+            </div>
+            <div>
+              <label>Stato</label>
+              <select id="rr-edit-stato">
+                <option value="disponibile">🟢 Disponibile</option>
+                <option value="impegnato">🟡 Impegnato</option>
+                <option value="riallocato">🔵 Riallocato su Commessa</option>
+                <option value="smaltito">⚫ Smaltito / Chiuso</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Codice Lotto</label>
+              <input id="rr-edit-codice" type="text" placeholder="Es. LOT-2026-01 o RIM-..." required />
+            </div>
+            <div>
+              <label>Partita / Bancale</label>
+              <input id="rr-edit-partita" type="text" placeholder="Es. Partita 14 / Bancale B2" />
+            </div>
+          </div>
+          <div>
+            <label>Descrizione Materiale / Posizione</label>
+            <input id="rr-edit-desc" type="text" placeholder="Es. Rovere Naturale Spazzolato 15x190..." required />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+            <div>
+              <label>Quantità</label>
+              <input id="rr-edit-qty" type="number" step="0.01" value="1" required />
+            </div>
+            <div>
+              <label>Unità di Misura</label>
+              <input id="rr-edit-um" type="text" value="mq" placeholder="mq, pz, conf, lotto" />
+            </div>
+            <div>
+              <label>Valore Unit. (€)</label>
+              <input id="rr-edit-price" type="number" step="0.01" value="0" />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Magazzino</label>
+              <select id="rr-edit-mag">
+                <option value="G26">G26</option>
+                <option value="MB">MB (Mag. Base)</option>
+                <option value="Area Resi">Area Resi</option>
+                <option value="Sede">Sede</option>
+                <option value="Altro">Altro</option>
+              </select>
+            </div>
+            <div>
+              <label>Ubicazione / Scaffale</label>
+              <input id="rr-edit-ubi" type="text" placeholder="Es. Scaffale A3 / Corsia Resi" />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Cliente / Cantiere Origine</label>
+              <input id="rr-edit-cliente" type="text" placeholder="Cliente o provenienza" />
+            </div>
+            <div>
+              <label>Commessa Origine</label>
+              <input id="rr-edit-commessa-orig" type="text" placeholder="Es. A116 / RIM-..." />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Fornitore</label>
+              <input id="rr-edit-fornitore" type="text" placeholder="Es. Italwood, Ravaioli..." />
+            </div>
+            <div>
+              <label>Motivo Reso (se Reso)</label>
+              <input id="rr-edit-motivo" type="text" placeholder="Eccedenza cantiere, difetto..." />
+            </div>
+          </div>
+          <div>
+            <label>Note</label>
+            <input id="rr-edit-note" type="text" placeholder="Note aggiuntive..." />
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+            <button type="button" class="btn-ghost" data-close="rr-edit-modal">Annulla</button>
+            <button type="submit" class="btn-primary">💾 Salva Lotto / Partita</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SPOSTA LOTTO / PARTITA -->
+  <div id="rr-move-modal" class="modal hidden">
+    <div class="modal-card" style="max-width:560px">
+      <div class="modal-header">
+        <h3 id="rr-move-title">🔀 Sposta Lotto / Partita</h3>
+        <button class="btn-close" data-close="rr-move-modal" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="rr-move-subtitle" class="muted-small" style="margin-top:0"></p>
+        <form id="rr-move-form" style="display:flex;flex-direction:column;gap:10px">
+          <input id="rr-move-id" type="hidden" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Nuova Categoria</label>
+              <select id="rr-move-cat">
+                <option value="rimanenza">📦 Rimanenza</option>
+                <option value="reso">↩️ Reso</option>
+              </select>
+            </div>
+            <div>
+              <label>Nuovo Stato</label>
+              <select id="rr-move-stato">
+                <option value="disponibile">🟢 Disponibile</option>
+                <option value="impegnato">🟡 Impegnato</option>
+                <option value="riallocato">🔵 Riallocato su Commessa</option>
+                <option value="smaltito">⚫ Smaltito / Chiuso</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Quantità da spostare (parziale o totale)</label>
+              <input id="rr-move-qty" type="number" step="0.01" required />
+            </div>
+            <div>
+              <label>Nuova Partita / Bancale (opz.)</label>
+              <input id="rr-move-partita" type="text" placeholder="Lascia invariato o specifica" />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Magazzino Destinazione</label>
+              <select id="rr-move-mag">
+                <option value="G26">G26</option>
+                <option value="MB">MB (Mag. Base)</option>
+                <option value="Area Resi">Area Resi</option>
+                <option value="Sede">Sede</option>
+                <option value="Altro">Altro</option>
+              </select>
+            </div>
+            <div>
+              <label>Ubicazione Destinazione</label>
+              <input id="rr-move-ubi" type="text" placeholder="Es. Scaffale B1 / Cantiere" />
+            </div>
+          </div>
+          <div>
+            <label>Commessa / Cantiere di Destinazione (opzionale)</label>
+            <input id="rr-move-commessa" type="text" placeholder="Es. Codice commessa o cliente su cui riallocare" />
+          </div>
+          <div>
+            <label>Motivo / Nota Spostamento</label>
+            <input id="rr-move-nota" type="text" placeholder="Es. Spostato su cantiere Rossi / Reso da posa" />
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+            <button type="button" class="btn-ghost" data-close="rr-move-modal">Annulla</button>
+            <button type="submit" class="btn-primary">🔀 Conferma Spostamento</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PRELEVA DA COMMESSE / INVENTARIO -->
+  <div id="rr-source-modal" class="modal hidden">
+    <div class="modal-card" style="max-width:740px">
+      <div class="modal-header">
+        <h3>📥 Preleva Lotto / Partita da Commesse, Rimanenze 31/12 o Inventario</h3>
+        <button class="btn-close" data-close="rr-source-modal" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <input id="rr-source-search" type="search" placeholder="Cerca commessa, cliente, codice articolo o rimanenza 31/12..." style="flex:1" />
+          <button id="rr-source-search-btn" class="btn-primary" type="button">🔍 Cerca</button>
+        </div>
+        <div class="table-wrap" style="max-height:380px;overflow:auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Origine</th>
+                <th>Codice / Lotto</th>
+                <th>Descrizione</th>
+                <th>Q.tà</th>
+                <th>Sposta in Archivio</th>
+              </tr>
+            </thead>
+            <tbody id="rr-source-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL STORICO MOVIMENTI LOTTO -->
+  <div id="rr-history-modal" class="modal hidden">
+    <div class="modal-card" style="max-width:640px">
+      <div class="modal-header">
+        <h3 id="rr-history-title">📜 Storico Spostamenti Lotto</h3>
+        <button class="btn-close" data-close="rr-history-modal" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="rr-history-body" style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto"></div>
       </div>
     </div>
   </div>

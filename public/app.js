@@ -44,9 +44,15 @@ function renderMarkdown(md) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
 
-    if (line.startsWith('|') && line.endsWith('|')) {
+    if (line.startsWith('|') && (line.match(/\|/g) || []).length >= 2) {
       if (inList) { html += '</ul>'; inList = false; }
-      const cells = line.slice(1, -1).split('|').map(c => c.trim());
+      const lastPipe = line.lastIndexOf('|');
+      const rowBody = line.slice(1, lastPipe);
+      const trailing = line.slice(lastPipe + 1).trim();
+      const cells = rowBody.split('|').map(c => c.trim());
+      if (trailing && cells.length > 0) {
+        cells[cells.length - 1] = cells[cells.length - 1] ? `${cells[cells.length - 1]} ${trailing}` : trailing;
+      }
       if (cells.every(c => /^[-:]+$/.test(c))) continue;
       if (!inTable) {
         inTable = true;
@@ -60,6 +66,16 @@ function renderMarkdown(md) {
       }
       continue;
     } else if (inTable) {
+      if (line === '') {
+        let nextNonEmpty = '';
+        for (let j = i + 1; j < lines.length; j++) {
+          const cand = lines[j].trim();
+          if (cand !== '') { nextNonEmpty = cand; break; }
+        }
+        if (nextNonEmpty.startsWith('|') && (nextNonEmpty.match(/\|/g) || []).length >= 2) {
+          continue;
+        }
+      }
       html += '</tbody></table></div>';
       inTable = false;
     }
@@ -259,7 +275,28 @@ async function loadExplorer() {
             <span>${escapeHtml(c.operational_status)} · ${c.materials_count} mat</span>
           </div>
           ${renderBillingBadge(c.stato_fatturazione)}
+          <div class="exp-card-actions" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+            <button type="button" class="btn-ghost btn-card-storico" style="padding:3px 7px;font-size:11px" title="Sposta in Storico AI (rimuove dall'elenco AI)">🗄️ Storico</button>
+            <button type="button" class="btn-ghost btn-card-rimanenza" style="padding:3px 7px;font-size:11px" title="Sposta in Archivio Rimanenze (rimuove dall'elenco AI)">📦 Rimanenza</button>
+          </div>
         `;
+        card.querySelector('.btn-card-storico')?.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          moveCommessaFromCard({
+            id: c.id,
+            quote_code: c.quote_code || c.id,
+            client_name: c.client_name || '',
+            zona: c.sede_code || ''
+          }, 'storico');
+        });
+        card.querySelector('.btn-card-rimanenza')?.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          moveCommessaFromCard({
+            id: c.id,
+            quote_code: c.quote_code || c.id,
+            client_name: c.client_name || ''
+          }, 'rimanenza');
+        });
         card.addEventListener('click', () => {
           sendQuestion(`Analizza nel dettaglio la commessa ${c.quote_code || c.id} (${c.client_name || ''}): materiali, documenti Giobby, eventuali cantieri collegati e note.`);
         });
@@ -571,6 +608,7 @@ function switchView(view) {
   $('#view-scadenze').classList.toggle('hidden', view !== 'scadenze');
   $('#view-storico-ai').classList.toggle('hidden', view !== 'storico-ai');
   $('#view-inventario').classList.toggle('hidden', view !== 'inventario');
+  $('#view-rimanenze-resi')?.classList.toggle('hidden', view !== 'rimanenze-resi');
   $('#view-bilancio-commesse')?.classList.toggle('hidden', view !== 'bilancio-commesse');
   $('#view-magazzino-listini').classList.toggle('hidden', view !== 'magazzino-listini');
   $('#view-ciclo-commessa').classList.toggle('hidden', view !== 'ciclo-commessa');
@@ -584,6 +622,7 @@ function switchView(view) {
   if (view === 'scadenze') loadScadenze();
   if (view === 'storico-ai') loadStoricoAiView();
   if (view === 'inventario') loadInventarioBilancio(false);
+  if (view === 'rimanenze-resi') loadRimanenzeResi();
   if (view === 'bilancio-commesse') loadBilancioCompetenza();
   if (view === 'magazzino-listini') loadMagazzinoListini();
   if (view === 'ciclo-commessa') loadCicloCommessa();
@@ -1674,8 +1713,55 @@ function renderBillingCard(r) {
         <div>${renderFtvBadges(r.altre_ftv_items)}</div>
       </div>
     </div>
+    <div style="display:flex;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);justify-content:flex-end;flex-wrap:wrap">
+      <button type="button" class="btn-ghost btn-billing-storico" style="padding:4px 9px;font-size:12px" title="Sposta in Storico AI (rimuove dall'elenco AI)">🗄️ Sposta in Storico</button>
+      <button type="button" class="btn-ghost btn-billing-rimanenza" style="padding:4px 9px;font-size:12px" title="Sposta in Archivio Rimanenze (rimuove dall'elenco AI)">📦 Sposta in Rimanenza</button>
+    </div>
   `;
+  card.querySelector('.btn-billing-storico')?.addEventListener('click', () => {
+    moveCommessaFromCard({
+      id: r.commessa_key || r.commessa,
+      quote_code: r.commessa,
+      client_name: r.cliente || '',
+      tipo_lavoro: r.tipo_lavoro || '',
+      ftv_amount: tot
+    }, 'storico');
+  });
+  card.querySelector('.btn-billing-rimanenza')?.addEventListener('click', () => {
+    moveCommessaFromCard({
+      id: r.commessa_key || r.commessa,
+      quote_code: r.commessa,
+      client_name: r.cliente || ''
+    }, 'rimanenza');
+  });
   return card;
+}
+
+async function moveCommessaFromCard(commessaData, target) {
+  const label = `${commessaData.quote_code || commessaData.id}${commessaData.client_name ? ' — ' + commessaData.client_name : ''}`;
+  const destName = target === 'storico' ? 'Storico AI' : 'Archivio Rimanenze';
+  if (!confirm(`Spostare "${label}" in ${destName}?\nVerrà tolta dall'elenco Assistente AI.`)) return;
+  try {
+    const endpoint = target === 'storico' ? '/api/hub/commessa/move-to-storico' : '/api/hub/commessa/move-to-rimanenza';
+    const res = await api(endpoint, {
+      method: 'POST',
+      body: JSON.stringify(commessaData)
+    });
+    const presences = Array.isArray(res.presences) ? res.presences : [];
+    if (presences.length > 0) {
+      const lines = presences.map(p => `• ${p.app}: ${p.dettaglio}`).join('\n');
+      alert(`Spostata in ${destName} e tolta dall'elenco AI.\n\n⚠️ La commessa è ancora presente in questi altri punti:\n${lines}`);
+    } else {
+      alert(`Spostata in ${destName} e tolta dall'elenco AI. Nessun'altra presenza rilevata.`);
+    }
+    await Promise.all([
+      loadExplorer(),
+      state.activeView === 'storico-ai' ? loadStoricoAiView() : Promise.resolve(),
+      state.activeView === 'rimanenze-resi' ? loadRimanenzeResi() : Promise.resolve()
+    ]);
+  } catch (err) {
+    alert(`Errore spostamento: ${err.message}`);
+  }
 }
 
 async function loadStoricoAiView() {
@@ -2150,6 +2236,387 @@ $('#inv-export-xlsx')?.addEventListener('click', async () => {
     await downloadCsvWithAuth(
       `/api/hub/inventario-bilancio/export.xlsx?storage=${encodeURIComponent(storage)}&q=${encodeURIComponent(q)}&onlyNoPrice=${onlyNoPrice}`,
       'inventario_bilancio_g26_mb.xlsx'
+    );
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+// ==========================================
+// ARCHIVIO RIMANENZE & RESI (LOTTI E PARTITE)
+// ==========================================
+const RR_STATO_BADGE = {
+  disponibile: '<span class="badge-ok">🟢 Disponibile</span>',
+  impegnato: '<span class="badge-warn">🟡 Impegnato</span>',
+  riallocato: '<span class="badge-ok" style="background:rgba(59,130,246,0.18);color:#93c5fd;border-color:rgba(59,130,246,0.4)">🔵 Riallocato</span>',
+  smaltito: '<span class="badge-err">⚫ Smaltito</span>'
+};
+
+let rrLastItems = [];
+
+async function loadRimanenzeResi() {
+  const tbody = $('#rr-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="9">Caricamento archivio rimanenze e resi...</td></tr>';
+
+  const q = $('#rr-search')?.value.trim() || '';
+  const categoria = $('#rr-categoria')?.value || 'all';
+  const stato = $('#rr-stato')?.value || 'all';
+  const magazzino = $('#rr-magazzino')?.value || 'all';
+
+  try {
+    const data = await api(
+      `/api/hub/rimanenze-resi?q=${encodeURIComponent(q)}&categoria=${encodeURIComponent(categoria)}&stato=${encodeURIComponent(stato)}&magazzino=${encodeURIComponent(magazzino)}`
+    );
+    const s = data.summary || {};
+    rrLastItems = data.items || [];
+
+    $('#rr-summary').innerHTML = `
+      <div class="summary-card"><span class="k">Totale Lotti / Partite</span><span class="v">${fmtNumIt(s.totale_lotti)}</span></div>
+      <div class="summary-card"><span class="k">📦 Rimanenze</span><span class="v pos">${fmtNumIt(s.rimanenze_count)} (${fmtEur(s.rimanenze_valore)})</span></div>
+      <div class="summary-card"><span class="k">↩️ Resi</span><span class="v warn">${fmtNumIt(s.resi_count)} (${fmtEur(s.resi_valore)})</span></div>
+      <div class="summary-card"><span class="k">🟢 Disponibili</span><span class="v pos">${fmtNumIt(s.disponibili_count)}</span></div>
+      <div class="summary-card"><span class="k">🔵 Impegnati / Riallocati</span><span class="v">${fmtNumIt((s.impegnati_count || 0) + (s.riallocati_count || 0))}</span></div>
+    `;
+
+    const importBtn = $('#rr-import-3112-btn');
+    if (importBtn) {
+      const unimp = Number(s.unimported_rimanenze_31_12_count || 0);
+      importBtn.textContent = unimp > 0 ? `🗂️ Importa Rimanenze 31/12 (${unimp})` : '🗂️ Importa Rimanenze 31/12';
+    }
+    const countBadge = $('#rr-count-badge');
+    if (countBadge) countBadge.textContent = `${rrLastItems.length} lotti/partite visualizzati`;
+
+    if (rrLastItems.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9">Nessun lotto o partita in archivio con questi filtri. Usa <strong>➕ Nuovo Lotto / Partita</strong>, <strong>📥 Preleva da Commesse / Inventario</strong> oppure <strong>🗂️ Importa Rimanenze 31/12</strong>.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = '';
+    for (const it of rrLastItems) {
+      const tr = document.createElement('tr');
+      const catBadge = it.categoria === 'reso'
+        ? '<span class="badge-warn">↩️ Reso</span>'
+        : '<span class="badge-ok">📦 Rimanenza</span>';
+      const origDest = [
+        it.cliente_origine ? `Orig: <strong>${escapeHtml(it.cliente_origine)}</strong>` : '',
+        it.commessa_origine ? `Comm. <code>${escapeHtml(it.commessa_origine)}</code>` : '',
+        it.commessa_destinazione ? `→ Dest: <strong style="color:#93c5fd">${escapeHtml(it.commessa_destinazione)}</strong>` : ''
+      ].filter(Boolean).join('<br>') || '<span class="muted-small">-</span>';
+      const extraNote = [
+        it.fornitore ? `Forn: ${escapeHtml(it.fornitore)}` : '',
+        it.motivo_reso ? `Motivo: ${escapeHtml(it.motivo_reso)}` : '',
+        it.note ? `📝 ${escapeHtml(it.note)}` : ''
+      ].filter(Boolean).join(' · ');
+
+      tr.innerHTML = `
+        <td>${catBadge}</td>
+        <td>
+          <strong><code>${escapeHtml(it.codice_lotto)}</code></strong>
+          ${it.partita ? `<div class="muted-small">Partita: ${escapeHtml(it.partita)}</div>` : ''}
+        </td>
+        <td>
+          <strong>${escapeHtml(it.descrizione)}</strong>
+          ${extraNote ? `<div class="muted-small" style="margin-top:2px">${extraNote}</div>` : ''}
+        </td>
+        <td><strong>${Number(it.quantita || 0).toLocaleString('it-IT', { maximumFractionDigits: 2 })}</strong> <span class="muted-small">${escapeHtml(it.um || 'mq')}</span></td>
+        <td class="pos"><strong>${fmtEur(it.valore_totale)}</strong>${it.valore_unitario ? `<div class="muted-small">${fmtEur(it.valore_unitario)} / ${escapeHtml(it.um || 'mq')}</div>` : ''}</td>
+        <td>
+          <strong>${escapeHtml(it.magazzino || '-')}</strong>
+          ${it.ubicazione ? `<div class="muted-small">${escapeHtml(it.ubicazione)}</div>` : ''}
+        </td>
+        <td style="font-size:12px">${origDest}</td>
+        <td>${RR_STATO_BADGE[it.stato] || escapeHtml(it.stato)}</td>
+        <td style="white-space:nowrap">
+          <button class="btn-primary btn-rr-move" type="button" style="padding:4px 8px;font-size:12px" title="Sposta lotto / partita (anche parziale)">🔀 Sposta</button>
+          <button class="btn-ghost btn-rr-hist" type="button" title="Storico spostamenti (${(it.movimenti || []).length})">📜</button>
+          <button class="btn-ghost btn-rr-edit" type="button" title="Modifica lotto / partita">✏️</button>
+          <button class="btn-ghost btn-rr-del" type="button" title="Elimina dall'archivio">🗑️</button>
+        </td>
+      `;
+
+      tr.querySelector('.btn-rr-move')?.addEventListener('click', () => {
+        $('#rr-move-id').value = it.id;
+        $('#rr-move-title').textContent = `🔀 Sposta: ${it.codice_lotto}`;
+        $('#rr-move-subtitle').textContent = `${it.descrizione} — Disponibile: ${it.quantita} ${it.um || 'mq'} (${it.magazzino || '-'}${it.ubicazione ? ' / ' + it.ubicazione : ''})`;
+        $('#rr-move-cat').value = it.categoria || 'rimanenza';
+        $('#rr-move-stato').value = it.stato || 'disponibile';
+        $('#rr-move-qty').value = it.quantita;
+        $('#rr-move-qty').max = it.quantita;
+        $('#rr-move-partita').value = it.partita || '';
+        $('#rr-move-mag').value = ['G26', 'MB', 'Area Resi', 'Sede', 'Altro'].includes(it.magazzino) ? it.magazzino : 'G26';
+        $('#rr-move-ubi').value = it.ubicazione || '';
+        $('#rr-move-commessa').value = it.commessa_destinazione || '';
+        $('#rr-move-nota').value = '';
+        $('#rr-move-modal').classList.remove('hidden');
+      });
+
+      tr.querySelector('.btn-rr-hist')?.addEventListener('click', () => {
+        $('#rr-history-title').textContent = `📜 Storico Spostamenti — ${it.codice_lotto}`;
+        const body = $('#rr-history-body');
+        const movs = it.movimenti || [];
+        if (movs.length === 0) {
+          body.innerHTML = '<div class="muted-small">Nessun movimento registrato.</div>';
+        } else {
+          body.innerHTML = movs.map(m => `
+            <div class="card" style="padding:10px">
+              <div style="display:flex;justify-content:space-between;gap:8px">
+                <strong>${escapeHtml(m.azione || 'MOVIMENTO')} (${m.quantita} ${escapeHtml(m.um || it.um || '')})</strong>
+                <span class="muted-small">${formatDateIt(m.data)} · ${escapeHtml(m.autore || '')}</span>
+              </div>
+              <div class="muted-small" style="margin-top:4px">Da: <strong>${escapeHtml(m.da || '-')}</strong> → A: <strong>${escapeHtml(m.a || '-')}</strong></div>
+              ${m.nota ? `<div class="muted-small" style="margin-top:2px">📝 ${escapeHtml(m.nota)}</div>` : ''}
+            </div>
+          `).join('');
+        }
+        $('#rr-history-modal').classList.remove('hidden');
+      });
+
+      tr.querySelector('.btn-rr-edit')?.addEventListener('click', () => {
+        $('#rr-edit-title').textContent = `✏️ Modifica Lotto: ${it.codice_lotto}`;
+        $('#rr-edit-id').value = it.id;
+        $('#rr-edit-categoria').value = it.categoria || 'rimanenza';
+        $('#rr-edit-stato').value = it.stato || 'disponibile';
+        $('#rr-edit-codice').value = it.codice_lotto || '';
+        $('#rr-edit-partita').value = it.partita || '';
+        $('#rr-edit-desc').value = it.descrizione || '';
+        $('#rr-edit-qty').value = it.quantita ?? 1;
+        $('#rr-edit-um').value = it.um || 'mq';
+        $('#rr-edit-price').value = it.valore_unitario ?? 0;
+        $('#rr-edit-mag').value = ['G26', 'MB', 'Area Resi', 'Sede', 'Altro'].includes(it.magazzino) ? it.magazzino : 'G26';
+        $('#rr-edit-ubi').value = it.ubicazione || '';
+        $('#rr-edit-cliente').value = it.cliente_origine || '';
+        $('#rr-edit-commessa-orig').value = it.commessa_origine || '';
+        $('#rr-edit-fornitore').value = it.fornitore || '';
+        $('#rr-edit-motivo').value = it.motivo_reso || '';
+        $('#rr-edit-note').value = it.note || '';
+        $('#rr-edit-modal').classList.remove('hidden');
+      });
+
+      tr.querySelector('.btn-rr-del')?.addEventListener('click', async () => {
+        if (!confirm(`Eliminare "${it.codice_lotto} — ${it.descrizione}" dall'archivio?`)) return;
+        try {
+          await api(`/api/hub/rimanenze-resi/${encodeURIComponent(it.id)}`, { method: 'DELETE' });
+          await loadRimanenzeResi();
+        } catch (err) {
+          alert(err.message);
+        }
+      });
+
+      tbody.appendChild(tr);
+    }
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="9" class="err">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+$('#rr-new-btn')?.addEventListener('click', () => {
+  $('#rr-edit-title').textContent = '➕ Nuovo Lotto / Partita';
+  $('#rr-edit-id').value = '';
+  $('#rr-edit-categoria').value = 'rimanenza';
+  $('#rr-edit-stato').value = 'disponibile';
+  $('#rr-edit-codice').value = '';
+  $('#rr-edit-partita').value = '';
+  $('#rr-edit-desc').value = '';
+  $('#rr-edit-qty').value = '1';
+  $('#rr-edit-um').value = 'mq';
+  $('#rr-edit-price').value = '0';
+  $('#rr-edit-mag').value = 'G26';
+  $('#rr-edit-ubi').value = '';
+  $('#rr-edit-cliente').value = '';
+  $('#rr-edit-commessa-orig').value = '';
+  $('#rr-edit-fornitore').value = '';
+  $('#rr-edit-motivo').value = '';
+  $('#rr-edit-note').value = '';
+  $('#rr-edit-modal').classList.remove('hidden');
+});
+
+$('#rr-edit-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = $('#rr-edit-id').value.trim();
+  const payload = {
+    categoria: $('#rr-edit-categoria').value,
+    stato: $('#rr-edit-stato').value,
+    codice_lotto: $('#rr-edit-codice').value.trim(),
+    partita: $('#rr-edit-partita').value.trim(),
+    descrizione: $('#rr-edit-desc').value.trim(),
+    quantita: Number($('#rr-edit-qty').value),
+    um: $('#rr-edit-um').value.trim() || 'mq',
+    valore_unitario: Number($('#rr-edit-price').value) || 0,
+    magazzino: $('#rr-edit-mag').value,
+    ubicazione: $('#rr-edit-ubi').value.trim(),
+    cliente_origine: $('#rr-edit-cliente').value.trim(),
+    commessa_origine: $('#rr-edit-commessa-orig').value.trim(),
+    fornitore: $('#rr-edit-fornitore').value.trim(),
+    motivo_reso: $('#rr-edit-motivo').value.trim(),
+    note: $('#rr-edit-note').value.trim()
+  };
+  try {
+    if (id) {
+      await api(`/api/hub/rimanenze-resi/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload)
+      });
+    } else {
+      await api('/api/hub/rimanenze-resi', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    }
+    $('#rr-edit-modal').classList.add('hidden');
+    await loadRimanenzeResi();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+$('#rr-move-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = $('#rr-move-id').value.trim();
+  if (!id) return;
+  try {
+    await api(`/api/hub/rimanenze-resi/${encodeURIComponent(id)}/move`, {
+      method: 'POST',
+      body: JSON.stringify({
+        categoria_dest: $('#rr-move-cat').value,
+        stato_dest: $('#rr-move-stato').value,
+        quantita_spostata: Number($('#rr-move-qty').value),
+        partita_dest: $('#rr-move-partita').value.trim(),
+        magazzino_dest: $('#rr-move-mag').value,
+        ubicazione_dest: $('#rr-move-ubi').value.trim(),
+        commessa_destinazione: $('#rr-move-commessa').value.trim(),
+        nota: $('#rr-move-nota').value.trim()
+      })
+    });
+    $('#rr-move-modal').classList.add('hidden');
+    await loadRimanenzeResi();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+async function loadRrSources() {
+  const tbody = $('#rr-source-tbody');
+  if (!tbody) return;
+  const q = $('#rr-source-search')?.value.trim() || '';
+  tbody.innerHTML = '<tr><td colspan="5">Ricerca in corso...</td></tr>';
+  try {
+    const data = await api(`/api/hub/rimanenze-resi/sources?q=${encodeURIComponent(q)}&limit=40`);
+    const items = data.items || [];
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5">Nessuna commessa, rimanenza 31/12 o articolo trovato.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = '';
+    for (const src of items) {
+      const tr = document.createElement('tr');
+      const badge = src.source_type === 'rimanenze_31_12'
+        ? '<span class="badge-warn">Rimanenza 31/12</span>'
+        : src.source_type === 'inventario'
+          ? '<span class="badge-ok">Inventario</span>'
+          : '<span class="badge-ok" style="background:rgba(59,130,246,0.18);color:#93c5fd">Commessa</span>';
+      tr.innerHTML = `
+        <td>${badge}</td>
+        <td><code>${escapeHtml(src.codice_lotto)}</code></td>
+        <td><strong>${escapeHtml(src.descrizione)}</strong>${src.already_in_archivio ? ' <span class="muted-small">(già importato)</span>' : ''}</td>
+        <td>${Number(src.quantita || 0).toLocaleString('it-IT', { maximumFractionDigits: 2 })} ${escapeHtml(src.um || '')}</td>
+        <td style="white-space:nowrap">
+          <button class="btn-ghost btn-src-rim" type="button" style="padding:4px 8px;font-size:12px">📦 In Rimanenze</button>
+          <button class="btn-ghost btn-src-reso" type="button" style="padding:4px 8px;font-size:12px">↩️ In Resi</button>
+        </td>
+      `;
+      const addSource = async (cat) => {
+        try {
+          await api('/api/hub/rimanenze-resi', {
+            method: 'POST',
+            body: JSON.stringify({
+              categoria: cat,
+              stato: 'disponibile',
+              codice_lotto: src.codice_lotto,
+              partita: src.partita,
+              descrizione: src.descrizione,
+              cliente_origine: src.cliente_origine,
+              commessa_origine: src.commessa_origine,
+              commessa_origine_id: src.source_id,
+              magazzino: cat === 'reso' ? 'Area Resi' : (src.magazzino || 'G26'),
+              quantita: src.quantita || 1,
+              um: src.um || 'mq',
+              valore_unitario: src.valore_unitario || 0,
+              fornitore: src.fornitore || '',
+              note: src.note || '',
+              source_type: src.source_type
+            })
+          });
+          $('#rr-source-modal').classList.add('hidden');
+          await loadRimanenzeResi();
+        } catch (err) {
+          alert(err.message);
+        }
+      };
+      tr.querySelector('.btn-src-rim')?.addEventListener('click', () => addSource('rimanenza'));
+      tr.querySelector('.btn-src-reso')?.addEventListener('click', () => addSource('reso'));
+      tbody.appendChild(tr);
+    }
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="5" class="err">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+$('#rr-pick-source-btn')?.addEventListener('click', () => {
+  $('#rr-source-modal').classList.remove('hidden');
+  loadRrSources();
+});
+$('#rr-source-search-btn')?.addEventListener('click', loadRrSources);
+let rrSrcTimer = null;
+$('#rr-source-search')?.addEventListener('input', () => {
+  clearTimeout(rrSrcTimer);
+  rrSrcTimer = setTimeout(loadRrSources, 300);
+});
+
+$('#rr-import-3112-btn')?.addEventListener('click', async () => {
+  try {
+    const out = await api('/api/hub/rimanenze-resi/import-3112', { method: 'POST', body: JSON.stringify({}) });
+    alert(`Importazione completata: ${out.imported} nuove rimanenze 31/12 importate (${out.skipped} già presenti).`);
+    await loadRimanenzeResi();
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+$('#rr-refresh')?.addEventListener('click', loadRimanenzeResi);
+$('#rr-categoria')?.addEventListener('change', loadRimanenzeResi);
+$('#rr-stato')?.addEventListener('change', loadRimanenzeResi);
+$('#rr-magazzino')?.addEventListener('change', loadRimanenzeResi);
+let rrTimer = null;
+$('#rr-search')?.addEventListener('input', () => {
+  clearTimeout(rrTimer);
+  rrTimer = setTimeout(loadRimanenzeResi, 300);
+});
+
+$('#rr-export-csv')?.addEventListener('click', async () => {
+  const q = $('#rr-search')?.value.trim() || '';
+  const categoria = $('#rr-categoria')?.value || 'all';
+  const stato = $('#rr-stato')?.value || 'all';
+  const magazzino = $('#rr-magazzino')?.value || 'all';
+  try {
+    await downloadCsvWithAuth(
+      `/api/hub/rimanenze-resi/export.csv?q=${encodeURIComponent(q)}&categoria=${encodeURIComponent(categoria)}&stato=${encodeURIComponent(stato)}&magazzino=${encodeURIComponent(magazzino)}`,
+      'archivio_rimanenze_resi.csv'
+    );
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+$('#rr-export-xlsx')?.addEventListener('click', async () => {
+  const q = $('#rr-search')?.value.trim() || '';
+  const categoria = $('#rr-categoria')?.value || 'all';
+  const stato = $('#rr-stato')?.value || 'all';
+  const magazzino = $('#rr-magazzino')?.value || 'all';
+  try {
+    await downloadCsvWithAuth(
+      `/api/hub/rimanenze-resi/export.xlsx?q=${encodeURIComponent(q)}&categoria=${encodeURIComponent(categoria)}&stato=${encodeURIComponent(stato)}&magazzino=${encodeURIComponent(magazzino)}`,
+      'archivio_rimanenze_resi.xlsx'
     );
   } catch (err) {
     alert(err.message);

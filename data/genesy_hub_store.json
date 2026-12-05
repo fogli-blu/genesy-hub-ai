@@ -1657,6 +1657,36 @@
       "doc_status": "PAID_STATUS",
       "archived_at": "2026-12-01T11:20:15.567Z",
       "archived_by": "Admin"
+    },
+    {
+      "commessa_key": "j5d6",
+      "quote_code": "J5D6",
+      "cliente": "VINCENZO BLOISE",
+      "zona": "romagna",
+      "tipo_lavoro": "",
+      "saldo_code": "",
+      "ftv_number": "",
+      "ftv_date": "",
+      "ftv_amount": 0,
+      "doc_status": "ARCHIVED_MANUAL",
+      "giobby_url": "",
+      "archived_at": "2026-12-05T14:08:07.521Z",
+      "archived_by": "Amministratore: Fulvio"
+    },
+    {
+      "commessa_key": "359o",
+      "quote_code": "359O",
+      "cliente": "FRER srl",
+      "zona": "Romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "576",
+      "ftv_date": "2026-09-15",
+      "ftv_amount": 10620,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11428&ftrID=c_inv_2_v",
+      "archived_at": "2026-12-05T14:09:16.677Z",
+      "archived_by": "Auto (INTSAL/ESTSAL pagato)"
     }
   ],
   "inventario_rettifiche": {
@@ -5056,5 +5086,87 @@
   "regia_work_overrides": {},
   "regia_mat_overrides": {},
   "regia_included_commesse": [],
-  "ddt_product_aliases": {}
+  "ddt_product_aliases": {},
+  "rimanenze_resi_archivio": [
+    {
+      "id": "RR-25a930f5",
+      "categoria": "rimanenza",
+      "stato": "disponibile",
+      "codice_lotto": "RIM-ROSETTI-",
+      "partita": "",
+      "descrizione": "ROSETTI FILIPPO",
+      "cliente_origine": "ROSETTI FILIPPO",
+      "commessa_origine": "RIM-ROSETTI-",
+      "commessa_origine_id": "RIM-2026-ROSETTI-FILIPPO",
+      "commessa_destinazione": "",
+      "magazzino": "G26",
+      "ubicazione": "",
+      "quantita": 1,
+      "um": "lotto",
+      "valore_unitario": 0,
+      "valore_totale": 0,
+      "fornitore": "",
+      "motivo_reso": "",
+      "note": "Spostato da card commessa RIM-ROSETTI-",
+      "source_type": "commessa",
+      "created_at": "2026-12-05T13:40:29.310Z",
+      "created_by": "Amministratore: Fulvio",
+      "updated_at": "2026-12-05T13:40:29.310Z",
+      "updated_by": "Amministratore: Fulvio",
+      "movimenti": [
+        {
+          "id": "MV-9d71cedd",
+          "data": "2026-12-05T13:40:29.310Z",
+          "azione": "CARICO",
+          "da": "RIM-ROSETTI-",
+          "a": "RIMANENZA · G26",
+          "quantita": 1,
+          "um": "lotto",
+          "commessa_destinazione": "",
+          "nota": "Spostato da card commessa RIM-ROSETTI-",
+          "autore": "Amministratore: Fulvio"
+        }
+      ]
+    },
+    {
+      "id": "RR-b87904bd",
+      "categoria": "rimanenza",
+      "stato": "disponibile",
+      "codice_lotto": "RIM-BIGUZZI-",
+      "partita": "",
+      "descrizione": "BIGUZZI TIZIANA COMANDINI GABRIO",
+      "cliente_origine": "BIGUZZI TIZIANA COMANDINI GABRIO",
+      "commessa_origine": "RIM-BIGUZZI-",
+      "commessa_origine_id": "RIM-2026-BIGUZZI-TIZIANA-COMANDIN",
+      "commessa_destinazione": "",
+      "magazzino": "G26",
+      "ubicazione": "",
+      "quantita": 1,
+      "um": "lotto",
+      "valore_unitario": 0,
+      "valore_totale": 0,
+      "fornitore": "",
+      "motivo_reso": "",
+      "note": "Spostato da card commessa RIM-BIGUZZI-",
+      "source_type": "commessa",
+      "created_at": "2026-12-05T13:39:00.784Z",
+      "created_by": "Amministratore: Fulvio",
+      "updated_at": "2026-12-05T13:39:00.784Z",
+      "updated_by": "Amministratore: Fulvio",
+      "movimenti": [
+        {
+          "id": "MV-f720cfc0",
+          "data": "2026-12-05T13:39:00.784Z",
+          "azione": "CARICO",
+          "da": "RIM-BIGUZZI-",
+          "a": "RIMANENZA · G26",
+          "quantita": 1,
+          "um": "lotto",
+          "commessa_destinazione": "",
+          "nota": "Spostato da card commessa RIM-BIGUZZI-",
+          "autore": "Amministratore: Fulvio"
+        }
+      ]
+    }
+  ]
 }

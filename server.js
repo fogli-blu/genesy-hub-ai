@@ -43,13 +43,24 @@ import {
   excludeOfFromCruscotto,
   saveRegiaMaterialOverride
 } from './lib/cruscotto-operativo.js';
+import {
+  listRimanenzeResi,
+  createRimanenzaReso,
+  updateRimanenzaReso,
+  moveLottoPartita,
+  deleteRimanenzaReso,
+  importRimanenze3112,
+  searchSourcesForArchivio,
+  findCommessaPresences
+} from './lib/rimanenze-resi.js';
 import { buildXlsxBuffer } from './lib/excel-export.js';
 import { runAiQuery } from './lib/ai-engine.js';
 import {
   getStoricoAiList,
   analyzePagamentiIntEstFromMarginalita,
   archiveToStoricoAi,
-  removeFromStoricoAi
+  removeFromStoricoAi,
+  SALDO_CODES
 } from './lib/storico-ai.js';
 import {
   getBilancioCompetenza,
@@ -644,7 +655,11 @@ const server = http.createServer(async (req, res) => {
 
       if (urlPath === '/api/hub/sync-live' && req.method === 'POST') {
         const out = await syncDirectGenesyAndGiobby(config);
-        return sendJson(res, out.ok ? 200 : 500, out);
+        let autoArchived = 0;
+        if (out.ok) {
+          try { autoArchived = autoArchivePaidSaldi(config).archived_count; } catch {}
+        }
+        return sendJson(res, out.ok ? 200 : 500, { ...out, auto_archived_saldi: autoArchived });
       }
 
       if (urlPath === '/api/hub/cruscotto-operativo' && req.method === 'GET') {
@@ -925,6 +940,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (urlPath === '/api/hub/storico-ai/preview' && req.method === 'GET') {
+        try { autoArchivePaidSaldi(config); } catch {}
         const fromYear = Number(parsedUrl.searchParams.get('fromYear')) || 2025;
         const toYear = Number(parsedUrl.searchParams.get('toYear')) || 2026;
         const query = parsedUrl.searchParams.get('q') || '';
@@ -1011,7 +1027,19 @@ const server = http.createServer(async (req, res) => {
         const toArchive = filterSet
           ? scan.eligible_items.filter(x => filterSet.has(x.commessa_key) || filterSet.has(String(x.quote_code || '').toLowerCase()))
           : scan.eligible_items;
-        return sendJson(res, 200, archiveToStoricoAi(toArchive, user, config));
+        const archivedRes = archiveToStoricoAi(toArchive, user, config);
+        const presencesByItem = [];
+        for (const item of (archivedRes.added || [])) {
+          const p = findCommessaPresences({
+            quote_code: item.quote_code,
+            commessa_id: item.commessa_key,
+            client_name: item.cliente
+          }, config);
+          if (p.length > 0) {
+            presencesByItem.push({ commessa: item.quote_code || item.commessa_key, presences: p });
+          }
+        }
+        return sendJson(res, 200, { ...archivedRes, presences_by_item: presencesByItem });
       }
 
       if (urlPath.startsWith('/api/hub/storico-ai/') && req.method === 'DELETE') {
@@ -1097,6 +1125,148 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, out.ok ? 200 : 404, out);
       }
 
+      if (urlPath === '/api/hub/rimanenze-resi' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const categoria = parsedUrl.searchParams.get('categoria') || 'all';
+        const stato = parsedUrl.searchParams.get('stato') || 'all';
+        const magazzino = parsedUrl.searchParams.get('magazzino') || 'all';
+        return sendJson(res, 200, listRimanenzeResi({ q, categoria, stato, magazzino }, config));
+      }
+
+      if (urlPath === '/api/hub/rimanenze-resi/sources' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const limit = Number(parsedUrl.searchParams.get('limit')) || 30;
+        return sendJson(res, 200, searchSourcesForArchivio({ q, limit }, user, config));
+      }
+
+      if (urlPath === '/api/hub/rimanenze-resi/export.csv' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const categoria = parsedUrl.searchParams.get('categoria') || 'all';
+        const stato = parsedUrl.searchParams.get('stato') || 'all';
+        const magazzino = parsedUrl.searchParams.get('magazzino') || 'all';
+        const data = listRimanenzeResi({ q, categoria, stato, magazzino }, config);
+        const csvRows = [
+          ['ID', 'Categoria', 'Stato', 'Codice Lotto', 'Partita', 'Descrizione', 'Quantità', 'UM', 'Valore Unit. (€)', 'Valore Totale (€)', 'Magazzino', 'Ubicazione', 'Cliente Origine', 'Commessa Origine', 'Commessa Destinazione', 'Fornitore', 'Motivo Reso', 'Note', 'Aggiornato il']
+        ];
+        for (const it of (data.items || [])) {
+          csvRows.push([
+            it.id, it.categoria, it.stato, it.codice_lotto, it.partita, it.descrizione,
+            it.quantita, it.um, it.valore_unitario, it.valore_totale, it.magazzino, it.ubicazione,
+            it.cliente_origine, it.commessa_origine, it.commessa_destinazione, it.fornitore, it.motivo_reso, it.note,
+            it.updated_at || it.created_at || ''
+          ]);
+        }
+        return sendCsv(res, 'archivio_rimanenze_resi.csv', csvRows);
+      }
+
+      if (urlPath === '/api/hub/rimanenze-resi/export.xlsx' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const categoria = parsedUrl.searchParams.get('categoria') || 'all';
+        const stato = parsedUrl.searchParams.get('stato') || 'all';
+        const magazzino = parsedUrl.searchParams.get('magazzino') || 'all';
+        const data = listRimanenzeResi({ q, categoria, stato, magazzino }, config);
+        const headers = ['ID', 'Categoria', 'Stato', 'Codice Lotto', 'Partita', 'Descrizione', 'Quantità', 'UM', 'Valore Unit. (€)', 'Valore Totale (€)', 'Magazzino', 'Ubicazione', 'Cliente Origine', 'Commessa Origine', 'Commessa Destinazione', 'Fornitore', 'Motivo Reso', 'Note'];
+        const rows = (data.items || []).map(it => [
+          it.id, it.categoria, it.stato, it.codice_lotto, it.partita, it.descrizione,
+          it.quantita, it.um, it.valore_unitario, it.valore_totale, it.magazzino, it.ubicazione,
+          it.cliente_origine, it.commessa_origine, it.commessa_destinazione, it.fornitore, it.motivo_reso, it.note
+        ]);
+        return sendXlsx('archivio_rimanenze_resi.xlsx', { sheetName: 'Rimanenze e Resi', headers, rows });
+      }
+
+      if (urlPath === '/api/hub/rimanenze-resi/import-3112' && req.method === 'POST') {
+        const out = importRimanenze3112(user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/commessa/move-to-storico' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const quoteCode = String(body.quote_code || body.commessa || '').trim();
+        const commessaId = String(body.id || body.commessa_key || quoteCode).trim();
+        const clientName = String(body.client_name || body.cliente || '').trim();
+        if (!quoteCode && !commessaId) {
+          return sendJson(res, 400, { ok: false, error: 'Codice o ID commessa mancante.' });
+        }
+        const archived = archiveToStoricoAi([{
+          commessa_key: quoteCode || commessaId,
+          quote_code: quoteCode || commessaId,
+          cliente: clientName,
+          zona: String(body.zona || body.sede || '').trim(),
+          tipo_lavoro: String(body.tipo_lavoro || '').trim(),
+          saldo_code: String(body.saldo_code || '').trim(),
+          ftv_number: String(body.ftv_number || '').trim(),
+          ftv_date: String(body.ftv_date || '').trim(),
+          ftv_amount: Number(body.ftv_amount) || 0,
+          doc_status: String(body.doc_status || 'ARCHIVED_MANUAL').trim()
+        }], user, config);
+        const presences = findCommessaPresences({ quote_code: quoteCode, commessa_id: commessaId, client_name: clientName }, config);
+        return sendJson(res, 200, {
+          ok: true,
+          archived_count: archived.added?.length || 0,
+          presences
+        });
+      }
+
+      if (urlPath === '/api/hub/commessa/move-to-rimanenza' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const quoteCode = String(body.quote_code || body.commessa || '').trim();
+        const commessaId = String(body.id || body.commessa_key || quoteCode).trim();
+        const clientName = String(body.client_name || body.cliente || '').trim();
+        if (!quoteCode && !commessaId && !clientName) {
+          return sendJson(res, 400, { ok: false, error: 'Dati commessa mancanti.' });
+        }
+        const out = createRimanenzaReso({
+          categoria: body.categoria === 'reso' ? 'reso' : 'rimanenza',
+          stato: 'disponibile',
+          codice_lotto: quoteCode || commessaId,
+          partita: String(body.partita || body.quote_date || '').trim(),
+          descrizione: clientName || quoteCode || commessaId,
+          cliente_origine: clientName,
+          commessa_origine: quoteCode,
+          commessa_origine_id: commessaId,
+          magazzino: body.categoria === 'reso' ? 'Area Resi' : 'G26',
+          ubicazione: String(body.ubicazione || '').trim(),
+          quantita: Number(body.quantita) > 0 ? Number(body.quantita) : 1,
+          um: String(body.um || 'lotto').trim(),
+          valore_unitario: Number(body.valore_totale || body.valore_unitario) || 0,
+          note: String(body.note || `Spostato da card commessa ${quoteCode || commessaId}`).trim(),
+          source_type: 'commessa'
+        }, user, config);
+        if (!out.ok) return sendJson(res, 400, out);
+        const presences = findCommessaPresences({ quote_code: quoteCode, commessa_id: commessaId, client_name: clientName }, config);
+        return sendJson(res, 200, {
+          ok: true,
+          item: out.item,
+          presences
+        });
+      }
+
+      if (urlPath === '/api/hub/rimanenze-resi' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = createRimanenzaReso(body, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath.startsWith('/api/hub/rimanenze-resi/') && urlPath.endsWith('/move') && req.method === 'POST') {
+        const id = decodeURIComponent(urlPath.slice('/api/hub/rimanenze-resi/'.length, -'/move'.length));
+        const body = await readJsonBody(req);
+        const out = moveLottoPartita(id, body, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath.startsWith('/api/hub/rimanenze-resi/') && req.method === 'PATCH') {
+        const id = decodeURIComponent(urlPath.slice('/api/hub/rimanenze-resi/'.length));
+        const body = await readJsonBody(req);
+        const out = updateRimanenzaReso(id, body, user, config);
+        return sendJson(res, out.ok ? 200 : 404, out);
+      }
+
+      if (urlPath.startsWith('/api/hub/rimanenze-resi/') && req.method === 'DELETE') {
+        const id = decodeURIComponent(urlPath.slice('/api/hub/rimanenze-resi/'.length));
+        const out = deleteRimanenzaReso(id, config);
+        return sendJson(res, out.ok ? 200 : 404, out);
+      }
+
       if (urlPath === '/api/genesy/stats' && req.method === 'GET') {
         const sede = parsedUrl.searchParams.get('sede') || 'romagna';
         const fromDate = parsedUrl.searchParams.get('from') || '';
@@ -1134,6 +1304,16 @@ const server = http.createServer(async (req, res) => {
   fs.createReadStream(fullPath).pipe(res);
 });
 
+function autoArchivePaidSaldi(configObj) {
+  const m = computeMarginalitaAndCashflow({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, { role: 'ADMIN' }, configObj);
+  const scan = analyzePagamentiIntEstFromMarginalita(m, { fromYear: 2024, toYear: 2026, onlyEligible: true }, configObj);
+  if (!scan?.ok) return { ok: false, archived_count: 0 };
+  const toArchive = (scan.eligible_items || []).filter(x => SALDO_CODES.has(String(x.saldo_code || '').toUpperCase()));
+  if (toArchive.length === 0) return { ok: true, archived_count: 0 };
+  const res = archiveToStoricoAi(toArchive, { user: 'auto-saldo', label: 'Auto (INTSAL/ESTSAL pagato)' }, configObj);
+  return { ok: true, archived_count: res.added?.length || 0 };
+}
+
 const cfg = loadConfig();
 const PORT = Number(cfg.PORT) || 4180;
 const HOST = cfg.HOST || (process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
@@ -1141,12 +1321,17 @@ server.listen(PORT, HOST, () => {
   console.log(`🚀 Hub AI Commesse & Cantieri avviato su http://${HOST}:${PORT}`);
   setTimeout(() => {
     warmGiobbyCache(cfg).catch(() => {});
+    try { autoArchivePaidSaldi(cfg); } catch {}
   }, 1500);
   setTimeout(() => {
-    syncDirectGenesyAndGiobby(cfg).catch(() => {});
+    syncDirectGenesyAndGiobby(cfg).then((r) => {
+      if (r?.ok) try { autoArchivePaidSaldi(cfg); } catch {}
+    }).catch(() => {});
   }, 15000);
   setInterval(() => {
-    syncDirectGenesyAndGiobby(cfg).catch(() => {});
+    syncDirectGenesyAndGiobby(cfg).then((r) => {
+      if (r?.ok) try { autoArchivePaidSaldi(cfg); } catch {}
+    }).catch(() => {});
   }, 60 * 60 * 1000);
 });
 
