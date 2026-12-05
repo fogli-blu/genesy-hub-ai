@@ -829,7 +829,7 @@ const server = http.createServer(async (req, res) => {
         const limit = Number(parsedUrl.searchParams.get('limit')) || 1000;
         const inv = await getGiobbyBilancioInventario({ storage, query, sede, onlyNoPrice, includeExcluded, refresh, limit }, user, config);
         if (inv.ok && Array.isArray(inv.items)) {
-          const annotated = annotatePossibleOutItems(inv.items, config);
+          const annotated = annotatePossibleOutItems(inv.items, config, { forceRefresh: refresh });
           inv.summary = { ...(inv.summary || {}), possibili_usciti: annotated.count };
           inv.items = onlyPossibleOut
             ? annotated.items.filter(x => Boolean(x.possibile_uscito))
