@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nuovo Cruscotto Commesse — Hub Operativo</title>
+  <link rel="stylesheet" href="/nc/css/styles.css?v=3.8" />
+</head>
+<body>
+  <!-- Banner modalità -->
+  <div class="demo-banner" role="status">
+    <div class="demo-banner-left">
+      <span class="demo-pill" id="modeBadgePill">DATI REALI · GENESY &amp; GIOBBY</span>
+      <span id="modeBannerText">Caricamento archivio operativo locale...</span>
+    </div>
+    <div class="demo-banner-right">
+      <label for="agentViewSelect" class="demo-label">Vista operatore / agente:</label>
+      <select id="agentViewSelect" class="demo-select">
+        <option value="ADMIN">Admin / Operatore (Tutti)</option>
+        <option value="Fagioli Daniel">Agente: Fagioli Daniel</option>
+        <option value="Russo Edoardo">Agente: Russo Edoardo</option>
+        <option value="Russo Francesco">Agente: Russo Francesco</option>
+      </select>
+      <button id="refreshDataBtn" class="btn btn-ghost-light btn-xs" title="Ricarica dati da archivio">🔄 Ricarica dati</button>
+      <button id="logoutPinBtn" class="btn btn-ghost-light btn-xs" title="Cambia utente / Blocca sessione con PIN">🔒 Cambia PIN</button>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell">
+    <!-- HUB PERMANENTE (Sidebar collassabile) -->
+    <aside class="hub-sidebar" id="hubSidebar">
+      <div class="hub-brand">
+        <div class="app-logo">NC</div>
+        <div class="hub-brand-text">
+          <div class="hub-title">Nuovo Cruscotto</div>
+          <div class="hub-sub">Hub Operativo v1</div>
+        </div>
+        <button id="hubToggleBtn" class="hub-toggle-btn" title="Comprimi Hub" aria-label="Comprimi Hub"></button>
+      </div>
+
+      <nav class="hub-nav">
+        <div class="hub-section-label">Operatività</div>
+        <button class="hub-item active" data-hub-view="dashboard">
+          <span class="hub-ico">📊</span>
+          <span class="hub-text">Cruscotto Commesse</span>
+        </button>
+        <button class="hub-item" data-hub-view="ddt_view">
+          <span class="hub-ico">🚛</span>
+          <span class="hub-text">DDT Uscita</span>
+        </button>
+        <button class="hub-item" data-hub-view="in_magazzino_em" id="hubInMagazzinoBtn">
+          <span class="hub-ico">📦</span>
+          <span class="hub-text">Giacenza Magazzino</span>
+          <span class="hub-badge hub-badge-mag" id="hubInMagazzinoCount">0</span>
+        </button>
+        <button class="hub-item" data-hub-view="assoc_queue" id="hubAssocBtn">
+          <span class="hub-ico">🔗</span>
+          <span class="hub-text">Associazioni da verificare</span>
+          <span class="hub-badge" id="hubAssocCount">0</span>
+        </button>
+
+        <div class="hub-section-label">Lavorazioni Speciali</div>
+        <button class="hub-item" data-hub-view="ripristini" id="hubRipristiniBtn">
+          <span class="hub-ico">🛠️</span>
+          <span class="hub-text">Ripristini</span>
+          <span class="hub-badge hub-badge-rip" id="hubRipristiniCount">0</span>
+        </button>
+        <button class="hub-item" data-hub-view="ripristini_closed" id="hubRipristiniClosedBtn">
+          <span class="hub-ico">📁</span>
+          <span class="hub-text">Ripristini Chiusi</span>
+          <span class="hub-badge hub-badge-rip-closed" id="hubRipristiniClosedCount">0</span>
+        </button>
+        <button class="hub-item" data-hub-view="decking" id="hubDeckingBtn">
+          <span class="hub-ico">🪵</span>
+          <span class="hub-text">Decking</span>
+          <span class="hub-badge hub-badge-dec" id="hubDeckingCount">0</span>
+        </button>
+        <button class="hub-item" data-hub-view="wpc" id="hubWpcBtn">
+          <span class="hub-ico">🧱</span>
+          <span class="hub-text">WPC</span>
+          <span class="hub-badge hub-badge-wpc" id="hubWpcCount">0</span>
+        </button>
+
+        <div class="hub-section-label">Multisede</div>
+        <button class="hub-item" data-hub-view="intercompany" id="hubIntercompanyBtn">
+          <span class="hub-ico">⇄</span>
+          <span class="hub-text">Intercompany</span>
+          <span class="hub-tag-off">BO off</span>
+        </button>
+
+        <div class="hub-section-label">Moduli rinviati (post-v1)</div>
+        <div class="hub-deferred" title="Modulo rinviato in v1 — invariato in Cruscotto V.2">
+          <span class="hub-ico">🏷️</span><span class="hub-text">Gestione Cartelli</span><span class="hub-tag-later">Rinviato</span>
+        </div>
+        <div class="hub-deferred" title="Modulo rinviato in v1 — invariato in Cruscotto V.2">
+          <span class="hub-ico">📋</span><span class="hub-text">Kanban Lavorazioni</span><span class="hub-tag-later">Rinviato</span>
+        </div>
+        <div class="hub-deferred" title="Modulo rinviato in v1 — invariato in Cruscotto V.2">
+          <span class="hub-ico">📅</span><span class="hub-text">Calendario / Gantt</span><span class="hub-tag-later">Rinviato</span>
+        </div>
+        <div class="hub-deferred" title="Modulo rinviato in v1 — invariato in Cruscotto V.2">
+          <span class="hub-ico">💬</span><span class="hub-text">Bacheca Richieste</span><span class="hub-tag-later">Rinviato</span>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- AREA PRINCIPALE -->
+    <div class="app-workspace">
+      <header class="app-header">
+        <div class="header-left">
+          <h1 id="pageTitle">Cruscotto Commesse &amp; Riconciliazione Materiali</h1>
+          <div class="sede-selector-box">
+            <label for="sedeSelect">Sede:</label>
+            <select id="sedeSelect" class="select-filter">
+              <option value="ALL">Tutte le sedi autorizzate</option>
+              <option value="romagna" selected>Parquet Romagna (Attiva)</option>
+              <option value="bologna">Parquet Bologna (Attiva)</option>
+            </select>
+          </div>
+        </div>
+        <!-- CAMPO RICERCA FISSO E DISTINTO IN OGNI VIDEATA -->
+        <div class="header-search-wrap" id="headerSearchWrap">
+          <div class="search-input-shell">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              type="search"
+              id="globalSearchInput"
+              class="global-search-input"
+              placeholder="Cerca commessa, cliente, fornitore, articolo, DDT..."
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Cerca commessa, cliente, fornitore, articolo, DDT"
+            />
+            <button
+              type="button"
+              id="clearGlobalSearchBtn"
+              class="search-clear-btn hidden"
+              title="Azzera ricerca"
+              aria-label="Azzera ricerca"
+            >✕</button>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div class="print-dropdown-wrap" id="printDropdownWrap">
+            <button id="printMenuBtn" class="btn btn-secondary btn-sm" aria-haspopup="true" aria-expanded="false">
+              🖨️ Stampa / Esporta <span id="printSelBadge" class="tab-count hidden">0</span> ▾
+            </button>
+            <div id="printDropdownMenu" class="print-dropdown-menu hidden" role="menu">
+              <div class="print-menu-info" id="printScopeInfo">Ambito: commesse filtrate</div>
+              <button type="button" class="print-menu-item" data-print-mode="sintetica">A. Stampa Sintetica</button>
+              <button type="button" class="print-menu-item" data-print-mode="spunta">B. Stampa Operativa / Spunta</button>
+              <button type="button" class="print-menu-item" data-print-mode="completa">C. Stampa Completa</button>
+              <button type="button" class="print-menu-item" data-print-mode="note_promemoria">D. Stampa Note e Promemoria</button>
+              <button type="button" class="print-menu-item" data-print-mode="magazzino_em">E. Stampa Giacenza Magazzino (EM senza DDT)</button>
+              <div class="print-menu-divider"></div>
+              <button type="button" class="print-menu-item" id="exportMagazzinoExcelBtn">📗 Scarica Excel Giacenza Magazzino (.xlsx)</button>
+              <button type="button" class="print-menu-item" id="exportCsvBtn">📊 Scarica Elenco CSV</button>
+              <button type="button" class="print-menu-item hidden" id="clearPrintSelBtn">✕ Azzera selezione commesse</button>
+            </div>
+          </div>
+          <button id="toggleNotesDrawerBtn" class="btn btn-secondary btn-sm">📌 Promemoria generali <span id="memoCountBadge" class="tab-count">0</span></button>
+          <button id="openPreGenesyModalBtn" class="btn btn-secondary btn-sm" title="Crea una commessa da un Ordine Cliente (OC) Giobby non presente in Genesy (es. vecchie giacenze / ordini pre-Genesy)">+ Da Giobby</button>
+          <button id="simulateSyncBtn" class="btn btn-primary btn-sm" title="Legge gli ordini chiusi da Genesy (sola lettura via backend locale)">↻ Importa Chiusi Genesy</button>
+          <button id="syncGiobbyBtn" class="btn btn-secondary btn-sm" title="Scarica OC, OF, EM, DDT da Giobby in sola lettura e abbina per Riferimento">↻ Sync Giobby</button>
+        </div>
+      </header>
+
+      <!-- Barra di completamento sincronizzazione Giobby -->
+      <div id="giobbyProgressBar" class="giobby-progress-wrap hidden" role="status" aria-live="polite">
+        <div class="giobby-progress-head">
+          <span id="giobbyProgressText">Sincronizzazione Giobby in corso...</span>
+          <strong id="giobbyProgressPct">0%</strong>
+        </div>
+        <div class="giobby-progress-track">
+          <div id="giobbyProgressFill" class="giobby-progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Avviso sede non disponibile (es. Bologna) -->
+      <div id="sedeUnavailableBanner" class="sede-alert hidden">
+        <strong>Sede Parquet Bologna non attiva:</strong> l'integrazione Genesy BO / Giobby Bologna non è configurata o abilitata. Nessun dato di Parquet Romagna viene utilizzato come sostituto.
+      </div>
+
+      <main class="main-container">
+        <!-- VISTA DASHBOARD UNICA -->
+        <div id="viewDashboard">
+          <!-- KPI sintetici (Ciclo lineare commesse) -->
+          <section class="kpi-grid" aria-label="Indicatori sintetici">
+            <button class="kpi-card kpi-orange" data-kpi="blocked_materials" title="Mostra commesse che necessitano di emissione OF, lavorazioni o con anomalie">
+              <span class="kpi-label">Da ordinare / anomalie</span>
+              <span class="kpi-value" id="kpiBlocked">0</span>
+              <span class="kpi-hint" id="kpiBlockedHint">Manca OF o lavorazioni</span>
+            </button>
+            <button class="kpi-card kpi-danger" data-kpi="delayed" id="kpiOfWithoutEmCard" title="Mostra commesse con Ordine Fornitore emesso ma senza Entrata Merce associata">
+              <span class="kpi-label">OF senza EM</span>
+              <span class="kpi-value" id="kpiDelayed">0</span>
+              <span class="kpi-hint" id="kpiDelayedHint">In attesa carico merce</span>
+            </button>
+            <button class="kpi-card kpi-success" data-kpi="ready_ship" title="Mostra commesse complete al 100% pronte per posa o consegna al cliente">
+              <span class="kpi-label">Pronte alla spedizione</span>
+              <span class="kpi-value" id="kpiReady">0</span>
+              <span class="kpi-hint">Complete al 100%</span>
+            </button>
+            <button class="kpi-card kpi-primary" data-kpi="all_active" title="Mostra tutte le commesse attive in gestione">
+              <span class="kpi-label">Commesse attive</span>
+              <span class="kpi-value" id="kpiActive">0</span>
+              <span class="kpi-hint">Non completamente evase</span>
+            </button>
+          </section>
+
+          <!-- Toolbar Tab & Filtri -->
+          <section class="toolbar">
+            <div class="tabs" role="tablist">
+              <button class="tab-btn active" data-tab="active">Attive <span class="tab-count" id="countActive">0</span></button>
+              <button class="tab-btn" data-tab="to_verify">Da verificare <span class="tab-count" id="countToVerify">0</span></button>
+              <button class="tab-btn" data-tab="history">Storico <span class="tab-count" id="countHistory">0</span></button>
+              <button class="tab-btn tab-btn-magazzino" id="openMagazzinoTabBtn" type="button" title="Elenco merci presenti in magazzino con Entrata Merce (EM) e senza DDT di uscita">
+                📦 Merci in Magazzino (EM senza DDT) <span class="tab-count" id="countMagazzinoTab">0</span>
+              </button>
+            </div>
+            <div class="filters-bar">
+              <input type="hidden" id="searchInput" />
+              <select id="agentFilter" class="select-filter">
+                <option value="ALL">Tutti gli agenti</option>
+              </select>
+              <select id="supplierFilter" class="select-filter" title="Filtra commesse per Fornitore (OF, EM o materiali)">
+                <option value="ALL">Tutti i fornitori</option>
+              </select>
+              <select id="purchaseTypeFilter" class="select-filter">
+                <option value="ALL">Tutte le tipologie</option>
+                <option value="in_magazzino_em">📦 Presente in Magazzino (con EM, senza DDT)</option>
+                <option value="ripristini">🛠️ Ripristini / Rilevigature (Attivi)</option>
+                <option value="ripristini_closed">📁 Ripristini Chiusi / Completati</option>
+                <option value="decking">🪵 Decking / Esterni</option>
+                <option value="wpc">🧱 WPC</option>
+                <option value="external">Acquisti esterni</option>
+                <option value="warehouse">Solo magazzino</option>
+                <option value="mixed">Miste</option>
+              </select>
+              <button type="button" id="alertsFilterBtn" class="btn btn-secondary btn-sm btn-alert-filter" aria-pressed="false" title="Mostra solo commesse con note operative o promemoria aperti">
+                🔔 Con avvisi <span id="alertsFilterCount" class="tab-count hidden">0</span>
+              </button>
+              <button type="button" id="ftvFilterBtn" class="btn btn-secondary btn-sm btn-ftv-filter" aria-pressed="false" title="Mostra solo commesse con fattura di saldo INTSAL emessa su Giobby">
+                📄 Con Saldo Giobby <span id="ftvFilterCount" class="tab-count hidden">0</span>
+              </button>
+              <button id="clearSupplierFilterBtn" class="btn btn-ghost btn-sm hidden" title="Rimuovi filtro fornitore">✕ Fornitore</button>
+              <button id="clearKpiFilterBtn" class="btn btn-ghost btn-sm hidden">✕ Rimuovi filtro KPI</button>
+            </div>
+          </section>
+
+          <!-- Banner Intestazione Sezione Speciale (Ripristini / Decking / Magazzino) -->
+          <div id="specialSectionBanner" class="special-section-banner hidden">
+            <div class="special-section-content">
+              <span id="specialSectionIcon" class="special-section-icon">🛠️</span>
+              <div>
+                <strong id="specialSectionTitle">Sezione Ripristini</strong>
+                <span id="specialSectionDesc" class="special-section-desc">Commesse con lavorazioni di ripristino o rilevigatura parquet.</span>
+              </div>
+            </div>
+            <div class="special-section-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="bannerExportMagazzinoExcelBtn" class="btn btn-primary btn-xs hidden">📗 Scarica Excel Stampabile (.xlsx)</button>
+              <button type="button" id="bannerPrintMagazzinoBtn" class="btn btn-secondary btn-xs hidden">🖨️ Stampa Giacenza A4</button>
+              <button type="button" id="clearSpecialSectionBtn" class="btn btn-ghost btn-xs">✕ Torna a tutte le tipologie</button>
+            </div>
+          </div>
+
+          <!-- Barra Azioni Massive (compare quando si selezionano una o più commesse) -->
+          <div id="bulkActionsBar" class="bulk-actions-bar hidden">
+            <div class="bulk-info">
+              <span class="bulk-icon">☑️</span>
+              <span id="bulkSelectedCount" class="bulk-count">0 commesse selezionate</span>
+            </div>
+            <div class="bulk-actions-buttons">
+              <button type="button" id="bulkMoveHistoryBtn" class="btn-bulk-history">📁 Sposta in Storico</button>
+              <button type="button" id="bulkRestoreActiveBtn" class="btn-bulk-restore">↩️ Riporta in Attive</button>
+              <button type="button" id="bulkSetNoOfBtn" class="btn-bulk-restore" style="background:#ecfdf5;border-color:#a7f3d0;color:#059669;" title="Contrassegna le commesse selezionate come 'Non necessita di OF' e spostale in Attive">📦 Non necessita OF</button>
+              <button type="button" id="bulkUnsetNoOfBtn" class="btn-bulk-history" style="background:#fffbeb;border-color:#fde68a;color:#b45309;" title="Ripristina la richiesta di OF per le commesse selezionate">⚠️ Richiede OF</button>
+              <button type="button" id="bulkMoveRipristiniClosedBtn" class="btn-bulk-history" style="background:#f5f3ff;border-color:#c4b5fd;color:#7c3aed;">📁 Sposta in Ripristini Chiusi</button>
+              <button type="button" id="bulkRestoreRipristiniActiveBtn" class="btn-bulk-restore" style="background:#ecfdf5;border-color:#a7f3d0;color:#059669;">↩️ Riporta in Ripristini Attivi</button>
+              <button type="button" id="bulkDeselectBtn" class="btn-bulk-deselect">✕ Deseleziona tutte</button>
+            </div>
+          </div>
+
+          <!-- Tabella Principale -->
+          <section class="table-card">
+            <div class="table-wrapper">
+              <table class="commesse-table">
+                <thead>
+                  <tr>
+                    <th class="col-select"><input type="checkbox" id="selectAllCommesseCb" title="Seleziona / deseleziona tutte le commesse visibili (azioni massive / stampa)" /></th>
+                    <th class="col-commessa">Commessa</th>
+                    <th id="thSedeCol" class="col-sede hidden">Sede</th>
+                    <th id="thClientSort" class="col-cliente" style="cursor:pointer;user-select:none;" title="Clicca per ordinare alfabeticamente per cognome (A-Z / Z-A)">Cliente <span id="clientSortIcon" style="font-size:11px;opacity:0.7;">⇅</span></th>
+                    <th id="thDeadlineSort" class="col-deadline" style="cursor:pointer;user-select:none;" title="Clicca per ordinare per data Pronta entro (crescente / decrescente)">Pronta entro <span id="deadlineSortIcon" style="font-size:11px;opacity:0.7;">⇅</span></th>
+                    <th class="col-fornitori">Fornitori</th>
+                    <th id="thDdtCol" class="col-ddt">DDT</th>
+                    <th class="col-status">Stato / Avanzamento</th>
+                    <th class="col-detail">Dettaglio</th>
+                  </tr>
+                </thead>
+                <tbody id="commesseTbody"></tbody>
+              </table>
+            </div>
+            <div id="emptyTableState" class="empty-state hidden">
+              Nessuna commessa trovata per i filtri o la sede selezionata.
+            </div>
+          </section>
+        </div>
+
+        <!-- VISTA DEDICATA: GIACENZA MAGAZZINO (CON EM, SENZA DDT) -->
+        <div id="viewMagazzino" class="hidden">
+          <section class="toolbar" style="margin-bottom: 12px;">
+            <div class="tabs" role="tablist">
+              <button class="tab-btn" type="button" data-mag-goto-tab="active">Attive <span class="tab-count" id="magCountActive">0</span></button>
+              <button class="tab-btn" type="button" data-mag-goto-tab="to_verify">Da verificare <span class="tab-count" id="magCountToVerify">0</span></button>
+              <button class="tab-btn" type="button" data-mag-goto-tab="history">Storico <span class="tab-count" id="magCountHistory">0</span></button>
+              <button class="tab-btn tab-btn-magazzino active" type="button" title="Elenco merci presenti in magazzino con Entrata Merce (EM) e senza DDT di uscita">
+                📦 Merci in Magazzino (EM senza DDT) <span class="tab-count" id="magCountMagazzinoTab">0</span>
+              </button>
+            </div>
+          </section>
+          <div class="mag-header-bar">
+            <div>
+              <h2 class="mag-title">📦 Elenco Merci in Magazzino (Con EM · Senza DDT Uscita)</h2>
+              <p class="panel-sub" id="magViewSubtitle">Situazione aggiornata di tutti gli articoli entrati in magazzino e non ancora usciti con DDT.</p>
+            </div>
+            <div class="mag-header-actions">
+              <input type="file" id="magPdfFileInput" accept="application/pdf,.pdf,.xml,text/xml,application/xml" multiple class="hidden" />
+              <button type="button" id="magAutoValueGiobbyBtn" class="btn btn-warning btn-sm" title="Scansiona le fatture d'acquisto registrate su Giobby e associa automaticamente i prezzi agli articoli in giacenza tramite algoritmo multi-segnale">⚡ Valorizza da Fatture Giobby</button>
+              <button type="button" id="magUploadPdfBtn" class="btn btn-primary btn-sm" title="Carica fattura/e PDF (cortesia o elettroniche SDI) o file XML/FatturaPA dal fornitore per estrarre i prezzi e valorizzare i materiali in giacenza">📄 Importa Fattura PDF / XML</button>
+              <button type="button" id="magBackToCommesseBtn" class="btn btn-ghost btn-sm">← Torna alle Commesse</button>
+              <button type="button" id="magPrintBtn" class="btn btn-secondary btn-sm">🖨️ Stampa A4 Giacenza</button>
+              <button type="button" id="magExportExcelBtn" class="btn btn-primary btn-sm">📗 Scarica Excel Stampabile (.xlsx)</button>
+            </div>
+          </div>
+
+          <!-- Banner Notifica Fatture Rilevate in Download -->
+          <div id="magDownloadsPendingBanner" class="mag-downloads-banner hidden" role="alert">
+            <div class="mag-downloads-banner-left">
+              <span class="mag-downloads-badge">📥 NUOVA FATTURA</span>
+              <div>
+                <strong id="magDownloadsBannerTitle">Rilevata fattura fornitore PDF nella cartella Download!</strong>
+                <div class="sub-meta" id="magDownloadsBannerSub">Verifica l'abbinamento con il magazzino e conferma i prezzi netti.</div>
+              </div>
+            </div>
+            <div class="mag-downloads-banner-actions">
+              <button type="button" id="magOpenPendingDownloadsBtn" class="btn btn-primary btn-sm">📄 Verifica e Valuta</button>
+              <button type="button" id="magIgnorePendingDownloadsBtn" class="btn btn-ghost btn-sm" title="Ignora questo file per non riproporlo">🚫 Ignora</button>
+            </div>
+          </div>
+
+          <!-- Zona Drag & Drop PDF Magazzino -->
+          <div id="magDropZone" class="mag-dropzone" tabindex="0">
+            <div class="mag-dropzone-inner">
+              <span class="mag-dropzone-icon">📥</span>
+              <div class="mag-dropzone-content">
+                <strong>Trascina qui le fatture di cortesia PDF dal fornitore</strong>
+                <span class="mag-dropzone-sub">oppure scaricale da mail nella cartella Download: il sistema le rileva e apre subito la finestra di conferma.</span>
+              </div>
+              <div class="mag-dropzone-actions">
+                <button type="button" id="magDropPickBtn" class="btn btn-secondary btn-xs">📄 Scegli PDF...</button>
+                <button type="button" id="magCheckDownloadsBtn" class="btn btn-ghost btn-xs" title="Verifica se ci sono nuovi PDF nella cartella Download">🔄 Controlla Download</button>
+              </div>
+            </div>
+          </div>
+
+          <section class="mag-kpi-grid" aria-label="Riepilogo giacenza magazzino">
+            <div class="mag-kpi-card mag-kpi-teal">
+              <span class="kpi-label">Articoli in Giacenza</span>
+              <span class="kpi-value" id="magKpiItemsCount">0</span>
+              <span class="kpi-hint">Righe materiale filtrate</span>
+            </div>
+            <div class="mag-kpi-card mag-kpi-gold" id="magKpiValoreCard" style="cursor: pointer;" title="Clicca per filtrare: Tutti / Solo Valorizzati / Solo Non Valorizzati">
+              <span class="kpi-label">Valore Netto Giacenza (€)</span>
+              <span class="kpi-value" id="magKpiTotalValueEur">0,00 €</span>
+              <span class="kpi-hint" id="magKpiValuedRatio">0 valorizzati</span>
+            </div>
+            <div class="mag-kpi-card mag-kpi-blue">
+              <span class="kpi-label">Commesse in Giacenza</span>
+              <span class="kpi-value" id="magKpiCommesseCount">0</span>
+              <span class="kpi-hint">Con EM e senza DDT alla data</span>
+            </div>
+            <div class="mag-kpi-card mag-kpi-slate">
+              <span class="kpi-label">Fornitori Coinvolti</span>
+              <span class="kpi-value" id="magKpiSuppliersCount">0</span>
+              <span class="kpi-hint">Presenti nei risultati</span>
+            </div>
+          </section>
+
+          <section class="mag-filters-card" aria-label="Filtri giacenza magazzino">
+            <div class="mag-filter-group mag-filter-group-dates">
+              <label>📅 Intervallo Date Giacenza</label>
+              <div class="mag-date-row">
+                <div class="mag-date-field">
+                  <span class="mag-date-prefix">Dal</span>
+                  <input type="date" id="magFromDateInput" class="select-filter" title="Inizio intervallo (lascia vuoto per verificare tutti gli arrivi pregressi)" />
+                </div>
+                <div class="mag-date-field">
+                  <span class="mag-date-prefix">Al</span>
+                  <input type="date" id="magAsOfDateInput" class="select-filter" title="Fine intervallo / Giacenza alla data" />
+                </div>
+                <div class="mag-date-actions">
+                  <button type="button" id="magTodayBtn" class="btn btn-secondary btn-xs" title="Giacenza attuale ad oggi">Oggi</button>
+                  <button type="button" id="magCurrentMonthBtn" class="btn btn-secondary btn-xs" title="Giacenza nel mese corrente">Questo mese</button>
+                  <button type="button" id="magLastMonthBtn" class="btn btn-secondary btn-xs" title="Giacenza nel mese scorso">Mese scorso</button>
+                </div>
+              </div>
+            </div>
+            <div class="mag-filter-group">
+              <label for="magSupplierFilter">🏭 Fornitore</label>
+              <select id="magSupplierFilter" class="select-filter">
+                <option value="ALL">Tutti i fornitori</option>
+              </select>
+            </div>
+            <div class="mag-filter-group">
+              <label for="magProductFilter">🪵 Prodotto / Categoria</label>
+              <select id="magProductFilter" class="select-filter">
+                <option value="ALL">Tutti i prodotti e categorie</option>
+              </select>
+            </div>
+            <div class="mag-filter-group">
+              <label for="magClientFilter">👤 Cliente / Commessa</label>
+              <select id="magClientFilter" class="select-filter">
+                <option value="ALL">Tutti i clienti</option>
+              </select>
+            </div>
+            <div class="mag-filter-group">
+              <label for="magValuationFilter">💶 Stato Prezzo</label>
+              <select id="magValuationFilter" class="select-filter">
+                <option value="ALL">Tutti gli stati prezzo</option>
+                <option value="VALUED">💶 Solo Valorizzati</option>
+                <option value="UNVALUED">⏳ Solo Non Valorizzati</option>
+              </select>
+            </div>
+            <input type="hidden" id="magSearchInput" />
+            <div class="mag-filter-reset">
+              <button type="button" id="magResetFiltersBtn" class="btn btn-ghost btn-sm">✕ Azzera filtri</button>
+              <button type="button" id="magToggleExcludedBtn" class="btn btn-ghost btn-sm hidden" style="margin-left: 6px;" title="Mostra o nascondi le righe escluse manualmente">🚫 Escluse (0)</button>
+            </div>
+          </section>
+
+          <section class="table-card">
+            <div class="table-wrapper">
+              <table class="commesse-table mag-table">
+                <thead>
+                  <tr>
+                    <th class="mag-sortable" data-mag-sort="em_date" title="Ordina per data Entrata Merce">Entrata Merce (EM) <span class="mag-sort-ico">▼</span></th>
+                    <th class="mag-sortable" data-mag-sort="supplier" title="Ordina per fornitore">Fornitore &amp; Rif. OF <span class="mag-sort-ico">⇅</span></th>
+                    <th class="mag-sortable" data-mag-sort="description" title="Ordina per prodotto">Codice &amp; Prodotto <span class="mag-sort-ico">⇅</span></th>
+                    <th class="mag-sortable" data-mag-sort="qty" title="Ordina per quantità">Quantità <span class="mag-sort-ico">⇅</span></th>
+                    <th class="mag-sortable" data-mag-sort="total_price" title="Ordina per valore netto (€)">Prezzo &amp; Valore (€) <span class="mag-sort-ico">⇅</span></th>
+                    <th class="mag-sortable" data-mag-sort="client_name" title="Ordina alfabeticamente per cognome">Cliente &amp; Commessa <span class="mag-sort-ico">⇅</span></th>
+                    <th class="mag-sortable" data-mag-sort="deadline_date" title="Ordina per scadenza consegna">Pronta entro &amp; Stato <span class="mag-sort-ico">⇅</span></th>
+                  </tr>
+                </thead>
+                <tbody id="magazzinoTbody"></tbody>
+                <tfoot id="magazzinoTfoot" class="mag-tfoot"></tfoot>
+              </table>
+            </div>
+            <div id="emptyMagazzinoState" class="empty-state hidden">
+              Nessun materiale in magazzino per la data o i filtri selezionati.
+            </div>
+          </section>
+        </div>
+
+        <!-- VISTA DEDICATA: DDT USCITA -->
+        <div id="viewDdt" class="table-card hidden">
+          <div class="panel-header" style="padding:14px 16px 0;">
+            <div>
+              <h2>Elenco DDT Uscita (Simulazione)</h2>
+              <p class="panel-sub">Documenti di uscita collegati alle commesse autorizzate.</p>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table class="commesse-table">
+              <thead>
+                <tr>
+                  <th>Numero DDT</th>
+                  <th>Data</th>
+                  <th>Cliente</th>
+                  <th>Commessa</th>
+                  <th>Riferimento Giobby</th>
+                  <th>Stato Commessa</th>
+                </tr>
+              </thead>
+              <tbody id="ddtTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- VISTA DEDICATA: ASSOCIAZIONI DA VERIFICARE -->
+        <div id="viewAssocQueue" class="assoc-layout hidden">
+          <div class="assoc-panel">
+            <div class="panel-header">
+              <div>
+                <h2>Coda Associazioni da verificare</h2>
+                <p class="panel-sub">Ordini chiusi Genesy con codice mancante, duplicato o documenti Giobby ambigui.</p>
+              </div>
+            </div>
+            <div id="assocQueueList" class="queue-list"></div>
+          </div>
+          <div class="assoc-panel">
+            <div class="panel-header">
+              <div>
+                <h2>Ricerca e Associazione Documenti Giobby</h2>
+                <p class="panel-sub" id="selectedQueueTitle">Seleziona una commessa dalla coda a sinistra.</p>
+              </div>
+            </div>
+            <div id="assocWorkspace" class="hidden">
+              <div class="selected-commessa-box" id="selectedQueueBox"></div>
+
+              <!-- Box Proposte di Associazione in Coda -->
+              <div id="queueSuggestedDocsBox" class="suggested-docs-box hidden" style="margin-bottom:12px;">
+                <div class="suggested-docs-head">
+                  <div class="suggested-title-group">
+                    <strong>💡 Proposte automatiche per nome / cognome</strong>
+                    <span id="queueSuggestedCount" class="badge badge-verify">0</span>
+                  </div>
+                  <div class="suggested-head-actions">
+                    <button type="button" id="queueDismissAllSuggestedBtn" class="btn btn-ghost btn-xs text-danger" title="Scarta tutte le proposte correnti e non riproporle più">✕ Scarta tutti</button>
+                    <button type="button" id="queueAcceptAllSuggestedBtn" class="btn btn-primary btn-xs">✓ Associa tutti i proposti</button>
+                  </div>
+                </div>
+                <div id="queueSuggestedDocsList" class="suggested-docs-list"></div>
+                <div id="queueDismissedSummary" class="suggested-dismissed-footer hidden"></div>
+              </div>
+
+              <div class="search-giobby-bar">
+                <input type="search" id="giobbySearchInput" class="input-search" placeholder="Cerca per numero, cliente, fornitore, data o riferimento..." />
+                <select id="giobbyTypeFilter" class="select-filter">
+                  <option value="ALL">Tutti (OC, OF, EM, DDT)</option>
+                  <option value="OC">OC</option>
+                  <option value="OF">OF</option>
+                  <option value="EM">EM</option>
+                  <option value="DDT">DDT</option>
+                </select>
+              </div>
+              <div class="giobby-results-list" id="giobbySearchResults"></div>
+              <div class="assoc-actions-bar">
+                <span id="selectedDocsCount" class="muted-text">0 documenti selezionati</span>
+                <button id="confirmManualLinkBtn" class="btn btn-primary btn-sm" disabled>✓ Conferma associazione manuale</button>
+              </div>
+              <div class="linked-docs-section">
+                <h3>Documenti attualmente associati</h3>
+                <div id="queueLinkedDocsList"></div>
+              </div>
+              <div class="audit-section">
+                <h3>Registro operazioni (Audit simulato)</h3>
+                <div id="assocAuditList" class="audit-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VISTA DEDICATA: INTERCOMPANY -->
+        <div id="viewIntercompany" class="assoc-panel hidden">
+          <h2>Modulo Intercompany (Bologna ↔ Romagna)</h2>
+          <div class="sede-alert" style="margin:12px 0 0;">
+            <strong>Integrazione non disponibile:</strong> la sede <strong>Parquet Bologna</strong> non è attiva. In base alle regole di sicurezza, non vengono mostrati né riutilizzati dati di Parquet Romagna. Il modulo resta preservato nell'Hub e sarà attivabile solo dopo configurazione dedicata.
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Drawer Note & Promemoria -->
+  <aside id="notesDrawer" class="notes-drawer hidden" aria-label="Promemoria generali Cruscotto">
+    <div class="drawer-head">
+      <h3>📌 Promemoria generali Cruscotto</h3>
+      <button id="closeNotesDrawerBtn" class="icon-close">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="memo-add-row">
+        <input type="text" id="memoInput" class="input-search input-sm" placeholder="Nuovo promemoria..." />
+        <button id="addMemoBtn" class="btn btn-primary btn-sm">+</button>
+      </div>
+      <div id="memoList" class="memo-list"></div>
+    </div>
+  </aside>
+
+  <!-- Modale Operativo Commessa + Quadro Riconciliazione Materiali -->
+  <div id="commessaModalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title-row">
+            <h2 id="modalCommessaTitle">Commessa —</h2>
+            <span id="modalPurchaseBadge" class="badge"></span>
+            <span id="modalStatusBadge" class="badge"></span>
+            <span id="modalNoOfBadge" class="badge hidden" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;">✓ Senza OF</span>
+            <span id="modalNewBadge" class="badge badge-new hidden">✨ NUOVA</span>
+          </div>
+          <p id="modalSubtitle" class="modal-subtitle"></p>
+        </div>
+        <div class="modal-header-right">
+          <div class="modal-progress-box">
+            <span id="modalPctText" class="modal-pct">0%</span>
+            <div class="progress-track"><div id="modalPctBar" class="progress-fill" style="width:0%"></div></div>
+          </div>
+          <button id="modalCloseBtn" class="icon-close" title="Chiudi">✕</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div id="modalNewCommessaAlert" class="hidden" style="margin-bottom:14px;padding:9px 12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;color:#0369a1;font-size:12px;display:flex;align-items:center;gap:8px;">
+          <span>✨ <strong>Nuova commessa da revisionare:</strong> verifica i prodotti (Quadro Materiali) e le lavorazioni richieste, poi clicca su <em>Salva modifiche</em> per togliere l'evidenziazione.</span>
+        </div>
+        <!-- QUADRO RICONCILIAZIONE MATERIALI -->
+        <section class="modal-section" style="margin-bottom:14px;">
+          <div class="section-head">
+            <div>
+              <h3>Quadro di Riconciliazione Materiali (OC ↔ OF ↔ EM ↔ Pronto)</h3>
+              <span class="section-note">La registrazione di un'Entrata Merci (EM) imposta automaticamente lo stato <strong>Pronto</strong> e attiva la barra di avanzamento della commessa.</span>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table class="recon-table">
+              <thead>
+                <tr>
+                  <th>Codice &amp; Articolo</th>
+                  <th>Origine</th>
+                  <th>Q.tà OC / OF / EM</th>
+                  <th>Doc OF / EM</th>
+                  <th>Stato materiale</th>
+                  <th style="text-align:center;" title="Pronto per la commessa">Pronto</th>
+                  <th>Azioni</th>
+                </tr>
+              </thead>
+              <tbody id="modalReconTbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="modal-grid">
+          <div class="modal-col">
+            <section class="modal-section">
+              <div class="section-head">
+                <h3>Lavorazioni interne / In posa</h3>
+                <span class="section-note">Graffiatura e Primer si eseguono al momento della posa (non bloccano la spedizione).</span>
+              </div>
+              <div id="modalInternalWorkings" class="workings-list"></div>
+            </section>
+            <section class="modal-section">
+              <div class="section-head">
+                <h3>Lavorazioni esterne</h3>
+                <span class="section-note">Richiesta e completamento separati.</span>
+              </div>
+              <div id="modalExternalWorkings" class="workings-list"></div>
+            </section>
+            <section class="modal-section">
+              <div class="section-head">
+                <h3>Da definire</h3>
+              </div>
+              <div id="modalToDefineWorkings" class="workings-list"></div>
+            </section>
+          </div>
+
+          <div class="modal-col">
+            <section class="modal-section">
+              <div class="section-head">
+                <h3>Fornitori (Ordini Fornitore)</h3>
+                <button type="button" id="modalOpenCreateOfBtn" class="btn btn-primary btn-xs" title="Crea un nuovo Ordine Fornitore direttamente su Giobby">⚡ + Crea OF su Giobby</button>
+              </div>
+              <div id="modalSuppliersList" class="suppliers-detail-list"></div>
+            </section>
+            <section class="modal-section">
+              <div class="section-head">
+                <h3>Documenti Giobby associati</h3>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" id="modalOpenCreateDdtBtn" class="btn btn-xs" style="background:#0f766e;color:#fff;border:1px solid #0d9488;font-weight:600;" title="Prepara e invia DDT di Uscita Merce a Giobby con conciliazione materiali Giacenza 26">🚚 + Prepara DDT (Giac 26)</button>
+                  <button id="modalOpenAssocBtn" class="btn btn-secondary btn-xs">+ Associa documento</button>
+                </div>
+              </div>
+              <div id="modalDocsList" class="docs-list"></div>
+              <div id="modalQuickAssocBox" class="quick-assoc-box hidden">
+                <input type="search" id="modalDocSearchInput" class="input-search input-sm" placeholder="Cerca documento Giobby da collegare..." />
+                <div id="modalDocSearchResults" class="quick-assoc-results"></div>
+              </div>
+
+              <!-- Box Proposte di Associazione (Nome/Cognome) -->
+              <div id="modalSuggestedDocsBox" class="suggested-docs-box hidden">
+                <div class="suggested-docs-head">
+                  <div class="suggested-title-group">
+                    <strong>💡 Proposte di associazione</strong>
+                    <span id="modalSuggestedCount" class="badge badge-verify">0</span>
+                  </div>
+                  <div class="suggested-head-actions">
+                    <button type="button" id="modalDismissAllSuggestedBtn" class="btn btn-ghost btn-xs text-danger" title="Scarta tutte le proposte correnti e non riproporle più per questa commessa">✕ Scarta tutti</button>
+                    <button type="button" id="modalAcceptAllSuggestedBtn" class="btn btn-primary btn-xs" title="Associa tutte le proposte correnti">✓ Associa tutti</button>
+                  </div>
+                </div>
+                <div class="suggested-docs-sub">Documenti trovati in Giobby corrispondenti per nome/cognome del cliente:</div>
+                <div id="modalSuggestedDocsList" class="suggested-docs-list"></div>
+                <div id="modalDismissedSummary" class="suggested-dismissed-footer hidden"></div>
+              </div>
+            </section>
+            <section class="modal-section" id="modalNotesRemindersSection">
+              <div class="section-head">
+                <h3>Note e Promemoria della Commessa</h3>
+                <span id="modalVersionLabel" class="version-pill">v1</span>
+              </div>
+              <textarea id="modalNotesInput" class="notes-textarea" rows="3" placeholder="Note operative della commessa..."></textarea>
+              <div class="genesy-notes-ref" id="modalGenesyNotes"></div>
+
+              <div class="commessa-reminders-box">
+                <div class="reminders-head">
+                  <strong>Promemoria attività commessa</strong>
+                  <span id="modalRemindersOpenCount" class="badge badge-verify">0 aperti</span>
+                </div>
+                <div id="modalRemindersList" class="commessa-reminders-list"></div>
+                <div class="reminder-add-form">
+                  <input type="text" id="newRemText" class="input-search input-sm" placeholder="Nuova attività da svolgere..." />
+                  <input type="date" id="newRemDate" class="select-filter" title="Scadenza facoltativa" />
+                  <input type="text" id="newRemAssignee" class="select-filter" placeholder="Responsabile (opz.)" style="width:130px;" />
+                  <button type="button" id="addCommessaRemBtn" class="btn btn-primary btn-xs">+ Aggiungi</button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div id="modalErrorBox" class="modal-error hidden"></div>
+        <div class="modal-print-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="modalPrintSpuntaBtn">🖨️ Stampa Spunta</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="modalPrintCompletaBtn">🖨️ Stampa Completa</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="modalFooterCreateDdtBtn" style="color:#0f766e;border-color:#5eead4;background:#f0fdfa;font-weight:600;" title="Prepara e invia DDT di Uscita Merce a Giobby (Scarico Giac 26)">🚚 Crea DDT (Giac 26)</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="modalToggleHistoryBtn">📁 Sposta in Storico</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="modalToggleNoOfBtn" style="color:#047857;border-color:#a7f3d0;background:#ecfdf5;">📦 Non necessita OF</button>
+          <button type="button" class="btn btn-secondary btn-sm hidden" id="modalToggleRipristinoClosedBtn" style="color:#7c3aed;border-color:#c4b5fd;background:#f5f3ff;">📁 Sposta in Ripristini Chiusi</button>
+        </div>
+        <div class="modal-footer-actions">
+          <button id="modalCancelBtn" class="btn btn-ghost">Annulla</button>
+          <button id="modalSaveBtn" class="btn btn-primary">Salva modifiche</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Anteprima di Stampa A4 -->
+  <div id="printPreviewOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Anteprima di stampa A4">
+    <div class="print-preview-dialog">
+      <div class="print-preview-toolbar no-print">
+        <div>
+          <strong>Anteprima di Stampa A4</strong>
+          <span class="muted-text" id="printPreviewSubtitle"></span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="doBrowserPrintBtn" class="btn btn-primary btn-sm">🖨️ Stampa / Salva PDF</button>
+          <button type="button" id="closePrintPreviewBtn" class="btn btn-ghost btn-sm">✕ Chiudi</button>
+        </div>
+      </div>
+      <div class="print-preview-sheet" id="printPreviewContent"></div>
+    </div>
+  </div>
+
+  <!-- Popover Anteprima Documento Giobby al passaggio del mouse -->
+  <div id="giobbyDocPopover" class="doc-popover hidden" role="tooltip">
+    <div class="popover-header">
+      <span class="badge" id="popoverBadge">DOC</span>
+      <span class="popover-id" id="popoverGiobbyId">ID: —</span>
+    </div>
+    <div class="popover-body">
+      <div class="popover-field">
+        <span class="popover-label">Soggetto:</span>
+        <strong class="popover-val" id="popoverContact">—</strong>
+      </div>
+      <div class="popover-field">
+        <span class="popover-label">Data emissione:</span>
+        <span class="popover-val" id="popoverDate">—</span>
+      </div>
+      <div class="popover-field" id="popoverRefRow">
+        <span class="popover-label">Riferimento:</span>
+        <span class="popover-val popover-ref-text" id="popoverRef">—</span>
+      </div>
+      <div class="popover-field" id="popoverExpectedRow">
+        <span class="popover-label">Prev. consegna:</span>
+        <span class="popover-val" id="popoverExpected">—</span>
+      </div>
+      <div class="popover-field" id="popoverActualRow">
+        <span class="popover-label">Arrivo / EM:</span>
+        <span class="popover-val date-green" id="popoverActual">—</span>
+      </div>
+      <div class="popover-field">
+        <span class="popover-label">Stato Giobby:</span>
+        <span class="popover-val" id="popoverStatus">—</span>
+      </div>
+      <div class="popover-items-section" id="popoverItemsSection">
+        <div class="popover-items-header">
+          <span class="popover-items-title">📦 Distinta Articoli</span>
+          <span class="popover-items-badge" id="popoverItemsCount">0 voci</span>
+        </div>
+        <div class="popover-items-list" id="popoverItemsList">
+          <div class="popover-items-loading"><span>⏳</span> Caricamento...</div>
+        </div>
+      </div>
+    </div>
+    <div class="popover-footer">
+      <span>💡 Clicca per aprire su Giobby Web ↗ (numero copiato)</span>
+    </div>
+  </div>
+
+  <!-- Popover Dettaglio Valorizzazione Giacenza al passaggio del mouse -->
+  <div id="magValuationPopover" class="mag-val-popover hidden" role="tooltip">
+    <div class="mag-val-popover-header">
+      <span class="mag-val-popover-title">💰 Dettaglio Valorizzazione</span>
+      <span class="mag-val-popover-total" id="magValPopTotal">—</span>
+    </div>
+    <div class="mag-val-popover-body">
+      <div class="mag-val-popover-row" id="magValPopArticleRow">
+        <span class="mag-val-popover-label">Articolo:</span>
+        <span class="mag-val-popover-val" id="magValPopArticle" style="font-weight:700;color:#0f172a;">—</span>
+      </div>
+      <div class="mag-val-popover-row is-highlight" id="magValPopRefRow">
+        <span class="mag-val-popover-label">Riferimento:</span>
+        <span class="mag-val-popover-val is-mono" id="magValPopRef" style="color:#0369a1;">—</span>
+      </div>
+      <div class="mag-val-popover-row" id="magValPopUnitPriceRow">
+        <span class="mag-val-popover-label">Prezzo unitario:</span>
+        <span class="mag-val-popover-val is-mono" id="magValPopUnitPrice">—</span>
+      </div>
+      <div class="mag-val-popover-row" id="magValPopDiscountRow">
+        <span class="mag-val-popover-label">Listino / Sconto:</span>
+        <span class="mag-val-popover-val is-mono" id="magValPopDiscount">—</span>
+      </div>
+      <div class="mag-val-popover-row" id="magValPopQtyRow">
+        <span class="mag-val-popover-label">Q.tà a magazzino:</span>
+        <span class="mag-val-popover-val is-mono" id="magValPopQty">—</span>
+      </div>
+      <div class="mag-val-popover-row" id="magValPopInvoiceRow">
+        <span class="mag-val-popover-label">Rif. fattura:</span>
+        <span class="mag-val-popover-val" id="magValPopInvoice">—</span>
+      </div>
+      <div class="mag-val-popover-row" id="magValPopSupplierRow">
+        <span class="mag-val-popover-label">Fornitore:</span>
+        <span class="mag-val-popover-val" id="magValPopSupplier">—</span>
+      </div>
+      <div class="mag-val-popover-row" id="magValPopSourceRow">
+        <span class="mag-val-popover-label">Fonte dati:</span>
+        <span class="mag-val-popover-val" id="magValPopSource">—</span>
+      </div>
+    </div>
+    <div class="mag-val-popover-footer">
+      <span>✏️ Clicca "Modifica" per variare il prezzo</span>
+    </div>
+  </div>
+
+  <!-- Modale Valorizzazione Materiali da Fattura PDF o Manuale -->
+  <div id="invoicePdfModalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="invoicePdfModalTitle">
+    <div class="modal-card invoice-modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="invoicePdfModalTitle">📄 Valorizzazione Materiali da Fattura Fornitore PDF</h3>
+          <div class="sub-meta" id="invoicePdfModalSub">Verifica gli articoli estratti dal PDF, l'abbinamento automatico con i materiali in magazzino e i prezzi netti.</div>
+        </div>
+        <button type="button" id="invoicePdfCloseBtn" class="btn btn-ghost btn-sm" title="Chiudi">✕</button>
+      </div>
+      <div id="invoicePdfModalBody" class="invoice-modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" id="invoicePdfRemoveBtn" class="btn btn-danger btn-sm hidden" title="Rimuovi la valorizzazione salvata per questo articolo">🗑️ Rimuovi Valore</button>
+        <button type="button" id="invoicePdfIgnoreDownloadBtn" class="btn btn-ghost btn-sm hidden" title="Ignora questo file PDF presente in Download e non riproporlo">🚫 Ignora da Download</button>
+        <div class="modal-footer-right" style="margin-left:auto;display:flex;gap:8px;">
+          <button type="button" id="invoicePdfCancelBtn" class="btn btn-ghost btn-sm">Annulla</button>
+          <button type="button" id="invoicePdfConfirmBtn" class="btn btn-primary btn-sm">💾 Applica e Salva Valorizzazioni</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Valorizzazione Automatica Giacenza da Fatture d'Acquisto Giobby -->
+  <div id="autoValueGiobbyModalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="autoValueGiobbyModalTitle">
+    <div class="modal-card auto-value-giobby-modal-card" style="width:min(1150px, 96vw); max-height:92vh;">
+      <div class="modal-header">
+        <div>
+          <h3 id="autoValueGiobbyModalTitle">⚡ Valorizzazione Automatica da Fatture di Acquisto Giobby</h3>
+          <div class="sub-meta" id="autoValueGiobbyModalSub">
+            Scansione intelligente multi-segnale (Fornitore · Cliente · Quantità decimale esatta · Descrizione e finitura)
+          </div>
+        </div>
+        <button type="button" id="autoValueGiobbyCloseBtn" class="btn btn-ghost btn-sm" title="Chiudi">✕</button>
+      </div>
+      <div id="autoValueGiobbyModalBody" class="invoice-modal-body"></div>
+      <div class="modal-footer">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button type="button" id="autoValueGiobbySelectAllBtn" class="btn btn-ghost btn-sm">☑️ Seleziona Tutte (Alta)</button>
+          <button type="button" id="autoValueGiobbyDeselectAllBtn" class="btn btn-ghost btn-sm">⬜ Deseleziona Tutte</button>
+        </div>
+        <div class="modal-footer-right" style="margin-left:auto;display:flex;gap:8px;">
+          <button type="button" id="autoValueGiobbyCancelBtn" class="btn btn-ghost btn-sm">Annulla</button>
+          <button type="button" id="autoValueGiobbyConfirmBtn" class="btn btn-primary btn-sm">💾 Applica Valorizzazioni Selezionate</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Creazione Ordine Fornitore Giobby (OF) -->
+  <div id="createOfModalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="createOfModalTitle">
+    <div class="modal-dialog create-of-modal-card" style="width:min(1120px, 96vw); max-height:92vh;">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <h2 id="createOfModalTitle">⚡ Compila e Crea Ordine Fornitore su Giobby</h2>
+          <span id="createOfCommessaBadge" class="badge badge-info">Commessa</span>
+        </div>
+        <button type="button" id="createOfModalCloseBtn" class="icon-close" title="Chiudi">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:14px; overflow-y:auto;">
+        <!-- Banner informativo -->
+        <div style="padding:10px 14px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; font-size:12px; color:#1e40af; display:flex; align-items:center; gap:10px;">
+          <span style="font-size:18px;">ℹ️</span>
+          <div>
+            <strong>Creazione istantanea con API Giobby:</strong> Il documento verrà generato su Giobby (Sede Romagna) come <em>Ordine di acquisto</em>, con numeratore progressivo automatico. Verrà immediatamente collegato a questa commessa aggiornando lo stato dei materiali.
+          </div>
+        </div>
+
+        <!-- Sezione Dati Generali -->
+        <div class="modal-section" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+          <div style="grid-column: 1 / -1;">
+            <label for="createOfVendorSelect" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:var(--text);">
+              Fornitore Giobby <span style="color:#ef4444;">*</span>
+            </label>
+            <div style="display:flex; gap:8px;">
+              <select id="createOfVendorSelect" class="select-filter" style="flex:1; font-size:13px; font-weight:600; padding:6px 10px;">
+                <option value="">-- Caricamento fornitori Giobby... --</option>
+              </select>
+              <input type="text" id="createOfVendorFilter" placeholder="Cerca / filtra fornitore..." class="input-search input-sm" style="width:200px; font-size:12px;" />
+            </div>
+            <div id="createOfVendorInfo" style="font-size:11.5px; color:var(--text-muted); margin-top:4px;"></div>
+          </div>
+
+          <div>
+            <label for="createOfReference" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:var(--text);">
+              Riferimento Documento <span style="color:#ef4444;">*</span>
+            </label>
+            <input type="text" id="createOfReference" class="input-search input-sm" style="width:100%; font-size:13px; font-weight:600;" placeholder="es. ROSSI MARIO - 30E2" />
+            <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">
+              Formato chiave: <code>CLIENTE - CODICE COMMESSA</code> (per riconciliare automaticamente EM e fatture).
+            </div>
+          </div>
+
+          <div>
+            <label for="createOfExpectedDate" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:var(--text);">
+              Data Consegna Prevista Fornitore
+            </label>
+            <input type="date" id="createOfExpectedDate" class="select-filter" style="width:100%; font-size:13px;" />
+            <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">
+              Data attesa di arrivo del materiale in magazzino.
+            </div>
+          </div>
+
+          <div>
+            <label for="createOfOdvRef" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:var(--text);">
+              Riferimento Ordine Cliente (ODV)
+            </label>
+            <input type="text" id="createOfOdvRef" class="input-search input-sm" style="width:100%; font-size:12.5px;" placeholder="es. Riferimento a ODV N. 483 del 12/11/26" />
+            <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">
+              Verrà inserito come prima riga descrittiva dell'ordine (come su Giobby).
+            </div>
+          </div>
+
+          <div>
+            <label for="createOfNote" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:var(--text);">
+              Note Ordine (Opzionale)
+            </label>
+            <input type="text" id="createOfNote" class="input-search input-sm" style="width:100%; font-size:12.5px;" placeholder="Istruzioni fornitore o note operative..." />
+          </div>
+        </div>
+
+        <!-- Sezione Righe Articoli -->
+        <div class="modal-section" style="padding:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div>
+              <strong style="font-size:13px; color:var(--text);">Articoli dell'Ordine Fornitore</strong>
+              <span id="createOfRowsCountBadge" class="badge badge-verify" style="margin-left:6px;">0 righe</span>
+            </div>
+            <button type="button" id="createOfAddRowBtn" class="btn btn-secondary btn-xs">+ Aggiungi Riga Articolo</button>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="table" style="font-size:12px; width:100%; margin-bottom:0;">
+              <thead>
+                <tr>
+                  <th style="width:130px;">Codice Art.</th>
+                  <th>Descrizione Articolo <span style="color:#ef4444;">*</span></th>
+                  <th style="width:95px; text-align:right;">Quantità <span style="color:#ef4444;">*</span></th>
+                  <th style="width:75px;">U.M.</th>
+                  <th style="width:85px; text-align:right;">Prezzo (€)</th>
+                  <th style="width:36px; text-align:center;"></th>
+                </tr>
+              </thead>
+              <tbody id="createOfRowsTbody">
+                <!-- popolato dinamicamente -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="createOfErrorBox" class="modal-error hidden" style="color:#b91c1c; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; padding:10px 14px; font-size:12px;"></div>
+      </div>
+
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-size:11.5px; color:var(--text-muted);">
+          Giobby API v1 · Sede Romagna · Numeratore progressivo automatico
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="createOfModalCancelBtn" class="btn btn-ghost">Annulla</button>
+          <button type="button" id="createOfModalSubmitBtn" class="btn btn-primary" style="display:flex; align-items:center; gap:6px;">
+            <span>⚡ Invia e Crea OF su Giobby</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Creazione DDT di Uscita Merce (Scarico Giacenza 26) -->
+  <div id="createDdtModalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="createDdtModalTitle">
+    <div class="modal-dialog create-ddt-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-row">
+          <h2 id="createDdtModalTitle">🚚 Prepara DDT di Uscita Merce (GIAC 26 / CV ITALWOOD)</h2>
+          <span id="createDdtCommessaBadge" class="badge badge-info">Commessa</span>
+        </div>
+        <button type="button" id="createDdtModalCloseBtn" class="icon-close" title="Chiudi">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Banner informativo -->
+        <div style="padding:10px 14px; background:#f0fdfa; border:1px solid #99f6e4; border-radius:8px; font-size:12px; color:#0f766e; display:flex; align-items:center; gap:10px;">
+          <span style="font-size:20px;">📦</span>
+          <div>
+            <strong>Prelievo Magazzino (GIAC 26 &amp; CV ITALWOOD NUOVO):</strong>
+            I prodotti disponibili nei due magazzini sono mostrati in <strong>liste separate</strong>. Puoi filtrare un singolo magazzino o prelevare da entrambi. È consentito selezionare e scaricare articoli anche con <strong>giacenza negativa o a zero</strong>.
+          </div>
+        </div>
+
+        <!-- Dati Generali DDT -->
+        <div class="modal-section" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+          <div>
+            <label for="createDdtCustomer" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:var(--text);">
+              Intestatario / Cliente
+            </label>
+            <input type="text" id="createDdtCustomer" class="input-search input-sm" style="width:100%; font-size:13px; font-weight:700;" readonly />
+          </div>
+
+          <div>
+            <label for="createDdtReference" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:var(--text);">
+              Riferimento Documento <span style="color:#ef4444;">*</span>
+            </label>
+            <input type="text" id="createDdtReference" class="input-search input-sm" style="width:100%; font-size:13px; font-weight:600;" placeholder="es. ROSSI MARIO - 30E2" />
+          </div>
+
+          <div>
+            <label for="createDdtDocDate" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:var(--text);">
+              Data Documento di Trasporto
+            </label>
+            <input type="date" id="createDdtDocDate" class="select-filter" style="width:100%; font-size:13px;" />
+          </div>
+
+          <div>
+            <label for="createDdtWarehouse" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:var(--text);">
+              Magazzino di Prelievo
+            </label>
+            <select id="createDdtWarehouse" class="select-filter" style="width:100%; font-size:12.5px; font-weight:600; background:#f8fafc;">
+              <option value="ALL" selected>📦 Tutti i Magazzini (Base MB + Giac 26 + CV Italwood)</option>
+              <option value="MB">🏢 Merce Fornitori (Magazzino Base MB)</option>
+              <option value="G26">🏢 Magazzino GIACENZA 26 (G26)</option>
+              <option value="CCIW">🌲 Magazzino CV ITALWOOD NUOVO (CCIW)</option>
+            </select>
+          </div>
+
+          <div style="grid-column: 1 / -1; display:grid; grid-template-columns: 2fr 1.5fr 1fr; gap:12px;">
+            <div>
+              <label for="createDdtDestAddress" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:var(--text);">
+                Luogo di Consegna / Indirizzo Cantiere
+              </label>
+              <input type="text" id="createDdtDestAddress" class="input-search input-sm" style="width:100%; font-size:12.5px;" placeholder="Indirizzo cantiere o destinazione merce..." />
+            </div>
+
+            <div>
+              <label for="createDdtTransportReason" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:var(--text);">
+                Causale del Trasporto
+              </label>
+              <select id="createDdtTransportReason" class="select-filter" style="width:100%; font-size:12.5px;">
+                <option value="Vendita con trasporto a nostro carico" selected>Vendita con trasporto a nostro carico</option>
+                <option value="Vendita per posa in opera">Vendita per posa in opera (cantiere)</option>
+                <option value="Vendita con consegna a cura del vettore">Vendita con consegna a cura del vettore</option>
+                <option value="Vendita con ritiro cliente">Vendita con ritiro a cura del cliente</option>
+                <option value="Conto Lavorazione">Conto Lavorazione</option>
+                <option value="Reso / Sostituzione">Reso / Sostituzione</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="createDdtCarrier" style="display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:var(--text);">
+                Vettore / Mezzo
+              </label>
+              <input type="text" id="createDdtCarrier" class="input-search input-sm" style="width:100%; font-size:12.5px;" placeholder="es. Nostro Mezzo / Corriere" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Sezione Articoli con Tabella di Conciliazione -->
+        <div class="modal-section" style="padding:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong style="font-size:13px; color:var(--text);">Articoli Conciliati da Magazzino (GIAC 26 &amp; ITALWOOD)</strong>
+              <span id="createDdtRowsCountBadge" class="badge badge-verify">0 righe</span>
+              <span id="createDdtTotalsSummary" style="font-size:12px; color:var(--text-muted); font-weight:600;"></span>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" id="createDdtSelectAllBtn" class="btn btn-ghost btn-xs">Seleziona tutti</button>
+              <button type="button" id="createDdtDeselectAllBtn" class="btn btn-ghost btn-xs">Deseleziona tutti</button>
+              <button type="button" id="createDdtAddRowBtn" class="btn btn-secondary btn-xs" style="font-weight:600;">➕ Aggiungi Articolo Manuale</button>
+              <button type="button" id="createDdtLinkEmBtn" class="btn btn-secondary btn-xs" style="font-weight:600; color:#1e40af; background:#eff6ff; border-color:#bfdbfe;" title="Collega un documento Entrata Merci (EM) di Giobby a questa commessa">🚚 + Associa EM Giobby</button>
+              <button type="button" id="createDdtSyncGiacBtn" class="btn btn-secondary btn-xs" style="font-weight:600; color:#0f766e; background:#f0fdfa; border-color:#99f6e4;" title="Importa o aggiorna l'elenco degli articoli presenti nei magazzini GIAC 26 e CV ITALWOOD da file Excel/CSV esportato da Giobby">📥 Aggiorna Giacenze (G26 / Italwood)</button>
+              <input type="file" id="createDdtGiacFileInput" accept=".xlsx,.csv,.txt" class="hidden" />
+            </div>
+          </div>
+
+          <!-- Quick box per cercare e collegare al volo una Entrata Merci Giobby -->
+          <div id="createDdtQuickEmBox" class="hidden" style="margin-bottom:12px; padding:10px 12px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:6px;">
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span style="font-size:14px;">🚚</span>
+              <span style="font-size:12px; font-weight:700; color:#1e40af;">Collega Entrata Merci da Giobby:</span>
+              <input type="search" id="createDdtEmSearchInput" class="input-search input-sm" placeholder="Cerca per N° EM, fornitore o rif. commessa (es. 6330, Italwood, Spada...)" style="flex:1; font-size:12px;" />
+              <button type="button" id="createDdtCloseEmBoxBtn" class="btn btn-ghost btn-xs" style="font-weight:700;">✕ Chiudi</button>
+            </div>
+            <div id="createDdtEmSearchResults" style="max-height:180px; overflow-y:auto; margin-top:8px; display:flex; flex-direction:column; gap:6px;"></div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="table" style="font-size:12px; width:100%; margin-bottom:0;">
+              <thead>
+                <tr>
+                  <th style="width:36px; text-align:center;" title="Includi riga nel DDT">Inc.</th>
+                  <th style="width:115px;">Codice Art.</th>
+                  <th>Descrizione Articolo <span style="color:#ef4444;">*</span></th>
+                  <th style="width:85px; text-align:right;" title="Fabbisogno richiesto da commessa / OC">Fabbisogno</th>
+                  <th style="width:190px;">Magazzino &amp; Giacenza</th>
+                  <th style="width:90px; text-align:right;" title="Quantità da inserire e scaricare nel DDT">Q.tà DDT <span style="color:#ef4444;">*</span></th>
+                  <th style="width:65px;">U.M.</th>
+                  <th style="width:34px; text-align:center;"></th>
+                </tr>
+              </thead>
+              <tbody id="createDdtRowsTbody">
+                <!-- popolato dinamicamente -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="createDdtErrorBox" class="modal-error hidden" style="color:#b91c1c; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; padding:10px 14px; font-size:12px;"></div>
+      </div>
+
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+          <div style="font-size:11.5px; color:var(--text-muted);">
+            Giobby API v1 · Sede Romagna · Depositi di scarico <strong>GIAC 26 / CV ITALWOOD NUOVO</strong>
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; cursor:pointer; font-weight:600; color:#0f766e;" title="Apre automaticamente la scheda del DDT su Giobby Web in una nuova finestra una volta completato">
+            <input type="checkbox" id="createDdtOpenGiobbyCb" checked style="accent-color:#0f766e; width:15px; height:15px;" />
+            <span>🌐 Apri DDT su Giobby a fine creazione</span>
+          </label>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="createDdtModalCancelBtn" class="btn btn-ghost">Annulla</button>
+          <button type="button" id="createDdtModalLocalBtn" class="btn btn-secondary" style="display:flex; align-items:center; gap:6px;" title="Crea il documento DDT in locale/simulazione (senza invio immediato)">
+            <span>💾 Registra DDT Locale</span>
+          </button>
+          <button type="button" id="createDdtModalSubmitBtn" class="btn btn-primary" style="background:#0f766e; border-color:#0d9488; display:flex; align-items:center; gap:6px;">
+            <span>🚀 Invia e Crea DDT su Giobby</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale Importazione Commessa da Giobby (Pre-Genesy) -->
+  <div id="preGenesyModalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="preGenesyModalTitle">
+    <div class="modal-dialog" style="max-width:780px;">
+      <div class="modal-header">
+        <div>
+          <h2 id="preGenesyModalTitle" style="margin:0;font-size:17px;">📥 Importa Commessa da Giobby (Pre-Genesy)</h2>
+          <p class="muted-text" style="margin:3px 0 0;font-size:12px;">Ordini Cliente (OC) presenti su Giobby ma non ancora collegati ad alcuna commessa Genesy.</p>
+        </div>
+        <button id="closePreGenesyModalBtn" class="btn-icon" aria-label="Chiudi">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:10px;max-height:68vh;overflow-y:auto;">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="search" id="preGenesySearchInput" class="search-input" style="flex:1;" placeholder="Cerca per cliente, numero OC, riferimento o articolo (es. Montefameglio, Nanni)..." />
+          <span id="preGenesyCountBadge" class="muted-text" style="font-size:12px;white-space:nowrap;"></span>
+        </div>
+        <div id="preGenesyListContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancelPreGenesyModalBtn" class="btn btn-secondary">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Schermata Accesso PIN -->
+  <div id="pinLoginOverlay" class="pin-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pinLoginTitle">
+    <div class="pin-card">
+      <div class="pin-brand">
+        <div class="pin-logo">NC</div>
+        <div>
+          <h2 id="pinLoginTitle" class="pin-title">Accesso Nuovo Cruscotto</h2>
+          <p class="pin-sub">Inserisci il tuo codice PIN personale (Operatore / Magazzino o Agente).</p>
+        </div>
+      </div>
+      <form id="pinLoginForm" class="pin-form">
+        <label for="pinInput" class="pin-label">Codice PIN</label>
+        <input type="password" id="pinInput" class="pin-input" inputmode="numeric" autocomplete="off" placeholder="••••" required />
+        <label class="pin-remember-row">
+          <input type="checkbox" id="pinRememberCb" checked />
+          <span>Ricorda l'accesso su questo dispositivo</span>
+        </label>
+        <div id="pinErrorMsg" class="pin-error hidden"></div>
+        <button type="submit" id="pinSubmitBtn" class="btn btn-primary pin-submit-btn">🔓 Entra nel Cruscotto</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  <script type="module" src="/nc/js/app.js?v=3.8"></script>
+</body>
+</html>

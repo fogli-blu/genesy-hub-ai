@@ -10,11 +10,24 @@ import {
   extractBearerToken
 } from './lib/auth.js';
 import {
+  getEffectiveUserPermissions,
+  canManagePermissions,
+  canAccessView,
+  getPermissionsState,
+  savePermissionsState
+} from './lib/permissions.js';
+import {
   getCruscottoStatus,
   getCruscottoKpis,
   searchCommesse,
-  getCommessaDetail
+  getCommessaDetail,
+  invalidateCruscottoCache
 } from './lib/connectors/cruscotto.js';
+import {
+  handleApiRequest as handleNcApiRequest,
+  DEFAULT_ADMIN_PIN as NC_DEFAULT_ADMIN_PIN,
+  DEFAULT_AGENT_PINS as NC_DEFAULT_AGENT_PINS
+} from './lib/nc/api-core.js';
 import { getCantieriStatus, searchCantieri, getCantiereDetail } from './lib/connectors/cantieri.js';
 import {
   getGiobbyLiveStatus,
@@ -112,6 +125,7 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const DATA_DIR = path.join(__dirname, 'data');
 const DASHBOARD_PREFS_FILE = path.join(__dirname, 'data', 'dashboard_prefs.json');
 
 function readDashboardPrefsStore() {
@@ -154,12 +168,12 @@ function sendJson(res, status, payload, extraHeaders = {}) {
   res.end(JSON.stringify(payload));
 }
 
-function readJsonBody(req) {
+function readJsonBody(req, maxBytes = 5 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     let raw = '';
     req.on('data', chunk => {
       raw += chunk;
-      if (raw.length > 5 * 1024 * 1024) reject(new Error('Payload troppo grande'));
+      if (raw.length > maxBytes) reject(new Error('Payload troppo grande'));
     });
     req.on('end', () => {
       try {
@@ -257,7 +271,52 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (urlPath === '/api/auth/me' && req.method === 'GET') {
-        return sendJson(res, 200, { ok: true, user });
+        const perms = getEffectiveUserPermissions(user, config);
+        return sendJson(res, 200, { ok: true, user: { ...user, ...perms } });
+      }
+
+      if (urlPath === '/api/hub/permissions' && req.method === 'GET') {
+        if (!canManagePermissions(user, config)) {
+          return sendJson(res, 403, { ok: false, error: 'Solo Fulvio, Daniel e Francesco possono gestire ruoli e permessi.' });
+        }
+        return sendJson(res, 200, getPermissionsState(config));
+      }
+
+      if (urlPath === '/api/hub/permissions' && req.method === 'POST') {
+        if (!canManagePermissions(user, config)) {
+          return sendJson(res, 403, { ok: false, error: 'Solo Fulvio, Daniel e Francesco possono modificare ruoli e permessi.' });
+        }
+        const body = await readJsonBody(req);
+        const out = savePermissionsState(body, user, config);
+        return sendJson(res, out.status || (out.ok ? 200 : 400), out);
+      }
+
+      // Controllo permessi vista lato backend
+      const routeViewMap = [
+        ['/api/hub/marginalita', 'marginalita'],
+        ['/api/hub/cantiere-economico', 'marginalita'],
+        ['/api/hub/rapportini', 'rapportini'],
+        ['/api/hub/listini', 'rapportini'],
+        ['/api/hub/scadenze', 'scadenze'],
+        ['/api/hub/calendario-pose', 'calendario-pose'],
+        ['/api/hub/cruscotto-operativo', 'cruscotto-op'],
+        ['/api/hub/ciclo-commessa', 'ciclo-commessa'],
+        ['/api/hub/magazzino-listini', 'magazzino-listini'],
+        ['/api/hub/ddt-aliases', 'magazzino-listini'],
+        ['/api/hub/inventario-bilancio', 'inventario'],
+        ['/api/hub/storico-ai', 'storico-ai'],
+        ['/api/hub/bilancio-commesse', 'bilancio-commesse'],
+        ['/api/hub/rimanenze-resi', 'rimanenze-resi'],
+        ['/api/hub/commessa/', 'rimanenze-resi'],
+        ['/api/genesy/stats', 'genesy-stats'],
+        ['/api/hub/tickets', 'tickets']
+      ];
+      const matchedRoute = routeViewMap.find(([prefix]) => urlPath.startsWith(prefix));
+      if (matchedRoute && !canAccessView(user, matchedRoute[1], config)) {
+        return sendJson(res, 403, { ok: false, error: `Accesso non autorizzato alla sezione "${matchedRoute[1]}".` });
+      }
+      if (urlPath.startsWith('/api/nc/') && urlPath !== '/api/nc/auth/session' && !canAccessView(user, 'cruscotto-op', config)) {
+        return sendJson(res, 403, { ok: false, error: 'Accesso non autorizzato a Cruscotto Operativo.' });
       }
 
       if (urlPath === '/api/hub/dashboard-prefs' && req.method === 'GET') {
@@ -1274,6 +1333,82 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, await getGenesyStatistiche({ sede, fromDate, toDate }, user, config));
       }
 
+      // 4b. Nuovo Cruscotto integrato (/api/nc/*)
+      if (urlPath === '/api/nc/auth/session' && req.method === 'GET') {
+        const perms = getEffectiveUserPermissions(user, config);
+        const isPureAdmin = user.role === 'ADMIN' && (!perms.deptRole || perms.deptRole === 'ADMIN');
+        return sendJson(res, 200, {
+          ok: true,
+          role: user.role,
+          deptRole: perms.deptRole,
+          isAdminValuation: isPureAdmin,
+          user: user.user,
+          label: user.label || (user.role === 'ADMIN' ? 'Admin / Operatore (Tutti)' : `Agente: ${user.user}`),
+          hubSession: true
+        });
+      }
+
+      if (urlPath.startsWith('/api/nc/')) {
+        const ncSubPath = '/api/' + urlPath.slice('/api/nc/'.length);
+        const perms = getEffectiveUserPermissions(user, config);
+        const isPureAdmin = user.role === 'ADMIN' && (!perms.deptRole || perms.deptRole === 'ADMIN');
+        if (!isPureAdmin && (
+          ncSubPath.startsWith('/api/invoices/') ||
+          ncSubPath === '/api/warehouse/save-valuations' ||
+          ncSubPath === '/api/warehouse/auto-value-from-giobby'
+        )) {
+          return sendJson(res, 403, { ok: false, error: 'Valorizzazione documenti d\'acquisto riservata solo agli Admin.' });
+        }
+        const body = (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH')
+          ? await readJsonBody(req, 25 * 1024 * 1024)
+          : {};
+        const ncHeaders = { ...req.headers };
+        if (!ncHeaders['x-cruscotto-pin']) {
+          if (user.role === 'ADMIN') {
+            ncHeaders['x-cruscotto-pin'] = String(config.CRUSCOTTO_PIN_ADMIN || NC_DEFAULT_ADMIN_PIN).trim();
+          } else {
+            const rawAgents = String(config.CRUSCOTTO_AGENT_PINS || NC_DEFAULT_AGENT_PINS);
+            const match = rawAgents.split(/[,;]+/).map(s => s.trim()).find(e => e.split(':')[1]?.trim() === user.user);
+            if (match) ncHeaders['x-cruscotto-pin'] = match.split(':')[0].trim();
+          }
+        }
+        const ncEnv = { ...process.env, ...config };
+        const hubStorePath = path.join(DATA_DIR, 'cruscotto_store.json');
+        const legacyNcPath = path.join(config.ANTIGRAVITY_ROOT || '', 'Nuovo Cruscotto', 'data', 'local_cruscotto.json');
+        const snapPath = path.join(DATA_DIR, 'cloud_snapshot.json');
+        const readNcStore = async () => {
+          const src = [hubStorePath, legacyNcPath, snapPath].find(p => p && fs.existsSync(p));
+          if (!src) return null;
+          try { return JSON.parse(fs.readFileSync(src, 'utf8')); } catch { return null; }
+        };
+        const writeNcStore = async (nextStore) => {
+          const json = JSON.stringify(nextStore, null, 2);
+          if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+          fs.writeFileSync(hubStorePath, json, 'utf8');
+          if (legacyNcPath && fs.existsSync(path.dirname(legacyNcPath))) {
+            try { fs.writeFileSync(legacyNcPath, json, 'utf8'); } catch {}
+          }
+          invalidateCruscottoCache();
+        };
+        const apiRes = await handleNcApiRequest({
+          method: req.method,
+          urlPath: ncSubPath,
+          searchParams: parsedUrl.searchParams,
+          headers: ncHeaders,
+          body,
+          env: ncEnv,
+          readStore: readNcStore,
+          writeStore: writeNcStore
+        });
+        if (apiRes) {
+          if (!isPureAdmin && ncSubPath === '/api/commesse' && apiRes.body && typeof apiRes.body === 'object') {
+            apiRes.body.warehouseValuations = {};
+          }
+          return sendJson(res, apiRes.status, apiRes.body);
+        }
+        return sendJson(res, 404, { ok: false, error: 'Endpoint Cruscotto non trovato.' });
+      }
+
       // 5. AI Query Engine
       if (urlPath === '/api/query' && req.method === 'POST') {
         const body = await readJsonBody(req);
@@ -1300,7 +1435,10 @@ const server = http.createServer(async (req, res) => {
     return res.end('Not Found');
   }
   const ext = path.extname(fullPath).toLowerCase();
-  res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+  res.writeHead(200, {
+    'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+    'Cache-Control': 'no-store'
+  });
   fs.createReadStream(fullPath).pipe(res);
 });
 
@@ -1315,7 +1453,7 @@ function autoArchivePaidSaldi(configObj) {
 }
 
 const cfg = loadConfig();
-const PORT = Number(cfg.PORT) || 4180;
+const PORT = Number(process.env.PORT || cfg.PORT) || 4180;
 const HOST = cfg.HOST || (process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
 server.listen(PORT, HOST, () => {
   console.log(`🚀 Hub AI Commesse & Cantieri avviato su http://${HOST}:${PORT}`);

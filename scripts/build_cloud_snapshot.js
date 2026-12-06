@@ -1,13 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig, APP_ROOT } from '../lib/env.js';
+import { resolveCruscottoPath } from '../lib/connectors/cruscotto.js';
 import { buildPurchasePriceIndex } from '../lib/connectors/purchase-prices.js';
 import { readConciliazioneGiobbySync, readFogliBluData } from '../lib/magazzino-listini.js';
 
 const cfg = loadConfig();
 const root = cfg.ANTIGRAVITY_ROOT;
 
-const crusPath = path.join(root, 'Nuovo Cruscotto', 'data', 'local_cruscotto.json');
+const crusPath = resolveCruscottoPath(cfg);
 const cantPath = path.join(root, 'Gestione cantieri', 'backend', 'cantieritech_data.json');
 
 const crusData = fs.existsSync(crusPath) ? JSON.parse(fs.readFileSync(crusPath, 'utf8')) : {};

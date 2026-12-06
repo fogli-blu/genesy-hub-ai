@@ -1,41 +1,44 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL, fileURLToPath } from 'node:url';
-import { loadConfig } from '../lib/env.js';
+import { fileURLToPath } from 'node:url';
+import { loadConfig, APP_ROOT } from '../lib/env.js';
+import { runGenesySyncJob, runGiobbySyncJob } from '../lib/nc/api-core.js';
 
 export async function runNuovoCruscottoSync(config = loadConfig()) {
+  const hubDataDir = path.join(APP_ROOT, 'data');
+  const hubStoreFile = path.join(hubDataDir, 'cruscotto_store.json');
   const ncRoot = path.join(config.ANTIGRAVITY_ROOT || '', 'Nuovo Cruscotto');
-  const apiCorePath = path.join(ncRoot, 'lib', 'api-core.js');
-  const envPath = path.join(ncRoot, '.env.local');
-  const dataDir = path.join(ncRoot, 'data');
-  const dataFile = path.join(dataDir, 'local_cruscotto.json');
+  const legacyEnvPath = path.join(ncRoot, '.env.local');
+  const legacyDataFile = path.join(ncRoot, 'data', 'local_cruscotto.json');
 
-  if (!fs.existsSync(apiCorePath)) {
-    return { ok: false, skipped: true, reason: 'Nuovo Cruscotto non trovato in locale' };
-  }
-
-  const env = { ...process.env };
-  if (fs.existsSync(envPath)) {
-    for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+  const env = { ...process.env, ...config };
+  if (fs.existsSync(legacyEnvPath)) {
+    for (const line of fs.readFileSync(legacyEnvPath, 'utf8').split(/\r?\n/)) {
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith('#')) continue;
       const eq = trimmed.indexOf('=');
       if (eq > 0) {
-        env[trimmed.slice(0, eq).trim()] = trimmed.slice(eq + 1).trim();
+        const k = trimmed.slice(0, eq).trim();
+        if (!env[k]) env[k] = trimmed.slice(eq + 1).trim();
       }
     }
   }
 
   const readStore = async () => {
-    if (!fs.existsSync(dataFile)) return null;
-    try { return JSON.parse(fs.readFileSync(dataFile, 'utf8')); } catch { return null; }
+    const src = fs.existsSync(hubStoreFile) ? hubStoreFile : legacyDataFile;
+    if (!fs.existsSync(src)) return null;
+    try { return JSON.parse(fs.readFileSync(src, 'utf8')); } catch { return null; }
   };
   const writeStore = async (nextStore) => {
-    if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-    fs.writeFileSync(dataFile, JSON.stringify(nextStore, null, 2), 'utf8');
+    const json = JSON.stringify(nextStore, null, 2);
+    if (!fs.existsSync(hubDataDir)) fs.mkdirSync(hubDataDir, { recursive: true });
+    fs.writeFileSync(hubStoreFile, json, 'utf8');
+    // Mirror opzionale sul vecchio archivio finché la cartella esiste
+    if (fs.existsSync(path.dirname(legacyDataFile))) {
+      try { fs.writeFileSync(legacyDataFile, json, 'utf8'); } catch {}
+    }
   };
 
-  const { runGenesySyncJob, runGiobbySyncJob } = await import(pathToFileURL(apiCorePath).href);
   const g = await runGenesySyncJob(env, readStore, writeStore);
   const gb = await runGiobbySyncJob(env, readStore, writeStore);
   const finalStore = await readStore();

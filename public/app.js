@@ -357,12 +357,15 @@ async function enterApp(user) {
   } else {
     $('#btn-settings').classList.add('hidden');
   }
+  $('#btn-permissions')?.classList.toggle('hidden', !user.canManagePermissions);
   const prefs = await loadDashboardPrefs(user);
   applyDashboardPrefs(prefs, { switchToDefault: false });
+  const allowedSet = Array.isArray(user.allowedViews) ? new Set(user.allowedViews) : null;
+  const effectiveVisible = allowedSet ? prefs.visibleViews.filter(v => allowedSet.has(v)) : prefs.visibleViews;
   const requestedView = new URLSearchParams(window.location.search).get('view');
-  const initialView = (requestedView && prefs.visibleViews.includes(requestedView))
+  const initialView = (requestedView && effectiveVisible.includes(requestedView))
     ? requestedView
-    : (prefs.visibleViews.includes('ai') ? 'ai' : prefs.defaultView);
+    : (effectiveVisible.includes('ai') ? 'ai' : (effectiveVisible[0] || prefs.defaultView));
   switchView(initialView);
   startTicketPolling();
   await Promise.all([refreshStatus(), loadKpis(), loadExplorer()]);
@@ -596,9 +599,102 @@ function fmtDateIt(v) {
   return s;
 }
 
+function activateDepartmentForView(view) {
+  const nav = document.querySelector('.view-nav');
+  if (!nav) return;
+  const activeBtn = nav.querySelector(`.view-btn[data-view="${view}"]`);
+  const activeGrp = activeBtn?.closest('.dept-group');
+  const dept = activeGrp?.dataset.dept || 'ai';
+  nav.querySelectorAll('.dept-group').forEach(g => g.classList.toggle('dept-active', g.dataset.dept === dept));
+  nav.querySelectorAll('.dept-tab').forEach(t => t.classList.toggle('active', t.dataset.dept === dept));
+}
+
+function syncNavDeptDropdown(view) {
+  const sel = $('#nav-dept-dropdown');
+  if (sel && sel.value !== view) {
+    sel.value = view;
+  }
+}
+
+function initDepartmentTabs() {
+  const nav = document.querySelector('.view-nav');
+  if (!nav) return;
+
+  // Popola la tendina compatta a fianco di Hub AI
+  const dd = $('#nav-dept-dropdown');
+  if (dd) {
+    dd.innerHTML = '';
+    nav.querySelectorAll('.dept-group').forEach(grp => {
+      const label = grp.querySelector('.dept-label')?.textContent?.trim() || grp.dataset.dept;
+      const og = document.createElement('optgroup');
+      og.label = label;
+      grp.querySelectorAll('.view-btn').forEach(btn => {
+        if (btn.classList.contains('hidden')) return;
+        const opt = document.createElement('option');
+        opt.value = btn.dataset.view;
+        opt.textContent = btn.textContent.replace(/\s+\d+$/, '').trim();
+        og.appendChild(opt);
+      });
+      if (og.children.length > 0) dd.appendChild(og);
+    });
+    if (!dd.dataset.bound) {
+      dd.dataset.bound = '1';
+      dd.addEventListener('change', () => {
+        if (dd.value) switchView(dd.value);
+      });
+    }
+    syncNavDeptDropdown(state.activeView || 'ai');
+  }
+
+  // Barra reparti collassata di default (apribile a richiesta con ☰ Viste)
+  const navCollapsed = localStorage.getItem('ai_hub_viewnav_collapsed') !== '0';
+  nav.classList.toggle('nav-collapsed', navCollapsed);
+  document.body.classList.toggle('nav-is-collapsed', navCollapsed);
+  const toggleNavBtn = $('#btn-toggle-viewnav');
+  if (toggleNavBtn && !toggleNavBtn.dataset.bound) {
+    toggleNavBtn.dataset.bound = '1';
+    toggleNavBtn.classList.toggle('active', !navCollapsed);
+    toggleNavBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const next = !nav.classList.contains('nav-collapsed');
+      nav.classList.toggle('nav-collapsed', next);
+      document.body.classList.toggle('nav-is-collapsed', next);
+      toggleNavBtn.classList.toggle('active', !next);
+      localStorage.setItem('ai_hub_viewnav_collapsed', next ? '1' : '0');
+    });
+  }
+
+  if (nav.querySelector('.dept-tabs')) return;
+  const tabsWrap = document.createElement('div');
+  tabsWrap.className = 'dept-tabs';
+  nav.querySelectorAll('.dept-group').forEach(grp => {
+    const dept = grp.dataset.dept;
+    const label = grp.querySelector('.dept-label')?.textContent?.trim() || dept;
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.className = 'dept-tab';
+    tab.dataset.dept = dept;
+    tab.textContent = label;
+    tab.addEventListener('click', () => {
+      nav.querySelectorAll('.dept-group').forEach(g => g.classList.toggle('dept-active', g.dataset.dept === dept));
+      nav.querySelectorAll('.dept-tab').forEach(t => t.classList.toggle('active', t.dataset.dept === dept));
+      const firstVisible = Array.from(grp.querySelectorAll('.view-btn')).find(b => !b.classList.contains('hidden'));
+      if (firstVisible && firstVisible.dataset.view) {
+        switchView(firstVisible.dataset.view);
+      }
+    });
+    tabsWrap.appendChild(tab);
+  });
+  nav.prepend(tabsWrap);
+  activateDepartmentForView(state.activeView || 'ai');
+}
+
 function switchView(view) {
   state.activeView = view;
   document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  activateDepartmentForView(view);
+  syncNavDeptDropdown(view);
   document.querySelectorAll('.mobile-nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
   $('#view-ai').classList.toggle('hidden', view !== 'ai');
   $('#view-marginalita').classList.toggle('hidden', view !== 'marginalita');
@@ -662,10 +758,11 @@ async function loadMarginalita() {
       const cls = c.margine_euro >= 0 ? 'badge-ok' : 'badge-err';
       const mergedCount = (c.merged_children || []).length;
       const mergedBadge = mergedCount > 0 ? ` <span class="pill" title="Accorpati ${mergedCount} ordini dello stesso cliente" style="font-size:11px;padding:1px 6px">🔗 +${mergedCount}</span>` : '';
+      const statoPosaLabel = String(c.stato_sal || '').trim().toUpperCase() === 'STORICO' ? 'Posa chiusa' : (c.stato_sal || '-');
       tr.innerHTML = `
         <td><strong>${escapeHtml(c.titolo)}</strong>${c.codice ? ` <code style="margin-left:4px">${escapeHtml(c.codice)}</code>` : ''}${mergedBadge}</td>
         <td><code>${escapeHtml(c.codice || '-')}</code></td>
-        <td>${escapeHtml(c.stato_sal || '-')}</td>
+        <td>${escapeHtml(statoPosaLabel)}</td>
         <td>${fmtEur(c.ricavo_previsto)}</td>
         <td>${fmtEur(c.costo_materiali_of)}${c.fonte_costo_materiali && c.fonte_costo_materiali !== 'N/D' ? ` <span class="muted-small">(${escapeHtml(c.fonte_costo_materiali)})</span>` : ''}</td>
         <td><strong>${fmtEur(c.costo_materiali_ddt)}</strong> <span class="muted-small">(${c.docs_count?.DDT || 0} DDT)</span></td>
@@ -3173,7 +3270,218 @@ function fmtLavLabel(codeOrDesc) {
   return REGIA_LAV_LABELS[k] || String(codeOrDesc || '-');
 }
 
+let copActiveMode = 'pipeline';
+let copPipeStageFilter = 'all';
+
+function setCopMode(mode) {
+  copActiveMode = (mode === 'nc' || mode === 'regia') ? mode : 'pipeline';
+  $('#cop-mode-pipeline')?.classList.toggle('active', copActiveMode === 'pipeline');
+  $('#cop-mode-nc')?.classList.toggle('active', copActiveMode === 'nc');
+  $('#cop-mode-regia')?.classList.toggle('active', copActiveMode === 'regia');
+  $('#cop-pipeline-panel')?.classList.toggle('hidden', copActiveMode !== 'pipeline');
+  $('#cop-nc-panel')?.classList.toggle('hidden', copActiveMode !== 'nc');
+  $('#cop-regia-panel')?.classList.toggle('hidden', copActiveMode !== 'regia');
+  if (copActiveMode === 'nc') {
+    const iframe = $('#cop-nc-iframe');
+    if (iframe && !iframe.getAttribute('src')) {
+      iframe.setAttribute('src', '/nc/index.html?v=3.9&embedded=1');
+    }
+  } else if (copActiveMode === 'pipeline') {
+    loadCopPipeline();
+  } else {
+    loadCruscottoOperativo();
+  }
+}
+
+$('#cop-mode-pipeline')?.addEventListener('click', () => setCopMode('pipeline'));
+$('#cop-mode-nc')?.addEventListener('click', () => setCopMode('nc'));
+$('#cop-mode-regia')?.addEventListener('click', () => setCopMode('regia'));
+
+async function loadCopPipeline() {
+  const q = $('#cop-pipe-search')?.value.trim() || '';
+  const year = $('#cop-pipe-year')?.value || '2026';
+  const tbody = $('#cop-pipe-tbody');
+  const sumEl = $('#cop-pipe-summary');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="8">Caricamento ciclo magazzino...</td></tr>';
+  try {
+    const data = await api(`/api/hub/cruscotto-operativo?q=${encodeURIComponent(q)}&section=regia_pose&year=${encodeURIComponent(year)}&limit=1000`);
+    const allRows = data.regia_pose || [];
+    const s = data.summary || {};
+
+    if (sumEl) {
+      const cardStyle = (st) => copPipeStageFilter === st ? 'cursor:pointer;outline:2px solid #2563eb;' : 'cursor:pointer;';
+      sumEl.innerHTML = `
+        <div class="summary-card" data-pstage="all" style="${cardStyle('all')}"><div class="label">Tutte Attive</div><div class="value">${allRows.length}</div></div>
+        <div class="summary-card" data-pstage="da_verificare" style="${cardStyle('da_verificare')}"><div class="label">🔍 Da Verificare</div><div class="value">${s.pipeline_da_verificare ?? 0}</div></div>
+        <div class="summary-card warn" data-pstage="da_ordinare" style="${cardStyle('da_ordinare')}"><div class="label">🛒 Da Ordinare (No OF)</div><div class="value">${s.pipeline_da_ordinare ?? 0}</div></div>
+        <div class="summary-card neg" data-pstage="of_ritardo" style="${cardStyle('of_ritardo')}"><div class="label">🔴 OF in Ritardo</div><div class="value">${s.pipeline_of_ritardo ?? 0}</div></div>
+        <div class="summary-card" data-pstage="of_in_arrivo" style="${cardStyle('of_in_arrivo')}"><div class="label">🟡 OF in Arrivo</div><div class="value">${s.pipeline_of_in_arrivo ?? 0}</div></div>
+        <div class="summary-card pos" data-pstage="in_magazzino_em" style="${cardStyle('in_magazzino_em')}"><div class="label">📦 In Magazzino (EM / Pronte DDT)</div><div class="value">${s.pipeline_in_magazzino_em ?? 0}</div></div>
+      `;
+      sumEl.querySelectorAll('.summary-card[data-pstage]').forEach(el => {
+        el.addEventListener('click', () => {
+          copPipeStageFilter = el.dataset.pstage || 'all';
+          loadCopPipeline();
+        });
+      });
+    }
+
+    const rows = copPipeStageFilter === 'all'
+      ? allRows
+      : allRows.filter(r => r.pipeline_stage === copPipeStageFilter);
+
+    // Ordina per priorità operativa: Nuove da esaminare in cima -> OF in ritardo -> Da ordinare -> OF in arrivo -> In magazzino -> Da verificare
+    const stageOrder = { of_ritardo: 0, da_ordinare: 1, of_in_arrivo: 2, in_magazzino_em: 3, da_verificare: 4 };
+    rows.sort((a, b) => {
+      const na = a.is_new ? 1 : 0;
+      const nb = b.is_new ? 1 : 0;
+      if (na !== nb) return nb - na;
+      return (stageOrder[a.pipeline_stage] ?? 9) - (stageOrder[b.pipeline_stage] ?? 9);
+    });
+
+    tbody.innerHTML = '';
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="muted">Nessuna commessa in questa fase.</td></tr>';
+      return;
+    }
+
+    for (const r of rows) {
+      const ocHtml = r.oc_number
+        ? (r.oc_url
+            ? `<a href="${escapeHtml(r.oc_url)}" target="_blank" rel="noopener" class="badge pos" style="text-decoration:none">✅ OC ${escapeHtml(r.oc_number)}</a>`
+            : `<span class="badge pos">✅ OC ${escapeHtml(r.oc_number)}</span>`)
+        : '<span class="badge warn">⚠️ Manca OC</span>';
+
+      let magHtml = '';
+      if (r.no_of_required) {
+        magHtml = '<span class="badge pos">📦 Senza OF</span>';
+      } else if (r.tot_materiali === 0) {
+        magHtml = '<span class="muted-small">Nessun art.</span>';
+      } else {
+        const parts = [];
+        if (r.pronti_count > 0 || r.magazzino_count > 0) {
+          parts.push(`<span class="badge pos">✅ ${r.pronti_count} pronti/mag.</span>`);
+        }
+        if (r.da_ordinare > 0) {
+          parts.push(`<span class="badge warn">🛒 ${r.da_ordinare} da ord.</span>`);
+        }
+        magHtml = parts.join('<br>') || `<span class="muted-small">${r.tot_materiali} art.</span>`;
+      }
+
+      const ofList = r.of_list || [];
+      const ofHtml = ofList.length > 0
+        ? ofList.map(o => {
+            const lbl = `OF ${o.doc_number} (${o.fornitore || '-'})`;
+            return o.giobby_url
+              ? `<a href="${escapeHtml(o.giobby_url)}" target="_blank" rel="noopener" style="font-size:12px;display:block">${escapeHtml(lbl)}</a>`
+              : `<div style="font-size:12px">${escapeHtml(lbl)}</div>`;
+          }).join('')
+        : (r.da_ordinare > 0 ? '<span class="badge warn">⚠️ Da emettere</span>' : '<span class="muted-small">—</span>');
+
+      let arrivoHtml = '<span class="muted-small">—</span>';
+      if (ofList.length > 0) {
+        arrivoHtml = ofList.map(o => {
+          if (o.delay_days > 0) {
+            return `<span class="badge neg" style="display:inline-block;margin:1px 0">🔴 +${o.delay_days}g (${escapeHtml(fmtDateIt(o.expected_date))})</span>`;
+          }
+          if (o.expected_date) {
+            return `<span class="badge" style="background:#fef3c7;color:#92400e;display:inline-block;margin:1px 0">🟡 ${escapeHtml(fmtDateIt(o.expected_date))}</span>`;
+          }
+          return '<span class="muted-small" style="display:block">⚪ Senza data</span>';
+        }).join('');
+      } else if (r.em_list && r.em_list.length > 0) {
+        arrivoHtml = '<span class="badge pos">✅ Ricevuti</span>';
+      }
+
+      const emList = r.em_list || [];
+      const emHtml = emList.length > 0
+        ? emList.map(e => {
+            const lbl = `✅ EM ${e.doc_number}${e.doc_date ? ' (' + fmtDateIt(e.doc_date) + ')' : ''}`;
+            return e.giobby_url
+              ? `<a href="${escapeHtml(e.giobby_url)}" target="_blank" rel="noopener" class="badge pos" style="text-decoration:none;display:inline-block;margin:1px 0">${escapeHtml(lbl)}</a>`
+              : `<span class="badge pos" style="display:inline-block;margin:1px 0">${escapeHtml(lbl)}</span>`;
+          }).join('')
+        : (ofList.length > 0 ? '<span class="muted-small">⏳ In attesa EM</span>' : '<span class="muted-small">—</span>');
+
+      const ddtHtml = r.pipeline_stage === 'in_magazzino_em'
+        ? '<span class="badge pos">🚚 Pronta per DDT</span>'
+        : (r.pipeline_stage === 'of_ritardo'
+            ? '<span class="badge neg">⛔ Bloccata (OF ritardo)</span>'
+            : '<span class="muted-small">⏳ In attesa merce</span>');
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(r.commessa)}</strong>${r.is_new ? ' <span class="badge" style="background:#dbeafe;color:#1d4ed8;font-size:10px">✨ Nuova</span>' : ''}<br><span class="muted-small">${escapeHtml(r.cliente)} · ${escapeHtml(r.agente)}</span>${r.data_posa ? `<br><span class="muted-small">📅 Posa: ${escapeHtml(fmtDateIt(r.data_posa))}</span>` : ''}</td>
+        <td>${ocHtml}</td>
+        <td>${magHtml}</td>
+        <td>${ofHtml}</td>
+        <td>${arrivoHtml}</td>
+        <td>${emHtml}</td>
+        <td>${ddtHtml}</td>
+        <td><button class="btn-ghost cop-pipe-det" data-key="${escapeHtml(r.commessa_key)}" type="button" style="padding:4px 8px;font-size:12px">📋 Prodotti (${r.tot_materiali})</button></td>
+      `;
+      tbody.appendChild(tr);
+
+      const detTr = document.createElement('tr');
+      detTr.id = `cop-pipe-det-${r.commessa_key}`;
+      detTr.className = 'hidden';
+      const matsRows = (r.materiali || []).map(m => {
+        const stMap = {
+          pronto: '✅ Pronto / EM',
+          in_stock: '📦 In Magazzino',
+          in_ritardo: `🔴 Ritardo +${m.delay_days || 0}g`,
+          in_attesa: '🟡 OF In Arrivo',
+          da_ordinare: '🛒 Da Ordinare',
+          da_verificare: '🔍 Da Verificare',
+          non_da_ordinare: '— Escluso/Servizio'
+        };
+        return `<tr>
+          <td><code>${escapeHtml(m.codice || '-')}</code></td>
+          <td>${escapeHtml(m.descrizione)}</td>
+          <td>${m.qty ?? '-'} ${escapeHtml(m.um || '')}</td>
+          <td>${escapeHtml(stMap[m.stato] || m.stato)}</td>
+          <td>${escapeHtml(m.fornitore || '-')}</td>
+          <td>${m.expected_date ? escapeHtml(fmtDateIt(m.expected_date)) : '-'}</td>
+        </tr>`;
+      }).join('');
+      detTr.innerHTML = `
+        <td colspan="8" style="background:rgba(15,23,42,0.03);padding:10px 14px">
+          <table class="data-table" style="font-size:12px">
+            <thead><tr><th>Codice</th><th>Articolo</th><th>Q.tà</th><th>Stato Magazzino</th><th>Fornitore</th><th>Arrivo Previsto</th></tr></thead>
+            <tbody>${matsRows || '<tr><td colspan="6" class="muted">Nessun materiale associato.</td></tr>'}</tbody>
+          </table>
+        </td>
+      `;
+      tbody.appendChild(detTr);
+    }
+
+    tbody.querySelectorAll('.cop-pipe-det').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const det = document.getElementById(`cop-pipe-det-${btn.dataset.key}`);
+        if (det) det.classList.toggle('hidden');
+      });
+    });
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="8" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+$('#cop-pipe-refresh')?.addEventListener('click', loadCopPipeline);
+$('#cop-pipe-year')?.addEventListener('change', loadCopPipeline);
+$('#cop-pipe-search')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadCopPipeline(); });
+
 async function loadCruscottoOperativo() {
+  if (copActiveMode === 'pipeline') {
+    return loadCopPipeline();
+  }
+  if (copActiveMode === 'nc') {
+    const iframe = $('#cop-nc-iframe');
+    if (iframe && !iframe.getAttribute('src')) {
+      iframe.setAttribute('src', '/nc/index.html?v=3.9&embedded=1');
+    }
+    return;
+  }
   const q = $('#cop-search')?.value.trim() || '';
   const section = $('#cop-section')?.value || 'regia_pose';
   const year = $('#cop-year')?.value || '2026';
@@ -4261,18 +4569,21 @@ function applyDashboardPrefs(prefs, { switchToDefault = false } = {}) {
   currentDashboardPrefs = p;
 
   const nav = document.querySelector('.view-nav');
+  const allowedSet = Array.isArray(state.user?.allowedViews) ? new Set(state.user.allowedViews) : null;
+  const effectiveVisible = allowedSet ? p.visibleViews.filter(v => allowedSet.has(v)) : p.visibleViews;
   if (nav) {
-    const btnMap = new Map();
+    const visibleSet = new Set(effectiveVisible);
     nav.querySelectorAll('.view-btn').forEach(btn => {
-      btnMap.set(btn.dataset.view, btn);
+      btn.classList.toggle('hidden', !visibleSet.has(btn.dataset.view));
     });
-    const visibleSet = new Set(p.visibleViews);
-    p.viewOrder.forEach(viewId => {
-      const btn = btnMap.get(viewId);
-      if (!btn) return;
-      btn.classList.toggle('hidden', !visibleSet.has(viewId));
-      nav.appendChild(btn);
+    initDepartmentTabs();
+    nav.querySelectorAll('.dept-group').forEach(grp => {
+      const hasVisible = Array.from(grp.querySelectorAll('.view-btn')).some(b => !b.classList.contains('hidden'));
+      grp.classList.toggle('hidden', !hasVisible);
+      const tab = nav.querySelector(`.dept-tab[data-dept="${grp.dataset.dept}"]`);
+      if (tab) tab.classList.toggle('hidden', !hasVisible);
     });
+    activateDepartmentForView(state.activeView || effectiveVisible[0] || 'ai');
   }
 
   $('#kpi-bar')?.classList.toggle('hidden', !p.showKpiBar);
@@ -4282,9 +4593,9 @@ function applyDashboardPrefs(prefs, { switchToDefault = false } = {}) {
   $('#view-ai')?.classList.toggle('no-explorer', !p.showExplorer);
 
   if (switchToDefault) {
-    switchView(p.defaultView);
-  } else if (!p.visibleViews.includes(state.activeView)) {
-    switchView(p.defaultView);
+    switchView(effectiveVisible.includes(p.defaultView) ? p.defaultView : (effectiveVisible[0] || 'ai'));
+  } else if (!effectiveVisible.includes(state.activeView)) {
+    switchView(effectiveVisible.includes(p.defaultView) ? p.defaultView : (effectiveVisible[0] || 'ai'));
   }
 }
 
@@ -4742,6 +5053,217 @@ document.querySelectorAll('.theme-preset-btn').forEach(btn => {
 
 // Mobile & PWA
 const mobileMediaQuery = window.matchMedia('(max-width: 860px)');
+// Modalità compatta (nasconde KPI bar e compatta header per massimo spazio dati)
+const btnCompactUi = $('#btn-compact-ui');
+let compactUiEnabled = localStorage.getItem('ai_hub_compact_ui') !== '0';
+function applyCompactUi(enabled) {
+  compactUiEnabled = Boolean(enabled);
+  document.body.classList.toggle('compact-ui', compactUiEnabled);
+  if (btnCompactUi) {
+    btnCompactUi.textContent = compactUiEnabled ? '⤢ Espandi' : '🗜️ Compatta';
+    btnCompactUi.classList.toggle('active', compactUiEnabled);
+  }
+}
+btnCompactUi?.addEventListener('click', () => {
+  applyCompactUi(!compactUiEnabled);
+  localStorage.setItem('ai_hub_compact_ui', compactUiEnabled ? '1' : '0');
+});
+let permModalState = null;
+
+function renderPermissionsModal() {
+  const body = $('#permissions-modal-body');
+  if (!body || !permModalState) return;
+  const { allViews, roles, roleViews, knownUsers } = permModalState;
+
+  const roleCardsHtml = roles.map(role => {
+    const selected = new Set(roleViews[role] || []);
+    const checks = allViews.map(v => `
+      <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;cursor:pointer">
+        <input type="checkbox" class="perm-role-cb" data-role="${role}" data-view="${v.id}" ${selected.has(v.id) ? 'checked' : ''} style="width:auto;margin:0" />
+        <span>${escapeHtml(v.label)}</span>
+      </label>
+    `).join('');
+    return `
+      <div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px;">
+        <div style="font-weight:700;font-size:13px;margin-bottom:6px;">Ruolo: <code>${escapeHtml(role)}</code></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">${checks}</div>
+      </div>
+    `;
+  }).join('');
+
+  const usersRowsHtml = knownUsers.map(u => {
+    const opts = roles.map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${r}</option>`).join('');
+    const hasCustom = Array.isArray(u.customViews);
+    const customChecks = hasCustom ? allViews.map(v => `
+      <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;margin-right:6px;">
+        <input type="checkbox" class="perm-user-custom-cb" data-user="${escapeHtml(u.name)}" data-view="${v.id}" ${u.customViews.includes(v.id) ? 'checked' : ''} style="width:auto;margin:0" />
+        ${escapeHtml(v.label)}
+      </label>
+    `).join('') : '';
+    return `
+      <tr>
+        <td><strong>${escapeHtml(u.name)}</strong> <span class="muted-small">(${escapeHtml(u.baseType)})</span></td>
+        <td><select class="perm-user-role" data-user="${escapeHtml(u.name)}" style="padding:4px 8px;font-size:12px">${opts}</select></td>
+        <td>
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer">
+            <input type="checkbox" class="perm-user-custom-toggle" data-user="${escapeHtml(u.name)}" ${hasCustom ? 'checked' : ''} style="width:auto;margin:0" />
+            Eccezione viste
+          </label>
+          ${hasCustom ? `<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${customChecks}</div>` : ''}
+        </td>
+        <td>${u.isExtra ? `<button type="button" class="btn-ghost perm-remove-extra" data-user="${escapeHtml(u.name)}" style="padding:2px 6px;font-size:11px">🗑️</button>` : '—'}</td>
+      </tr>
+    `;
+  }).join('');
+
+  body.innerHTML = `
+    <p class="muted-small" style="margin-top:0">Solo <strong>Fulvio</strong>, <strong>Daniel</strong> e <strong>Francesco</strong> possono modificare ruoli e permessi. I blocchi sono attivi sia sulla grafica che sulle API del server.</p>
+    <h4 style="margin:8px 0">1. Viste abilitate per Ruolo</h4>
+    ${roleCardsHtml}
+    <h4 style="margin:14px 0 8px">2. Assegnazione Ruoli per Utente</h4>
+    <div class="table-wrap" style="margin-bottom:14px">
+      <table class="data-table" style="font-size:12px">
+        <thead><tr><th>Utente</th><th>Ruolo</th><th>Eccezioni</th><th>Azioni</th></tr></thead>
+        <tbody>${usersRowsHtml}</tbody>
+      </table>
+    </div>
+    <h4 style="margin:10px 0 6px">3. Aggiungi Utente di Reparto (PIN dedicato)</h4>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <input id="perm-new-name" type="text" placeholder="Nome utente (es. Luca Magazzino)" style="max-width:210px" />
+      <input id="perm-new-pin" type="text" placeholder="PIN (es. mag3001)" style="max-width:140px" />
+      <select id="perm-new-role" style="max-width:170px">${roles.map(r => `<option value="${r}" ${r === 'MAGAZZINO' ? 'selected' : ''}>${r}</option>`).join('')}</select>
+      <button type="button" id="perm-add-user-btn" class="btn-ghost">➕ Aggiungi Utente</button>
+    </div>
+  `;
+
+  body.querySelectorAll('.perm-role-cb').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const role = cb.dataset.role;
+      const view = cb.dataset.view;
+      const set = new Set(permModalState.roleViews[role] || []);
+      if (cb.checked) set.add(view); else set.delete(view);
+      permModalState.roleViews[role] = [...set];
+    });
+  });
+
+  body.querySelectorAll('.perm-user-role').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const u = permModalState.knownUsers.find(x => x.name === sel.dataset.user);
+      if (u) u.role = sel.value;
+    });
+  });
+
+  body.querySelectorAll('.perm-user-custom-toggle').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const u = permModalState.knownUsers.find(x => x.name === cb.dataset.user);
+      if (!u) return;
+      u.customViews = cb.checked ? [...(permModalState.roleViews[u.role] || ['ai'])] : null;
+      renderPermissionsModal();
+    });
+  });
+
+  body.querySelectorAll('.perm-user-custom-cb').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const u = permModalState.knownUsers.find(x => x.name === cb.dataset.user);
+      if (!u || !Array.isArray(u.customViews)) return;
+      const set = new Set(u.customViews);
+      if (cb.checked) set.add(cb.dataset.view); else set.delete(cb.dataset.view);
+      u.customViews = [...set];
+    });
+  });
+
+  body.querySelector('#perm-add-user-btn')?.addEventListener('click', async () => {
+    const name = body.querySelector('#perm-new-name')?.value.trim() || '';
+    const pin = body.querySelector('#perm-new-pin')?.value.trim() || '';
+    const role = body.querySelector('#perm-new-role')?.value || 'MAGAZZINO';
+    if (!name || !pin) return alert('Inserisci nome e PIN.');
+    try {
+      const res = await api('/api/hub/permissions', {
+        method: 'POST',
+        body: JSON.stringify({ addExtraUser: { name, pin, role } })
+      });
+      permModalState = res;
+      renderPermissionsModal();
+    } catch (err) {
+      alert(err.message);
+    }
+  });
+
+  body.querySelectorAll('.perm-remove-extra').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const name = btn.dataset.user;
+      if (!confirm(`Rimuovere l'utente aggiuntivo "${name}"?`)) return;
+      try {
+        const res = await api('/api/hub/permissions', {
+          method: 'POST',
+          body: JSON.stringify({ removeExtraUser: name })
+        });
+        permModalState = res;
+        renderPermissionsModal();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
+}
+
+$('#btn-permissions')?.addEventListener('click', async () => {
+  $('#modal-permissions')?.classList.remove('hidden');
+  $('#perm-save-msg').textContent = '';
+  try {
+    permModalState = await api('/api/hub/permissions');
+    renderPermissionsModal();
+  } catch (err) {
+    $('#permissions-modal-body').innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
+  }
+});
+
+$('#perm-save-btn')?.addEventListener('click', async () => {
+  if (!permModalState) return;
+  const userAssignments = {};
+  for (const u of permModalState.knownUsers) {
+    userAssignments[u.name] = {
+      role: u.role,
+      customViews: Array.isArray(u.customViews) ? u.customViews : null
+    };
+  }
+  try {
+    permModalState = await api('/api/hub/permissions', {
+      method: 'POST',
+      body: JSON.stringify({ roleViews: permModalState.roleViews, userAssignments })
+    });
+    $('#perm-save-msg').textContent = '✅ Permessi salvati.';
+    renderPermissionsModal();
+  } catch (err) {
+    $('#perm-save-msg').textContent = `❌ ${err.message}`;
+  }
+});
+
+applyCompactUi(compactUiEnabled);
+initDepartmentTabs();
+
+const btnToggleQuickDrawer = $('#btn-toggle-quick-drawer');
+const chatQuickDrawer = $('#chat-quick-drawer');
+btnToggleQuickDrawer?.addEventListener('click', () => {
+  if (!chatQuickDrawer) return;
+  const isHidden = chatQuickDrawer.classList.toggle('hidden');
+  btnToggleQuickDrawer.textContent = isHidden ? '⚡ Rapide ▾' : '⚡ Rapide ▴';
+  btnToggleQuickDrawer.classList.toggle('active', !isHidden);
+});
+
+$('#btn-clear-chat')?.addEventListener('click', () => {
+  state.history = [];
+  const box = $('#chat-messages');
+  if (box) {
+    box.innerHTML = '<div class="msg msg-assistant"><div class="msg-body"><p>Chat pulita. Scrivi una nuova domanda o seleziona una commessa/cantiere.</p></div></div>';
+  }
+  const inp = $('#chat-input');
+  if (inp) {
+    inp.value = '';
+    inp.focus();
+  }
+});
+
 let mobilePreviewEnabled = localStorage.getItem('ai_hub_mobile_preview') === '1';
 
 function syncMobileUiMode() {
