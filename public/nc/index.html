@@ -830,7 +830,10 @@
       </div>
       <div class="mag-val-popover-row" id="magValPopInvoiceRow">
         <span class="mag-val-popover-label">Rif. fattura:</span>
-        <span class="mag-val-popover-val" id="magValPopInvoice">—</span>
+        <span class="mag-val-popover-val" style="display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;">
+          <span id="magValPopInvoice">—</span>
+          <button type="button" id="magValPopOpenInvoiceBtn" class="btn btn-xs btn-ghost hidden" style="padding:1px 7px;font-size:11px;border:1px solid #cbd5e1;" title="Apri fattura di acquisto per verificare la corrispondenza">📄 Apri</button>
+        </span>
       </div>
       <div class="mag-val-popover-row" id="magValPopSupplierRow">
         <span class="mag-val-popover-label">Fornitore:</span>
@@ -843,6 +846,22 @@
     </div>
     <div class="mag-val-popover-footer">
       <span>✏️ Clicca "Modifica" per variare il prezzo</span>
+    </div>
+  </div>
+
+  <!-- Modale Dettaglio Fattura Acquisto (Verifica Corrispondenza) -->
+  <div id="ftaDetailModalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ftaDetailModalTitle">
+    <div class="modal-dialog" style="max-width:920px;width:95vw;">
+      <div class="modal-header">
+        <h3 id="ftaDetailModalTitle">📄 Fattura di Acquisto</h3>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <a id="ftaDetailGiobbyLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary hidden">🔗 Apri in Giobby</a>
+          <button type="button" id="ftaDetailModalClose" class="modal-close" aria-label="Chiudi">✕</button>
+        </div>
+      </div>
+      <div class="modal-body" id="ftaDetailModalBody" style="max-height:72vh;overflow-y:auto;">
+        Caricamento...
+      </div>
     </div>
   </div>
 

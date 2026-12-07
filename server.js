@@ -84,6 +84,7 @@ import {
   addAnticipoFornitore,
   deleteAnticipoFornitore
 } from './lib/bilancio-competenza.js';
+import { searchGiobbyPurchaseInvoicesForModal } from './lib/nc/giobby-sync.js';
 import {
   readPillarStore,
   writePillarStore,
@@ -407,6 +408,15 @@ const server = http.createServer(async (req, res) => {
 
         const storicoKeys = getStoricoAiKeys(config);
         const norm = (v) => String(v || '').toLowerCase().trim();
+        const toIsoDate = (v) => {
+          const s = String(v || '').trim();
+          if (!s) return '';
+          const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+          const it = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+          if (it) return `${it[3]}-${it[2]}-${it[1]}`;
+          return '';
+        };
         const byCode = new Map();
         const items = [];
 
@@ -418,6 +428,7 @@ const server = http.createServer(async (req, res) => {
             client_name: c.client_name || 'Cliente N/D',
             sede_code: c.sede_code || '',
             quote_date: c.quote_date || '',
+            is_new: Boolean(c.is_new),
             operational_status: c.operational_status || '',
             materials_count: c.materials_count || 0,
             stato_fatturazione: c.stato_fatturazione || null,
@@ -426,7 +437,7 @@ const server = http.createServer(async (req, res) => {
             cantiere_indirizzo: '',
             cantiere_stato: '',
             cantiere_posatore: '',
-            sort_date: String(c.quote_date || '').slice(0, 10)
+            sort_date: toIsoDate(c.quote_date)
           };
           const k1 = norm(c.quote_code);
           const k2 = norm(c.id);
@@ -438,7 +449,33 @@ const server = http.createServer(async (req, res) => {
         for (const ct of cantieri) {
           if (isInStoricoAi(storicoKeys, ct.codice_commessa, ct.id)) continue;
           const k = norm(ct.codice_commessa);
-          const matched = k ? byCode.get(k) : null;
+          let matched = k ? byCode.get(k) : null;
+          if (!matched && k) {
+            const extra = searchCommesse({ query: ct.codice_commessa, limit: 5 }, user, config);
+            const exact = (extra?.commesse || []).find(c => norm(c.quote_code) === k || norm(c.id) === k);
+            if (exact) {
+              matched = {
+                kind: 'commessa',
+                id: exact.id,
+                quote_code: exact.quote_code || exact.id,
+                client_name: exact.client_name || 'Cliente N/D',
+                sede_code: exact.sede_code || '',
+                quote_date: exact.quote_date || '',
+                is_new: Boolean(exact.is_new),
+                operational_status: exact.operational_status || '',
+                materials_count: exact.materials_count || 0,
+                stato_fatturazione: exact.stato_fatturazione || null,
+                cantiere_id: null,
+                cantiere_nome: null,
+                cantiere_indirizzo: '',
+                cantiere_stato: '',
+                cantiere_posatore: '',
+                sort_date: toIsoDate(exact.quote_date)
+              };
+              byCode.set(k, matched);
+              items.push(matched);
+            }
+          }
           if (matched) {
             matched.kind = 'both';
             matched.cantiere_id = ct.id;
@@ -450,7 +487,7 @@ const server = http.createServer(async (req, res) => {
               matched.stato_fatturazione = ct.stato_fatturazione;
             }
             if (!matched.sort_date && ct.data_inizio) {
-              matched.sort_date = String(ct.data_inizio).slice(0, 10);
+              matched.sort_date = toIsoDate(ct.data_inizio);
             }
           } else {
             items.push({
@@ -459,7 +496,8 @@ const server = http.createServer(async (req, res) => {
               quote_code: ct.codice_commessa || '',
               client_name: ct.nome || ct.cliente || ct.id,
               sede_code: '',
-              quote_date: '',
+              quote_date: ct.data_inizio || '',
+              is_new: false,
               operational_status: '',
               materials_count: 0,
               stato_fatturazione: ct.stato_fatturazione || null,
@@ -468,7 +506,7 @@ const server = http.createServer(async (req, res) => {
               cantiere_indirizzo: ct.indirizzo || '',
               cantiere_stato: ct.stato || '',
               cantiere_posatore: ct.posatore || '',
-              sort_date: String(ct.data_inizio || '').slice(0, 10)
+              sort_date: toIsoDate(ct.data_inizio)
             });
           }
         }
@@ -631,6 +669,12 @@ const server = http.createServer(async (req, res) => {
             }
           }
         }
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/search-fta' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const out = await searchGiobbyPurchaseInvoicesForModal(config, { query: q });
         return sendJson(res, out.ok ? 200 : 400, out);
       }
 

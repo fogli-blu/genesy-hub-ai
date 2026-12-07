@@ -66155,6 +66155,161 @@
   "memos": [],
   "auditLog": [
     {
+      "at": "08:59",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "08:58",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "07:46",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "07:45",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "07:30",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "07:29",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "07:24",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "07:23",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "07:14",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "07:14",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "07:05",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "07:05",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "06:58",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "06:57",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "06:56",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "06:55",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "06:55",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "06:54",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "06:52",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "06:51",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "06:49",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "06:48",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "06:13",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "05:49",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "05:48",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "05:41",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "05:40",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "04:56",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "04:56",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "04:54",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "04:53",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
       "at": "23:07",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
@@ -66498,164 +66653,9 @@
       "at": "20:51",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4838 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "20:50",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 499 preventivi chiusi (0 nuovi, 499 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "20:10",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4838 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "20:10",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 499 preventivi chiusi (0 nuovi, 499 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "20:09",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4838 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "20:08",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 499 preventivi chiusi (0 nuovi, 499 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "07:01",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4832 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "07:00",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "06:59",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4832 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "06:58",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "06:51",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4832 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "06:51",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "06:12",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4832 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "06:11",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "23:07",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4832 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "23:06",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "22:29",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4832 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "22:28",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "22:18",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4832 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "22:18",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "22:12",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4832 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "22:12",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "21:38",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4834 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "21:37",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "20:40",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4834 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "20:40",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "18:09",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4834 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "18:08",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "17:45",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4834 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "17:44",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "17:37",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4834 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "17:36",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
     }
   ],
-  "lastSyncAt": "2026-12-06T23:06:35.467Z",
+  "lastSyncAt": "2026-12-07T08:58:35.236Z",
   "stats": {
     "total_closed_genesy": 500,
     "created": 0,
@@ -250997,7 +250997,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-06T23:07:14.895Z",
+  "lastGiobbySyncAt": "2026-12-07T08:59:11.794Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",

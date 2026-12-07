@@ -1495,6 +1495,8 @@ function initWarehouseValuationPopover() {
     const discount = trigger.dataset.discount || '';
     const qty = trigger.dataset.qty || '';
     const invoice = trigger.dataset.invoice || '';
+    const invoiceNumber = trigger.dataset.invoiceNumber || '';
+    const invoiceDate = trigger.dataset.invoiceDate || '';
     const supplier = trigger.dataset.supplier || '';
     const source = trigger.dataset.source || '';
 
@@ -1558,12 +1560,25 @@ function initWarehouseValuationPopover() {
 
     const invRow = document.getElementById('magValPopInvoiceRow');
     const invEl = document.getElementById('magValPopInvoice');
+    const openInvBtn = document.getElementById('magValPopOpenInvoiceBtn');
     if (invRow && invEl) {
       if (invoice) {
         invEl.textContent = invoice;
         invRow.style.display = 'flex';
+        if (openInvBtn) {
+          if (invoiceNumber) {
+            openInvBtn.dataset.invoiceNumber = invoiceNumber;
+            openInvBtn.dataset.invoiceDate = invoiceDate;
+            openInvBtn.dataset.supplier = supplier;
+            openInvBtn.dataset.article = article;
+            openInvBtn.classList.remove('hidden');
+          } else {
+            openInvBtn.classList.add('hidden');
+          }
+        }
       } else {
         invRow.style.display = 'none';
+        if (openInvBtn) openInvBtn.classList.add('hidden');
       }
     }
 
@@ -1637,6 +1652,110 @@ function initWarehouseValuationPopover() {
     const trigger = e.target.closest('.js-mag-val-popover-trigger');
     if (trigger) scheduleHide();
   });
+
+  const openInvBtn = document.getElementById('magValPopOpenInvoiceBtn');
+  if (openInvBtn) {
+    openInvBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      popover.classList.add('hidden');
+      openPurchaseInvoiceDetailModal({
+        number: openInvBtn.dataset.invoiceNumber || '',
+        date: openInvBtn.dataset.invoiceDate || '',
+        supplier: openInvBtn.dataset.supplier || '',
+        highlightArticle: openInvBtn.dataset.article || ''
+      });
+    });
+  }
+  document.getElementById('ftaDetailModalClose')?.addEventListener('click', () => {
+    document.getElementById('ftaDetailModalOverlay')?.classList.add('hidden');
+  });
+  document.getElementById('ftaDetailModalOverlay')?.addEventListener('click', (e) => {
+    if (e.target?.id === 'ftaDetailModalOverlay') {
+      e.target.classList.add('hidden');
+    }
+  });
+}
+
+async function openPurchaseInvoiceDetailModal({ number, date, supplier, highlightArticle = '' }) {
+  const overlay = document.getElementById('ftaDetailModalOverlay');
+  const titleEl = document.getElementById('ftaDetailModalTitle');
+  const bodyEl = document.getElementById('ftaDetailModalBody');
+  const giobbyLink = document.getElementById('ftaDetailGiobbyLink');
+  if (!overlay || !bodyEl) return;
+
+  if (titleEl) {
+    titleEl.textContent = `📄 Fattura di Acquisto N. ${number}${date ? ` del ${formatDateIt(date)}` : ''}`;
+  }
+  if (giobbyLink) {
+    giobbyLink.classList.add('hidden');
+    giobbyLink.href = '#';
+  }
+  bodyEl.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;">Caricamento righe fattura da Giobby...</div>';
+  overlay.classList.remove('hidden');
+
+  try {
+    const qs = new URLSearchParams({ number, date, supplier }).toString();
+    const res = await apiFetch(`/api/warehouse/invoice-detail?${qs}`);
+    if (!res?.ok || !res.invoice) {
+      bodyEl.innerHTML = `<div style="padding:14px;color:#b91c1c;">${escapeHtml(res?.error || 'Fattura non trovata su Giobby.')}</div>`;
+      return;
+    }
+    const inv = res.invoice;
+    if (giobbyLink && res.giobby_url) {
+      giobbyLink.href = res.giobby_url;
+      giobbyLink.classList.remove('hidden');
+    }
+    const hlWords = String(highlightArticle || '')
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(w => w.length >= 4);
+
+    const rowsHtml = (inv.rows || []).map(r => {
+      const descLower = String(r.description || '').toLowerCase();
+      const hitCount = hlWords.filter(w => descLower.includes(w)).length;
+      const isMatch = hlWords.length > 0 && hitCount >= Math.min(2, hlWords.length);
+      const discTxt = [r.dsc1 ? `-${r.dsc1}%` : '', r.dsc2 ? `-${r.dsc2}%` : ''].filter(Boolean).join(' ');
+      return `
+        <tr style="${isMatch ? 'background:#eff6ff;' : ''}">
+          <td style="font-family:var(--mono);font-size:11px;">${escapeHtml(r.item_code || '—')}</td>
+          <td>${isMatch ? '<strong>👉 </strong>' : ''}${escapeHtml(r.description)}</td>
+          <td style="text-align:right;white-space:nowrap;">${r.qty !== null ? formatQty(r.qty) : '—'} ${escapeHtml(r.uom || '')}</td>
+          <td style="text-align:right;white-space:nowrap;">${r.unit_price_list !== null ? formatEur(r.unit_price_list) : '—'}</td>
+          <td style="text-align:center;white-space:nowrap;">${escapeHtml(discTxt || '—')}</td>
+          <td style="text-align:right;white-space:nowrap;"><strong>${r.unit_price_net !== null ? formatEur(r.unit_price_net) : '—'}</strong></td>
+          <td style="text-align:right;white-space:nowrap;"><strong>${r.total !== null ? formatEur(r.total) : '—'}</strong></td>
+        </tr>
+      `;
+    }).join('');
+
+    bodyEl.innerHTML = `
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:12px;">
+        <div><strong>Fornitore:</strong> ${escapeHtml(inv.company_name || supplier || '—')}</div>
+        <div><strong>Data:</strong> ${escapeHtml(formatDateIt(inv.doc_date))}</div>
+        <div><strong>Totale doc.:</strong> ${formatEur(inv.total_amount)}</div>
+        ${inv.reference ? `<div style="flex-basis:100%;font-size:12px;color:#475569;"><strong>Note / Rif.:</strong> ${escapeHtml(inv.reference)}</div>` : ''}
+      </div>
+      <table class="table" style="width:100%;font-size:12.5px;">
+        <thead>
+          <tr>
+            <th>Codice</th>
+            <th>Descrizione</th>
+            <th style="text-align:right;">Q.tà</th>
+            <th style="text-align:right;">Listino</th>
+            <th style="text-align:center;">Sconto</th>
+            <th style="text-align:right;">Netto Unit.</th>
+            <th style="text-align:right;">Totale</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml || '<tr><td colspan="7" style="text-align:center;color:#64748b;">Nessuna riga disponibile.</td></tr>'}
+        </tbody>
+      </table>
+    `;
+  } catch (err) {
+    bodyEl.innerHTML = `<div style="padding:14px;color:#b91c1c;">Errore: ${escapeHtml(err.message)}</div>`;
+  }
 }
 
 function eyeSvg() {
@@ -2830,10 +2949,55 @@ function renderDashboardTable() {
 }
 
 // ---------------- Modal + Quadro Riconciliazione Materiali ----------------
+function openCommessaByIdOrCode(idOrCode) {
+  const target = String(idOrCode || '').trim().toLowerCase();
+  if (!target || !Array.isArray(state.commesse)) return false;
+  const found = state.commesse.find(c =>
+    String(c.id || '').toLowerCase() === target ||
+    String(c.quote_code || '').toLowerCase() === target
+  );
+  if (!found) return false;
+  state.hubView = 'dashboard';
+  state.activeTab = found.operational_status === 'history' ? 'history' : 'ALL';
+  renderAll();
+  openCommessaModal(found.id);
+  return true;
+}
+
+async function setCommessaNewFlag(commessaId, isNew) {
+  const flag = Boolean(isNew);
+  const idx = state.commesse.findIndex(c => c.id === commessaId);
+  if (idx !== -1) {
+    state.commesse[idx].is_new = flag;
+    if (!flag) {
+      state.commesse[idx].reviewed = true;
+      state.commesse[idx].reviewed_at = new Date().toISOString();
+    }
+  }
+  if (state.modalDraft && state.modalDraft.id === commessaId) {
+    state.modalDraft.is_new = flag;
+  }
+  renderAll();
+  if (state.modalDraft && state.modalDraft.id === commessaId) {
+    renderModalContent();
+  }
+  try {
+    await apiFetch('/api/commesse/set-new', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: commessaId, is_new: flag })
+    });
+  } catch (_) {}
+  try {
+    window.parent?.postMessage({ type: 'nc-commessa-updated', commessaId, is_new: flag }, '*');
+  } catch (_) {}
+}
+
 function openCommessaModal(commessaId, opts = {}) {
   const original = state.commesse.find(c => c.id === commessaId);
   if (!original) return;
   state.activeCommessaId = commessaId;
+  state.modalKeepNewOnClose = false;
   syncCommessaMaterialsWithEm(original);
   state.modalDraft = clone(original);
   syncCommessaMaterialsWithEm(state.modalDraft);
@@ -2855,9 +3019,16 @@ function openCommessaModal(commessaId, opts = {}) {
 }
 
 function closeCommessaModal() {
+  const closingId = state.activeCommessaId;
+  const original = closingId ? state.commesse.find(c => c.id === closingId) : null;
+  const shouldHideNew = Boolean(original?.is_new && !state.modalKeepNewOnClose);
   state.activeCommessaId = null;
   state.modalDraft = null;
+  state.modalKeepNewOnClose = false;
   document.getElementById('commessaModalOverlay').classList.add('hidden');
+  if (shouldHideNew && closingId) {
+    setCommessaNewFlag(closingId, false);
+  }
 }
 
 function renderModalContent() {
@@ -2880,7 +3051,17 @@ function renderModalContent() {
   }
   if (isWpcModal) modalSpecialBadges += '<span class="badge badge-wpc" style="margin-left:6px;font-size:11px;">🧱 WPC</span>';
   else if (isDecModal) modalSpecialBadges += '<span class="badge badge-decking" style="margin-left:6px;font-size:11px;">🪵 Decking</span>';
-  document.getElementById('modalCommessaTitle').innerHTML = `Commessa ${d.quote_code} — ${d.client_name} ${modalSpecialBadges}`;
+  const newToggleBtnHtml = d.is_new
+    ? '<button type="button" id="modalToggleNewBtn" class="badge" style="margin-left:6px;font-size:11px;cursor:pointer;background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;" title="Clicca per nascondere il badge Nuovo">✨ Nuovo</button>'
+    : '<button type="button" id="modalToggleNewBtn" class="badge" style="margin-left:6px;font-size:11px;cursor:pointer;background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;" title="Ripristina il badge Nuovo">✨ Ripristina Nuovo</button>';
+  document.getElementById('modalCommessaTitle').innerHTML = `Commessa ${d.quote_code} — ${d.client_name} ${modalSpecialBadges}${newToggleBtnHtml}`;
+  document.getElementById('modalToggleNewBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const nextVal = !Boolean(d.is_new);
+    state.modalKeepNewOnClose = nextVal;
+    setCommessaNewFlag(d.id, nextVal);
+    showToast(nextVal ? `Badge "Nuovo" ripristinato per ${d.quote_code}.` : `Badge "Nuovo" nascosto per ${d.quote_code}.`);
+  });
 
   document.getElementById('modalSubtitle').textContent = `Sede: ${d.sede_code.toUpperCase()} · Agente: ${d.agent_name} · Pronta entro: ${formatDateIt(d.deadline_date)}`;
   document.getElementById('modalVersionLabel').textContent = `v${d.version}`;
@@ -4488,6 +4669,8 @@ function renderMagazzinoView() {
                 data-unit-price="${escapeHtml(unitPriceStr)}"
                 data-discount="${escapeHtml(cleanDiscount)}"
                 data-invoice="${escapeHtml(invoiceLabel)}"
+                data-invoice-number="${escapeHtml(item.invoice_number || '')}"
+                data-invoice-date="${escapeHtml(item.invoice_date || '')}"
                 data-supplier="${escapeHtml(item.supplier || '')}"
                 data-qty="${escapeHtml(item.qty !== null ? `${formatQty(item.qty)} ${item.uom || ''}` : '')}"
                 data-source="${escapeHtml(item.valuation_source || '')}">
@@ -8474,6 +8657,10 @@ async function init() {
         resetToDefaultActiveView();
         await loadInitialData();
         renderAll();
+        const targetComm = new URLSearchParams(window.location.search).get('commessa');
+        if (targetComm) {
+          openCommessaByIdOrCode(targetComm);
+        }
         if (state.hubView === 'in_magazzino_em' && !document.body.classList.contains('nc-hide-valuation')) {
           checkPendingDownloadInvoices({ manual: false, autoPrompt: true });
         }
@@ -8633,3 +8820,9 @@ function initPreGenesyModal() {
 }
 
 init();
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'open-commessa') {
+    openCommessaByIdOrCode(e.data.commessaId || e.data.quoteCode);
+  }
+});

@@ -117,6 +117,20 @@ function appendMessage(role, text, meta = {}) {
   body.innerHTML = role === 'user' ? `<p>${escapeHtml(text)}</p>` : renderMarkdown(text);
   wrap.appendChild(body);
 
+  if (meta.suggestions && meta.suggestions.length > 0) {
+    const sugDiv = document.createElement('div');
+    sugDiv.className = 'msg-suggestions';
+    for (const s of meta.suggestions) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip';
+      btn.textContent = s;
+      btn.addEventListener('click', () => sendQuestion(s));
+      sugDiv.appendChild(btn);
+    }
+    wrap.appendChild(sugDiv);
+  }
+
   if (meta.toolCalls && meta.toolCalls.length > 0) {
     const metaDiv = document.createElement('div');
     metaDiv.className = 'msg-meta';
@@ -213,7 +227,7 @@ async function sendQuestion(question) {
       body: JSON.stringify({ question, history: state.history })
     });
     const answer = (res.warning ? `> ⚠️ ${res.warning}\n\n` : '') + (res.answer || 'Nessuna risposta.');
-    appendMessage('assistant', answer, { toolCalls: res.toolCalls });
+    appendMessage('assistant', answer, { toolCalls: res.toolCalls, suggestions: res.suggestions });
     state.history.push({ role: 'assistant', text: answer });
   } catch (err) {
     appendMessage('assistant', `Errore durante la query: ${err.message}`);
@@ -290,6 +304,26 @@ document.addEventListener('click', () => {
   document.querySelectorAll('.sposta-dropdown').forEach(d => d.classList.add('hidden'));
 });
 
+function openCommessaInNuovoCruscotto(commessaId, quoteCode) {
+  switchView('cruscotto-op');
+  setCopMode('nc');
+  const iframe = $('#cop-nc-iframe');
+  if (!iframe) return;
+  const target = quoteCode || commessaId || '';
+  const currentSrc = iframe.getAttribute('src') || '';
+  if (!currentSrc) {
+    iframe.setAttribute('src', `/nc/index.html?v=3.9&embedded=1&commessa=${encodeURIComponent(target)}`);
+  } else {
+    iframe.contentWindow?.postMessage({ type: 'open-commessa', commessaId, quoteCode }, '*');
+  }
+}
+
+window.addEventListener('message', (e) => {
+  if (e.data?.type === 'nc-commessa-updated') {
+    loadExplorer();
+  }
+});
+
 async function loadExplorer() {
   const q = $('#explorer-search').value.trim();
   const filter = state.activeTab || 'all';
@@ -309,9 +343,10 @@ async function loadExplorer() {
     };
     for (const item of data.items) {
       const card = document.createElement('div');
-      card.className = 'exp-card';
+      card.className = item.is_new ? 'exp-card is-new' : 'exp-card';
       const hasCommessa = item.kind !== 'cantiere' || Boolean(item.quote_code);
       const quoteDateTxt = item.quote_date ? ` · ${fmtDateIt(item.quote_date)}` : '';
+      const newBadgeHtml = item.is_new ? '<button type="button" class="exp-new-badge" title="Apri in Gestione Commesse e Magazzino">✨ Nuovo</button>' : '';
       const primaryLeft = hasCommessa
         ? `${item.quote_code || item.id}${quoteDateTxt}`
         : (item.cantiere_indirizzo || '');
@@ -325,7 +360,7 @@ async function loadExplorer() {
       card.innerHTML = `
         <div class="exp-title">
           <span>${escapeHtml(item.client_name || 'Cliente N/D')}</span>
-          ${kindLabels[item.kind] || ''}
+          <span style="display:flex;gap:4px;align-items:center;flex-shrink:0;">${newBadgeHtml}${kindLabels[item.kind] || ''}</span>
         </div>
         <div class="exp-sub">
           <span>${escapeHtml(primaryLeft)}</span>
@@ -343,6 +378,10 @@ async function loadExplorer() {
           zona: item.sede_code || ''
         });
       }
+      card.querySelector('.exp-new-badge')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openCommessaInNuovoCruscotto(item.id, item.quote_code || item.id);
+      });
       card.addEventListener('click', () => {
         if (item.kind === 'both') {
           sendQuestion(`Analizza nel dettaglio la commessa ${item.quote_code || item.id} (${item.client_name || ''}) e il cantiere collegato "${item.cantiere_nome || item.cantiere_id}": materiali, documenti Giobby, sopralluoghi, pose artigiani e note.`);
@@ -828,6 +867,100 @@ async function downloadCsvWithAuth(url, fallbackName) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 
+async function runMarginalitaFtaSearch(c) {
+  const inp = $('#fta-search-input');
+  const box = $('#fta-search-results');
+  if (!inp || !box) return;
+  const q = inp.value.trim();
+  if (!q) {
+    box.innerHTML = '<div class="muted-small">Inserisci un numero fattura, fornitore o cliente.</div>';
+    return;
+  }
+  box.innerHTML = '<div class="muted-small">Ricerca fatture di acquisto su Giobby...</div>';
+  try {
+    const res = await api(`/api/hub/cantiere-economico/search-fta?q=${encodeURIComponent(q)}`);
+    const invoices = res.invoices || [];
+    if (invoices.length === 0) {
+      box.innerHTML = '<div class="muted-small">Nessuna fattura di acquisto trovata.</div>';
+      return;
+    }
+    box.innerHTML = invoices.map((inv, idx) => {
+      const rowsHtml = (inv.rows || []).map((r, rIdx) => {
+        const amt = Number(r.total ?? (r.unit_price_net && r.qty ? r.unit_price_net * r.qty : 0)) || 0;
+        const unitP = Number(r.unit_price_net ?? r.unit_price ?? 0) || 0;
+        return `
+          <tr>
+            <td style="font-size:11px"><code>${escapeHtml(r.item_code || '-')}</code></td>
+            <td style="font-size:12px">${escapeHtml(r.description || '')}</td>
+            <td style="font-size:12px;text-align:right">${r.qty !== null && r.qty !== undefined ? `${escapeHtml(String(r.qty))} ${escapeHtml(r.uom || '')}` : '-'}</td>
+            <td style="font-size:12px;text-align:right">${unitP > 0 ? fmtEur(unitP) : '-'}</td>
+            <td style="font-size:12px;text-align:right"><b>${amt > 0 ? fmtEur(amt) : '-'}</b></td>
+            <td style="text-align:right">
+              <button type="button" class="btn-primary btn-reconcile-fta-row" data-inv="${idx}" data-row="${rIdx}" style="padding:2px 8px;font-size:11px">+ Riconcilia</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      return `
+        <div style="border:1px solid var(--border);border-radius:6px;padding:8px;margin-bottom:8px;background:var(--surface);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <span style="font-size:12.5px">
+              <b>FTA ${escapeHtml(inv.doc_number)}</b> del ${escapeHtml(fmtDateIt(inv.doc_date))} · <b>${escapeHtml(inv.company_name)}</b> · Totale: <b>${fmtEur(inv.total_amount)}</b>
+              ${inv.giobby_url ? `<a href="${escapeHtml(inv.giobby_url)}" target="_blank" rel="noopener noreferrer" style="margin-left:6px">🔗 Giobby</a>` : ''}
+            </span>
+            <button type="button" class="btn-ghost btn-reconcile-fta-total" data-inv="${idx}" style="padding:3px 8px;font-size:11px">+ Riconcilia Totale (${fmtEur(inv.total_amount)})</button>
+          </div>
+          ${rowsHtml ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Cod.</th><th>Descrizione</th><th style="text-align:right">Q.tà</th><th style="text-align:right">Unit.</th><th style="text-align:right">Totale</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table></div>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    const reconcileEntry = async (inv, description, amount) => {
+      try {
+        const updated = await api('/api/hub/cantiere-economico/manual-entry', {
+          method: 'POST',
+          body: JSON.stringify({
+            cantiere_id: c.id,
+            side: 'acquisto',
+            tipo: 'FTA Riconciliata',
+            doc_number: inv.doc_number,
+            doc_date: inv.doc_date,
+            partner: inv.company_name,
+            description,
+            amount,
+            giobby_url: inv.giobby_url || '',
+            live_fta: true
+          })
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+
+    box.querySelectorAll('.btn-reconcile-fta-row').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const inv = invoices[Number(btn.dataset.inv)];
+        const row = inv?.rows?.[Number(btn.dataset.row)];
+        if (!inv || !row) return;
+        const amt = Number(row.total ?? (row.unit_price_net && row.qty ? row.unit_price_net * row.qty : 0)) || 0;
+        reconcileEntry(inv, row.description || `FTA ${inv.doc_number}`, amt);
+      });
+    });
+
+    box.querySelectorAll('.btn-reconcile-fta-total').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const inv = invoices[Number(btn.dataset.inv)];
+        if (!inv) return;
+        reconcileEntry(inv, `Fattura FTA ${inv.doc_number} (${inv.company_name})`, Number(inv.total_amount) || 0);
+      });
+    });
+  } catch (err) {
+    box.innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
+  }
+}
+
 async function openMarginalitaDetail(c) {
   $('#marg-detail-title').textContent = `${c.titolo} ${c.codice ? `[${c.codice}]` : ''}`;
   $('#marg-detail-body').innerHTML = '<div class="loading">Caricamento griglie Acquisti / Vendite e FTA Giobby...</div>';
@@ -1120,6 +1253,14 @@ function renderCantiereEconomicModal(detail) {
       <input name="amount" type="number" step="0.01" placeholder="Importo €" style="width:105px" required />
       <button class="btn-primary" type="submit" style="padding:5px 10px">+ Aggiungi Costo</button>
     </form>
+    <div style="margin:8px 0 12px;padding:10px;border:1px solid rgba(59,130,246,0.28);background:rgba(59,130,246,0.06);border-radius:8px;">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span style="font-size:12px;font-weight:600;">🔍 Cerca &amp; Riconcilia FTA Giobby:</span>
+        <input id="fta-search-input" type="search" placeholder="N° fattura, fornitore (es. Italwood) o cliente..." style="flex:1;min-width:200px;" />
+        <button id="btn-search-fta-giobby" type="button" class="btn-primary" style="padding:5px 10px;font-size:12px;">Cerca FTA</button>
+      </div>
+      <div id="fta-search-results" style="margin-top:8px;"></div>
+    </div>
 
     <div class="econ-section-head">
       <h4>🚚 Logistica &amp; Ordini (${logisticaDocs.length} doc · ${ddts.length} DDT dettagliati)</h4>
@@ -1139,6 +1280,14 @@ function renderCantiereEconomicModal(detail) {
       <button id="btn-ask-ai-detail" class="btn-primary" type="button">🤖 Chiedi analisi completa all'AI</button>
     </div>
   `;
+
+  $('#btn-search-fta-giobby')?.addEventListener('click', () => runMarginalitaFtaSearch(c));
+  $('#fta-search-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      runMarginalitaFtaSearch(c);
+    }
+  });
 
   $('#btn-merge-commessa')?.addEventListener('click', async () => {
     const childId = $('#sel-merge-child')?.value;

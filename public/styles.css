@@ -234,6 +234,25 @@ input:focus { border-color: var(--accent); }
   transition: border-color 0.15s;
 }
 .exp-card:hover { border-color: var(--accent); }
+.exp-card.is-new {
+  border-left: 3px solid #3b82f6;
+  background: rgba(59, 130, 246, 0.08);
+}
+.exp-new-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.exp-new-badge:hover {
+  background: rgba(59, 130, 246, 0.38);
+  color: #ffffff;
+}
 .exp-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
 .exp-sub { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
 .exp-billing { font-size: 11px; margin-top: 5px; display: flex; justify-content: space-between; gap: 6px; align-items: center; }
@@ -305,6 +324,12 @@ input:focus { border-color: var(--accent); }
   white-space: nowrap;
 }
 .chip:hover { border-color: var(--accent); }
+.msg-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
 
 .saved-queries-bar {
   display: flex;
