@@ -70,6 +70,8 @@ import { buildXlsxBuffer } from './lib/excel-export.js';
 import { runAiQuery } from './lib/ai-engine.js';
 import {
   getStoricoAiList,
+  getStoricoAiKeys,
+  isInStoricoAi,
   analyzePagamentiIntEstFromMarginalita,
   archiveToStoricoAi,
   removeFromStoricoAi,
@@ -391,6 +393,99 @@ const server = http.createServer(async (req, res) => {
       // 3. KPIs & Data Explorer
       if (urlPath === '/api/kpis' && req.method === 'GET') {
         return sendJson(res, 200, getCruscottoKpis(user, config));
+      }
+
+      if (urlPath === '/api/explorer' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const filter = (parsedUrl.searchParams.get('filter') || 'all').toLowerCase();
+        const limit = Math.min(Math.max(Number(parsedUrl.searchParams.get('limit')) || 40, 1), 80);
+
+        const commRes = searchCommesse({ query: q, limit: 50 }, user, config);
+        const cantRes = searchCantieri({ query: q, limit: 50 }, user, config);
+        const commesse = commRes?.ok ? (commRes.commesse || []) : [];
+        const cantieri = cantRes?.ok ? (cantRes.cantieri || []) : [];
+
+        const storicoKeys = getStoricoAiKeys(config);
+        const norm = (v) => String(v || '').toLowerCase().trim();
+        const byCode = new Map();
+        const items = [];
+
+        for (const c of commesse) {
+          const item = {
+            kind: 'commessa',
+            id: c.id,
+            quote_code: c.quote_code || c.id,
+            client_name: c.client_name || 'Cliente N/D',
+            sede_code: c.sede_code || '',
+            quote_date: c.quote_date || '',
+            operational_status: c.operational_status || '',
+            materials_count: c.materials_count || 0,
+            stato_fatturazione: c.stato_fatturazione || null,
+            cantiere_id: null,
+            cantiere_nome: null,
+            cantiere_indirizzo: '',
+            cantiere_stato: '',
+            cantiere_posatore: '',
+            sort_date: String(c.quote_date || '').slice(0, 10)
+          };
+          const k1 = norm(c.quote_code);
+          const k2 = norm(c.id);
+          if (k1) byCode.set(k1, item);
+          if (k2) byCode.set(k2, item);
+          items.push(item);
+        }
+
+        for (const ct of cantieri) {
+          if (isInStoricoAi(storicoKeys, ct.codice_commessa, ct.id)) continue;
+          const k = norm(ct.codice_commessa);
+          const matched = k ? byCode.get(k) : null;
+          if (matched) {
+            matched.kind = 'both';
+            matched.cantiere_id = ct.id;
+            matched.cantiere_nome = ct.nome || ct.cliente || '';
+            matched.cantiere_indirizzo = ct.indirizzo || '';
+            matched.cantiere_stato = ct.stato || '';
+            matched.cantiere_posatore = ct.posatore || '';
+            if (!matched.stato_fatturazione && ct.stato_fatturazione) {
+              matched.stato_fatturazione = ct.stato_fatturazione;
+            }
+            if (!matched.sort_date && ct.data_inizio) {
+              matched.sort_date = String(ct.data_inizio).slice(0, 10);
+            }
+          } else {
+            items.push({
+              kind: 'cantiere',
+              id: ct.id,
+              quote_code: ct.codice_commessa || '',
+              client_name: ct.nome || ct.cliente || ct.id,
+              sede_code: '',
+              quote_date: '',
+              operational_status: '',
+              materials_count: 0,
+              stato_fatturazione: ct.stato_fatturazione || null,
+              cantiere_id: ct.id,
+              cantiere_nome: ct.nome || ct.cliente || ct.id,
+              cantiere_indirizzo: ct.indirizzo || '',
+              cantiere_stato: ct.stato || '',
+              cantiere_posatore: ct.posatore || '',
+              sort_date: String(ct.data_inizio || '').slice(0, 10)
+            });
+          }
+        }
+
+        let filtered = items;
+        if (filter === 'con_cantiere') {
+          filtered = items.filter(it => it.kind === 'both' || it.kind === 'cantiere');
+        } else if (filter === 'solo_commesse') {
+          filtered = items.filter(it => it.kind === 'commessa');
+        }
+
+        filtered.sort((a, b) => String(b.sort_date || '').localeCompare(String(a.sort_date || '')));
+        return sendJson(res, 200, {
+          ok: true,
+          total: filtered.length,
+          items: filtered.slice(0, limit)
+        });
       }
 
       if (urlPath === '/api/commesse' && req.method === 'GET') {

@@ -1,6 +1,6 @@
 const state = {
   user: null,
-  activeTab: 'commesse',
+  activeTab: 'all',
   activeView: 'ai',
   listini: null,
   cantieriCache: [],
@@ -253,78 +253,106 @@ function renderBillingBadge(sf, { inline = false } = {}) {
   return `<div class="exp-billing"><span class="${toneCls}">${escapeHtml(sf.label)}</span>${rightText}</div>`;
 }
 
+function renderSpostaDropdownHtml(sizeStyle = 'padding:3px 7px;font-size:11px') {
+  return `
+    <div class="sposta-menu">
+      <button type="button" class="btn-ghost btn-sposta-toggle" style="${sizeStyle}" title="Sposta in Storico AI o Rimanenze">📦 Sposta ▾</button>
+      <div class="sposta-dropdown hidden">
+        <button type="button" class="sposta-opt" data-target="storico">🗄️ Sposta in Storico AI</button>
+        <button type="button" class="sposta-opt" data-target="rimanenza">📦 Sposta in Rimanenze</button>
+      </div>
+    </div>
+  `;
+}
+
+function wireSpostaDropdown(card, commessaData) {
+  const toggle = card.querySelector('.btn-sposta-toggle');
+  const dropdown = card.querySelector('.sposta-dropdown');
+  if (!toggle || !dropdown) return;
+
+  toggle.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const wasHidden = dropdown.classList.contains('hidden');
+    document.querySelectorAll('.sposta-dropdown').forEach(d => d.classList.add('hidden'));
+    if (wasHidden) dropdown.classList.remove('hidden');
+  });
+
+  dropdown.querySelectorAll('.sposta-opt').forEach(opt => {
+    opt.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      dropdown.classList.add('hidden');
+      moveCommessaFromCard(commessaData, opt.dataset.target);
+    });
+  });
+}
+
+document.addEventListener('click', () => {
+  document.querySelectorAll('.sposta-dropdown').forEach(d => d.classList.add('hidden'));
+});
+
 async function loadExplorer() {
   const q = $('#explorer-search').value.trim();
+  const filter = state.activeTab || 'all';
   const list = $('#explorer-list');
   list.innerHTML = '<div class="muted-small" style="padding:10px">Caricamento...</div>';
   try {
-    if (state.activeTab === 'commesse') {
-      const data = await api(`/api/commesse?q=${encodeURIComponent(q)}&limit=30`);
-      if (!data.commesse || data.commesse.length === 0) {
-        list.innerHTML = '<div class="muted-small" style="padding:10px">Nessuna commessa trovata.</div>';
-        return;
-      }
-      list.innerHTML = '';
-      for (const c of data.commesse) {
-        const card = document.createElement('div');
-        card.className = 'exp-card';
-        card.innerHTML = `
-          <div class="exp-title">${escapeHtml(c.client_name || 'Cliente N/D')}</div>
-          <div class="exp-sub">
-            <span>${escapeHtml(c.quote_code || c.id)}</span>
-            <span>${escapeHtml(c.operational_status)} · ${c.materials_count} mat</span>
-          </div>
-          ${renderBillingBadge(c.stato_fatturazione)}
-          <div class="exp-card-actions" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-            <button type="button" class="btn-ghost btn-card-storico" style="padding:3px 7px;font-size:11px" title="Sposta in Storico AI (rimuove dall'elenco AI)">🗄️ Storico</button>
-            <button type="button" class="btn-ghost btn-card-rimanenza" style="padding:3px 7px;font-size:11px" title="Sposta in Archivio Rimanenze (rimuove dall'elenco AI)">📦 Rimanenza</button>
-          </div>
-        `;
-        card.querySelector('.btn-card-storico')?.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          moveCommessaFromCard({
-            id: c.id,
-            quote_code: c.quote_code || c.id,
-            client_name: c.client_name || '',
-            zona: c.sede_code || ''
-          }, 'storico');
+    const data = await api(`/api/explorer?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&limit=40`);
+    if (!data.items || data.items.length === 0) {
+      list.innerHTML = '<div class="muted-small" style="padding:10px">Nessun risultato trovato.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    const kindLabels = {
+      both: '<span class="exp-kind exp-kind-both">Commessa + Cantiere</span>',
+      commessa: '<span class="exp-kind exp-kind-comm">Commessa</span>',
+      cantiere: '<span class="exp-kind exp-kind-cant">Cantiere</span>'
+    };
+    for (const item of data.items) {
+      const card = document.createElement('div');
+      card.className = 'exp-card';
+      const hasCommessa = item.kind !== 'cantiere' || Boolean(item.quote_code);
+      const quoteDateTxt = item.quote_date ? ` · ${fmtDateIt(item.quote_date)}` : '';
+      const primaryLeft = hasCommessa
+        ? `${item.quote_code || item.id}${quoteDateTxt}`
+        : (item.cantiere_indirizzo || '');
+      const primaryRight = item.kind !== 'cantiere'
+        ? `${item.operational_status || '-'} · ${item.materials_count || 0} mat`
+        : (item.cantiere_stato || '');
+      const cantiereSub = item.kind === 'both' && (item.cantiere_indirizzo || item.cantiere_stato)
+        ? `<div class="exp-sub" style="margin-top:2px"><span>🏗️ ${escapeHtml(item.cantiere_indirizzo || item.cantiere_nome || '')}</span><span>${escapeHtml(item.cantiere_stato || '')}</span></div>`
+        : '';
+
+      card.innerHTML = `
+        <div class="exp-title">
+          <span>${escapeHtml(item.client_name || 'Cliente N/D')}</span>
+          ${kindLabels[item.kind] || ''}
+        </div>
+        <div class="exp-sub">
+          <span>${escapeHtml(primaryLeft)}</span>
+          <span>${escapeHtml(primaryRight)}</span>
+        </div>
+        ${cantiereSub}
+        ${renderBillingBadge(item.stato_fatturazione)}
+        ${hasCommessa ? `<div class="exp-card-actions" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${renderSpostaDropdownHtml('padding:3px 7px;font-size:11px')}</div>` : ''}
+      `;
+      if (hasCommessa) {
+        wireSpostaDropdown(card, {
+          id: item.id,
+          quote_code: item.quote_code || item.id,
+          client_name: item.client_name || '',
+          zona: item.sede_code || ''
         });
-        card.querySelector('.btn-card-rimanenza')?.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          moveCommessaFromCard({
-            id: c.id,
-            quote_code: c.quote_code || c.id,
-            client_name: c.client_name || ''
-          }, 'rimanenza');
-        });
-        card.addEventListener('click', () => {
-          sendQuestion(`Analizza nel dettaglio la commessa ${c.quote_code || c.id} (${c.client_name || ''}): materiali, documenti Giobby, eventuali cantieri collegati e note.`);
-        });
-        list.appendChild(card);
       }
-    } else {
-      const data = await api(`/api/cantieri?q=${encodeURIComponent(q)}&limit=30`);
-      if (!data.cantieri || data.cantieri.length === 0) {
-        list.innerHTML = '<div class="muted-small" style="padding:10px">Nessun cantiere trovato.</div>';
-        return;
-      }
-      list.innerHTML = '';
-      for (const c of data.cantieri) {
-        const card = document.createElement('div');
-        card.className = 'exp-card';
-        card.innerHTML = `
-          <div class="exp-title">${escapeHtml(c.nome || c.cliente || c.id)}</div>
-          <div class="exp-sub">
-            <span>${escapeHtml(c.indirizzo || '')}</span>
-            <span>${escapeHtml(c.stato || '')}</span>
-          </div>
-          ${renderBillingBadge(c.stato_fatturazione)}
-        `;
-        card.addEventListener('click', () => {
-          sendQuestion(`Analizza il cantiere "${c.nome || c.id}": sopralluoghi, pose artigiani, SAL, documenti Giobby e commessa associata.`);
-        });
-        list.appendChild(card);
-      }
+      card.addEventListener('click', () => {
+        if (item.kind === 'both') {
+          sendQuestion(`Analizza nel dettaglio la commessa ${item.quote_code || item.id} (${item.client_name || ''}) e il cantiere collegato "${item.cantiere_nome || item.cantiere_id}": materiali, documenti Giobby, sopralluoghi, pose artigiani e note.`);
+        } else if (item.kind === 'cantiere') {
+          sendQuestion(`Analizza il cantiere "${item.cantiere_nome || item.id}": sopralluoghi, pose artigiani, SAL, documenti Giobby e commessa associata.`);
+        } else {
+          sendQuestion(`Analizza nel dettaglio la commessa ${item.quote_code || item.id} (${item.client_name || ''}): materiali, documenti Giobby, eventuali cantieri collegati e note.`);
+        }
+      });
+      list.appendChild(card);
     }
   } catch (err) {
     list.innerHTML = `<div class="error-msg" style="padding:10px">${escapeHtml(err.message)}</div>`;
@@ -1764,6 +1792,7 @@ function renderBillingCard(r) {
   const daInc = Number(r.totale_da_incassare) || 0;
   const pct = tot > 0 ? Math.min(100, Math.round((inc / tot) * 100)) : 0;
   const stateHtml = STORICO_STATE_BADGE[r.stato_chiusura] || escapeHtml(r.stato_chiusura);
+  const quoteDateHtml = r.data_preventivo ? ` · Prev. ${escapeHtml(fmtDateIt(r.data_preventivo))}` : '';
 
   const card = document.createElement('div');
   card.className = 'billing-card';
@@ -1771,7 +1800,7 @@ function renderBillingCard(r) {
     <div class="billing-card-head">
       <div>
         <div class="billing-card-client">${escapeHtml(r.cliente)}</div>
-        <div class="billing-card-meta"><code>${escapeHtml(r.commessa)}</code> · ${escapeHtml(String(r.anno))} · ${escapeHtml(r.tipo_lavoro)}</div>
+        <div class="billing-card-meta"><code>${escapeHtml(r.commessa)}</code>${quoteDateHtml} · ${escapeHtml(String(r.anno))} · ${escapeHtml(r.tipo_lavoro)}</div>
       </div>
       <div>${stateHtml}</div>
     </div>
@@ -1811,25 +1840,15 @@ function renderBillingCard(r) {
       </div>
     </div>
     <div style="display:flex;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);justify-content:flex-end;flex-wrap:wrap">
-      <button type="button" class="btn-ghost btn-billing-storico" style="padding:4px 9px;font-size:12px" title="Sposta in Storico AI (rimuove dall'elenco AI)">🗄️ Sposta in Storico</button>
-      <button type="button" class="btn-ghost btn-billing-rimanenza" style="padding:4px 9px;font-size:12px" title="Sposta in Archivio Rimanenze (rimuove dall'elenco AI)">📦 Sposta in Rimanenza</button>
+      ${renderSpostaDropdownHtml('padding:4px 9px;font-size:12px')}
     </div>
   `;
-  card.querySelector('.btn-billing-storico')?.addEventListener('click', () => {
-    moveCommessaFromCard({
-      id: r.commessa_key || r.commessa,
-      quote_code: r.commessa,
-      client_name: r.cliente || '',
-      tipo_lavoro: r.tipo_lavoro || '',
-      ftv_amount: tot
-    }, 'storico');
-  });
-  card.querySelector('.btn-billing-rimanenza')?.addEventListener('click', () => {
-    moveCommessaFromCard({
-      id: r.commessa_key || r.commessa,
-      quote_code: r.commessa,
-      client_name: r.cliente || ''
-    }, 'rimanenza');
+  wireSpostaDropdown(card, {
+    id: r.commessa_key || r.commessa,
+    quote_code: r.commessa,
+    client_name: r.cliente || '',
+    tipo_lavoro: r.tipo_lavoro || '',
+    ftv_amount: tot
   });
   return card;
 }
