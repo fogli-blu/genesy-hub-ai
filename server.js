@@ -887,11 +887,12 @@ const server = http.createServer(async (req, res) => {
 
       if (urlPath === '/api/hub/sync-live' && req.method === 'POST') {
         const out = await syncDirectGenesyAndGiobby(config);
-        let autoArchived = 0;
+        const mem = process.memoryUsage();
+        console.log(`[sync-live] ok=${Boolean(out?.ok)} docs=${out?.giobbyDocsCount || 0} rss=${Math.round(mem.rss / 1048576)}MB heap=${Math.round(mem.heapUsed / 1048576)}MB`);
         if (out.ok) {
-          try { autoArchived = autoArchivePaidSaldi(config).archived_count; } catch {}
+          setTimeout(() => enqueueMaintenance(() => { try { autoArchivePaidSaldi(config); } catch {} }), 3000);
         }
-        return sendJson(res, out.ok ? 200 : 500, { ...out, auto_archived_saldi: autoArchived });
+        return sendJson(res, out.ok ? 200 : 500, { ...out, auto_archived_saldi: 0 });
       }
 
       if (urlPath === '/api/hub/cruscotto-operativo' && req.method === 'GET') {
