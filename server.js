@@ -1651,6 +1651,8 @@ server.listen(PORT, HOST, () => {
         const st = getCruscottoStatus(cfg);
         const lastMs = Math.max(Date.parse(st?.lastSyncAt || '') || 0, Date.parse(st?.lastGiobbySyncAt || '') || 0);
         if (st?.connected && lastMs > 0 && (Date.now() - lastMs) < 30 * 60 * 1000) needsSync = false;
+        // Su Render, se lo store base è già presente e popolato, evita il sync pesante a 5s dal boot (resta attivo il sync orario e manuale)
+        if (process.env.RENDER && st?.connected && st.commesseCount > 0 && st.giobbyDocsCount > 0) needsSync = false;
       } catch {}
       if (needsSync) {
         const sr = await syncDirectGenesyAndGiobby(cfg).catch(() => null);
