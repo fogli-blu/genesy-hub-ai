@@ -1488,8 +1488,113 @@ function renderCantiereEconomicModal(detail) {
       </div>
     `;
   };
+  const ddtSez = detail.ddt_materiali_sezione || { riepilogo: {}, riconciliazione: {}, ddts: [] };
+  const ddtRiep = ddtSez.riepilogo || {};
+  const ddtRic = ddtSez.riconciliazione || {};
+  const ddtList = Array.isArray(ddtSez.ddts) ? ddtSez.ddts : [];
+  const firstOcNum = (detail.cantiere?.oc_numbers?.[0] || '').replace(/^OC\s*/i, '');
+  const ddtSectionHtml = `
+    <div id="ddt-uscita-section" style="margin-top:10px;margin-bottom:10px;padding:10px;border:1px solid rgba(56,189,248,0.3);border-radius:8px;background:rgba(15,23,42,0.45)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <div>
+          <strong style="font-size:12.5px">🚚 DDT DI USCITA — MATERIALI CONSEGNATI (${ddtList.length})</strong>
+          <span class="muted-small" style="margin-left:8px">${ddtList.length === 0 ? 'Nessun DDT associato (non esclude consegne in corso o non ancora registrate)' : 'Dettaglio del consuntivo già calcolato (senza doppia imputazione)'}</span>
+        </div>
+        <button type="button" id="btn-toggle-ddt-search" class="btn-primary" style="padding:4px 10px;font-size:11.5px">🔍 Cerca e associa DDT di uscita</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-bottom:8px">
+        <div class="scheda-kpi"><div class="scheda-kpi-label">DDT associati</div><div class="scheda-kpi-val">${ddtRiep.num_ddt ?? ddtList.length}</div></div>
+        <div class="scheda-kpi"><div class="scheda-kpi-label">Prev. orig. mat.</div><div class="scheda-kpi-val">${fmtEur(ddtRiep.costo_preventivo_materiali || 0)}</div></div>
+        <div class="scheda-kpi"><div class="scheda-kpi-label">Consuntivo maturato</div><div class="scheda-kpi-val">${fmtEur(ddtRiep.costo_consuntivo_maturato || 0)}</div></div>
+        <div class="scheda-kpi"><div class="scheda-kpi-label">Residuo previsto</div><div class="scheda-kpi-val">${fmtEur(ddtRiep.costo_preventivo_residuo || 0)}</div></div>
+        <div class="scheda-kpi"><div class="scheda-kpi-label">Materiali extra</div><div class="scheda-kpi-val">${fmtEur(ddtRiep.costo_materiali_extra || 0)}</div></div>
+        <div class="scheda-kpi"><div class="scheda-kpi-label">Costo aggiornato</div><div class="scheda-kpi-val">${fmtEur(ddtRiep.costo_aggiornato_materiali || 0)}</div></div>
+        <div class="scheda-kpi"><div class="scheda-kpi-label">Scostamento</div><div class="scheda-kpi-val">${fmtEur(ddtRiep.scostamento_materiali || 0)}</div></div>
+      </div>
+
+      <div class="muted-small" style="display:flex;gap:10px;flex-wrap:wrap;padding:6px 8px;background:rgba(15,23,42,0.55);border-radius:6px;margin-bottom:8px">
+        <span><b>Riconciliazione OC / DDT:</b></span>
+        <span>Q.tà OC: <b>${ddtRic.qty_prevista_oc ?? 0}</b></span>
+        <span>Q.tà uscita: <b>${ddtRic.qty_uscita ?? 0}</b></span>
+        <span>Q.tà residua: <b>${ddtRic.qty_residua ?? 0}</b></span>
+        <span>Eccedente: <b>${ddtRic.qty_eccedente ?? 0}</b></span>
+        <span>Aggiuntivi: <b>${ddtRic.materiali_aggiuntivi ?? 0}</b></span>
+        <span>Sostitutivi: <b>${ddtRic.materiali_sostitutivi ?? 0}</b></span>
+        <span>Resi: <b>${ddtRic.resi ?? 0}</b></span>
+        <span>Da riconciliare: <b>${ddtRic.materiali_da_riconciliare ?? 0}</b></span>
+      </div>
+
+      <div id="ddt-search-panel" class="hidden" style="margin-bottom:8px;padding:8px;border:1px dashed rgba(56,189,248,0.4);border-radius:6px;background:rgba(15,23,42,0.65)">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+          <input id="ddt-s-code" type="text" value="${escapeHtml(c.codice || '')}" placeholder="Cod. commessa" style="width:110px;padding:3px 7px;font-size:11.5px" />
+          <input id="ddt-s-oc" type="text" value="${escapeHtml(firstOcNum)}" placeholder="Rif. OC" style="width:95px;padding:3px 7px;font-size:11.5px" />
+          <input id="ddt-s-num" type="text" placeholder="N° DDT" style="width:95px;padding:3px 7px;font-size:11.5px" />
+          <input id="ddt-s-client" type="text" value="${escapeHtml(c.cliente || '')}" placeholder="Cliente" style="width:145px;padding:3px 7px;font-size:11.5px" />
+          <input id="ddt-s-from" type="date" title="Dal" style="width:120px;padding:3px 6px;font-size:11.5px" />
+          <input id="ddt-s-to" type="date" title="Al" style="width:120px;padding:3px 6px;font-size:11.5px" />
+          <input id="ddt-s-art" type="text" placeholder="Codice o descr. articolo..." style="flex:1;min-width:150px;padding:3px 7px;font-size:11.5px" />
+          <button type="button" id="btn-run-ddt-search" class="btn-primary" style="padding:3px 10px;font-size:11.5px">Cerca DDT</button>
+        </div>
+        <div id="ddt-search-results"></div>
+      </div>
+
+      ${ddtList.length === 0 ? '<div class="muted-small">Nessun DDT di uscita associato a questa commessa.</div>' : `
+        <div class="table-wrap"><table class="data-table scheda-table">
+          <thead><tr><th>N° DDT</th><th>Data</th><th>Destinatario</th><th>Riferimento commessa</th><th>Articoli</th><th>Costo netto cons.</th><th>Stato associazione</th><th>Giobby / Azioni</th></tr></thead>
+          <tbody>
+            ${ddtList.map((d, dIdx) => `
+              <tr class="ddt-main-row">
+                <td><button type="button" class="btn-ghost btn-toggle-ddt-row" data-ddt-idx="${dIdx}" style="padding:1px 6px;font-size:11px;margin-right:4px">▸</button><b>${escapeHtml(d.doc_number || '-')}</b></td>
+                <td>${escapeHtml(fmtDateIt(d.doc_date) || '-')}</td>
+                <td>${escapeHtml(d.destinatario || '-')}</td>
+                <td class="muted-small">${escapeHtml(d.riferimento_commessa || '-')}</td>
+                <td>${d.num_articoli}</td>
+                <td><b>${fmtEur(d.costo_netto_consegnato || 0)}</b></td>
+                <td><span class="${d.stato_associazione === 'Manuale Hub AI' ? 'badge-ok' : 'pill'}">${escapeHtml(d.stato_associazione)}</span></td>
+                <td style="white-space:nowrap">
+                  ${d.giobby_url ? `<a href="${escapeHtml(d.giobby_url)}" target="_blank" rel="noopener noreferrer">Giobby ↗</a>` : '-'}
+                  ${d.assoc_id ? ` <button type="button" class="btn-ghost btn-int06-revoke" data-assoc-id="${escapeHtml(d.assoc_id)}" style="padding:1px 6px;font-size:10.5px">Revoca</button>` : ''}
+                </td>
+              </tr>
+              <tr class="ddt-detail-tr hidden" data-ddt-idx="${dIdx}">
+                <td colspan="8" style="background:rgba(15,23,42,0.65);padding:8px">
+                  <div class="table-wrap"><table class="data-table scheda-table">
+                    <thead><tr><th>Cod.</th><th>Descrizione</th><th>Magazzino</th><th>Q.tà / UM</th><th>Prezzo unit. netto</th><th>Origine prezzo</th><th>Costo cons.</th><th>Riconciliazione OC</th><th></th></tr></thead>
+                    <tbody>
+                      ${(d.rows || []).map((r, rIdx) => `
+                        <tr>
+                          <td><code>${escapeHtml(r.code || '-')}</code></td>
+                          <td>${escapeHtml(r.description || '-')}</td>
+                          <td>${escapeHtml(r.warehouse || '-')}</td>
+                          <td><b>${r.qty} ${escapeHtml(r.uom || '')}</b></td>
+                          <td>${r.unit_price_net != null ? fmtEur(r.unit_price_net) : '<span class="badge-err">Mancante</span>'}</td>
+                          <td class="muted-small">${escapeHtml(r.price_origin || '-')}</td>
+                          <td><b>${fmtEur(r.costo_consuntivo || 0)}</b></td>
+                          <td>
+                            <span class="${r.is_extra || r.qty_eccedente > 0 ? 'badge-warn' : (r.missing_cost ? 'badge-err' : 'badge-ok')}" style="font-size:10.5px">${escapeHtml(r.oc_match)}</span>
+                            ${r.qty_eccedente > 0 ? `<div class="muted-small" style="font-size:10px">Eccedenza: +${r.qty_eccedente} ${escapeHtml(r.uom || '')}</div>` : ''}
+                          </td>
+                          <td>
+                            ${r.missing_cost ? `<button type="button" class="btn-primary btn-ddt-row-price" data-ddt-idx="${dIdx}" data-ridx="${rIdx}" data-alias-key="${escapeHtml(r.alias_key || '')}" data-code="${escapeHtml(r.code || '')}" data-desc="${escapeHtml(r.description || '')}" data-uom="${escapeHtml(r.uom || '')}" style="padding:2px 7px;font-size:10.5px">Valorizza</button>` : ''}
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table></div>
+                  <div class="ddt-inline-price-box" data-ddt-idx="${dIdx}" style="margin-top:6px"></div>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table></div>
+      `}
+    </div>
+  `;
+
   const costSectionsHtml = [
     renderCostCategorySection('🧱 Materiali previsti', 'materiale_previsto', 'Materiale Manuale'),
+    ddtSectionHtml,
     renderCostCategorySection('➕ Materiali extra preventivo', 'materiale_extra', 'Materiale Manuale'),
     renderCostCategorySection('🛠️ Lavorazioni previste ed extra', 'lavorazione', 'Posa Manuale'),
     renderCostCategorySection('👷 Manodopera interna', 'manodopera_interna', 'Posa Manuale'),
@@ -2251,6 +2356,185 @@ function renderCantiereEconomicModal(detail) {
       } catch (err) { alert(err.message); }
     });
   });
+  // Gestione sezione autonoma DDT DI USCITA - MATERIALI CONSEGNATI
+  $('#marg-detail-body').querySelectorAll('.btn-toggle-ddt-row').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tr = $('#marg-detail-body').querySelector(`.ddt-detail-tr[data-ddt-idx="${btn.dataset.ddtIdx}"]`);
+      if (!tr) return;
+      const hidden = tr.classList.toggle('hidden');
+      btn.textContent = hidden ? '▸' : '▾';
+    });
+  });
+
+  $('#btn-toggle-ddt-search')?.addEventListener('click', () => {
+    $('#ddt-search-panel')?.classList.toggle('hidden');
+  });
+
+  $('#btn-run-ddt-search')?.addEventListener('click', async () => {
+    const box = $('#ddt-search-results');
+    if (!box) return;
+    box.innerHTML = '<div class="muted-small">Ricerca DDT di uscita...</div>';
+    try {
+      const qs = new URLSearchParams({
+        cantiere_id: c.id,
+        commessa_code: $('#ddt-s-code')?.value?.trim() || '',
+        oc_ref: $('#ddt-s-oc')?.value?.trim() || '',
+        ddt_number: $('#ddt-s-num')?.value?.trim() || '',
+        client: $('#ddt-s-client')?.value?.trim() || '',
+        date_from: $('#ddt-s-from')?.value || '',
+        date_to: $('#ddt-s-to')?.value || '',
+        article: $('#ddt-s-art')?.value?.trim() || ''
+      });
+      const res = await api(`/api/hub/cantiere-economico/search-ddt?${qs.toString()}`);
+      const ddts = res.ddts || [];
+      if (ddts.length === 0) {
+        box.innerHTML = '<div class="muted-small">Nessun DDT di uscita trovato con questi criteri.</div>';
+        return;
+      }
+      box.innerHTML = `
+        <div class="table-wrap"><table class="data-table scheda-table">
+          <thead><tr><th>N° DDT</th><th>Data</th><th>Destinatario</th><th>Riferimento</th><th>Articoli</th><th>Commesse collegate</th><th></th></tr></thead>
+          <tbody>
+            ${ddts.map((d, idx) => {
+              const linkedTxt = (d.commesse_attribuite || []).map(x => escapeHtml(x.codice)).join(', ') || '-';
+              return `
+                <tr>
+                  <td><b>${escapeHtml(d.doc_number || '-')}</b></td>
+                  <td>${escapeHtml(fmtDateIt(d.doc_date) || '-')}</td>
+                  <td>${escapeHtml(d.contact_name || '-')}</td>
+                  <td class="muted-small">${escapeHtml(d.reference || '-')}</td>
+                  <td>${Array.isArray(d.rows) ? d.rows.length : 0}</td>
+                  <td class="muted-small">${linkedTxt}</td>
+                  <td><button type="button" class="btn-primary btn-assoc-ddt-item" data-idx="${idx}" style="padding:2px 8px;font-size:11px">Associa DDT</button></td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table></div>
+      `;
+      box.querySelectorAll('.btn-assoc-ddt-item').forEach(abtn => {
+        abtn.addEventListener('click', async () => {
+          const d = ddts[Number(abtn.dataset.idx)];
+          if (!d) return;
+          const reason = prompt(`Motivazione associazione DDT ${d.doc_number}:`, `DDT di uscita ${d.doc_number} verificato per commessa ${c.codice}`);
+          if (!reason) return;
+          try {
+            const updated = await api('/api/hub/cantiere-economico/associate-doc', {
+              method: 'POST',
+              body: JSON.stringify({
+                cantiere_id: c.id,
+                doc_id: d.doc_id,
+                giobby_id: d.giobby_id,
+                doc_type: 'DDT',
+                doc_number: d.doc_number,
+                doc_date: d.doc_date,
+                partner: d.contact_name,
+                reference: d.reference,
+                sede_code: d.sede_code,
+                taxable_amount: 0,
+                original_amount: 0,
+                attributed_amount: 0,
+                doc_rows: d.rows,
+                status: 'active',
+                reason
+              })
+            });
+            renderCantiereEconomicModal(updated);
+            loadMarginalita();
+          } catch (err) { alert(err.message); }
+        });
+      });
+    } catch (err) {
+      box.innerHTML = `<div class="badge-err">${escapeHtml(err.message)}</div>`;
+    }
+  });
+
+  // Valorizzazione rapida su riga DDT (riusa ricerca magazzino, ricerca acquisti e costo manuale)
+  $('#marg-detail-body').querySelectorAll('.btn-ddt-row-price').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const dIdx = btn.dataset.ddtIdx;
+      const box = $('#marg-detail-body').querySelector(`.ddt-inline-price-box[data-ddt-idx="${dIdx}"]`);
+      if (!box) return;
+      const code = btn.dataset.code || '';
+      const desc = btn.dataset.desc || '';
+      const uom = btn.dataset.uom || 'NR';
+      const aliasKey = btn.dataset.aliasKey || '';
+      box.innerHTML = `
+        <div style="padding:8px;border:1px solid rgba(56,189,248,0.35);border-radius:6px;background:rgba(15,23,42,0.75)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span class="muted-small">Valorizza riga DDT: <b>${escapeHtml(code ? `${code} - ${desc}` : desc)}</b></span>
+            <button type="button" class="btn-ghost btn-close-ddt-inline" style="padding:1px 6px;font-size:11px">✕</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <input type="text" class="ddt-val-q" value="${escapeHtml(desc.slice(0, 60))}" style="flex:1;min-width:160px;padding:3px 7px;font-size:11px" />
+            <button type="button" class="btn-primary btn-ddt-val-wh" style="padding:3px 8px;font-size:11px">📦 Cerca magazzino</button>
+            <button type="button" class="btn-primary btn-ddt-val-purch" style="padding:3px 8px;font-size:11px">🧾 Cerca acquisti</button>
+            <input type="number" step="0.01" min="0" class="ddt-val-manual-p" placeholder="Prezzo netto €" style="width:95px;padding:3px 7px;font-size:11px" />
+            <input type="text" class="ddt-val-manual-sup" placeholder="Fornitore" style="width:120px;padding:3px 7px;font-size:11px" />
+            <button type="button" class="btn-primary btn-ddt-val-save" style="padding:3px 8px;font-size:11px">Salva manuale</button>
+          </div>
+          <div class="ddt-val-res" style="margin-top:6px"></div>
+        </div>
+      `;
+      box.querySelector('.btn-close-ddt-inline')?.addEventListener('click', () => { box.innerHTML = ''; });
+      const savePriceAlias = async (unitPrice, supplierName, originType, originDoc, reason) => {
+        const updated = await api('/api/hub/cantiere-economico/article-alias', {
+          method: 'POST',
+          body: JSON.stringify({
+            cantiere_id: c.id,
+            key: aliasKey,
+            raw_code: code,
+            raw_description: desc,
+            supplier_name: supplierName || '',
+            uom,
+            origin_type: originType,
+            origin_doc: originDoc || '',
+            unit_price: unitPrice,
+            reason
+          })
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      };
+      box.querySelector('.btn-ddt-val-save')?.addEventListener('click', async () => {
+        const p = Number(box.querySelector('.ddt-val-manual-p')?.value);
+        if (!Number.isFinite(p) || p < 0) return alert('Inserisci un prezzo netto valido.');
+        const sup = box.querySelector('.ddt-val-manual-sup')?.value?.trim() || '';
+        try { await savePriceAlias(p, sup, 'Prezzo manuale su riga DDT', '', 'Prezzo inserito su riga DDT'); } catch (err) { alert(err.message); }
+      });
+      box.querySelector('.btn-ddt-val-wh')?.addEventListener('click', async () => {
+        const q = box.querySelector('.ddt-val-q')?.value?.trim() || '';
+        const resEl = box.querySelector('.ddt-val-res');
+        resEl.innerHTML = '<div class="muted-small">Ricerca magazzino...</div>';
+        try {
+          const r = await api(`/api/hub/cantiere-economico/search-warehouse?q=${encodeURIComponent(q)}&warehouse=all&limit=12`);
+          const items = (r.items || []).filter(x => x.unit_price_net != null);
+          if (items.length === 0) { resEl.innerHTML = '<div class="muted-small">Nessun articolo con costo trovato in magazzino.</div>'; return; }
+          resEl.innerHTML = `<table class="data-table scheda-table"><thead><tr><th>Cod.</th><th>Descrizione</th><th>Mag.</th><th>Prezzo netto</th><th>Origine</th><th></th></tr></thead><tbody>${items.map((it, i) => `<tr><td><code>${escapeHtml(it.code)}</code></td><td>${escapeHtml(it.description)}</td><td>${escapeHtml(it.warehouse)}</td><td><b>${fmtEur(it.unit_price_net)}</b></td><td class="muted-small">${escapeHtml(it.price_origin)}</td><td><button type="button" class="btn-primary btn-ddt-pick-wh" data-i="${i}" style="padding:2px 7px;font-size:10.5px">Applica</button></td></tr>`).join('')}</tbody></table>`;
+          resEl.querySelectorAll('.btn-ddt-pick-wh').forEach(pb => pb.addEventListener('click', async () => {
+            const it = items[Number(pb.dataset.i)];
+            if (it) await savePriceAlias(it.unit_price_net, it.supplier_name, it.price_origin || 'Magazzino', it.code, `Associato magazzino ${it.code}`);
+          }));
+        } catch (err) { resEl.innerHTML = `<div class="badge-err">${escapeHtml(err.message)}</div>`; }
+      });
+      box.querySelector('.btn-ddt-val-purch')?.addEventListener('click', async () => {
+        const q = box.querySelector('.ddt-val-q')?.value?.trim() || '';
+        const resEl = box.querySelector('.ddt-val-res');
+        resEl.innerHTML = '<div class="muted-small">Ricerca acquisti...</div>';
+        try {
+          const r = await api(`/api/hub/cantiere-economico/search-article-prices?q=${encodeURIComponent(q)}&uom=${encodeURIComponent(uom)}`);
+          const cands = r.candidates || [];
+          if (cands.length === 0) { resEl.innerHTML = '<div class="muted-small">Nessuna riga di acquisto trovata.</div>'; return; }
+          resEl.innerHTML = `<table class="data-table scheda-table"><thead><tr><th>Articolo</th><th>Fornitore</th><th>Prezzo netto</th><th>Doc.</th><th></th></tr></thead><tbody>${cands.slice(0, 10).map((cd, i) => `<tr><td>${escapeHtml(cd.origin_desc)}</td><td>${escapeHtml(cd.supplier || '-')}</td><td><b>${fmtEur(cd.price)}</b></td><td class="muted-small">${escapeHtml(cd.doc_type || cd.source)} ${escapeHtml(cd.doc_number || '')}</td><td><button type="button" class="btn-primary btn-ddt-pick-p" data-i="${i}" style="padding:2px 7px;font-size:10.5px">Utilizza prezzo</button></td></tr>`).join('')}</tbody></table>`;
+          resEl.querySelectorAll('.btn-ddt-pick-p').forEach(pb => pb.addEventListener('click', async () => {
+            const cd = cands[Number(pb.dataset.i)];
+            if (cd) await savePriceAlias(cd.price, cd.supplier, cd.origin_type || 'Acquisti', `${cd.doc_type || ''} ${cd.doc_number || ''}`.trim(), `Prezzo storico acquisto (${cd.doc_number || cd.source})`);
+          }));
+        } catch (err) { resEl.innerHTML = `<div class="badge-err">${escapeHtml(err.message)}</div>`; }
+      });
+    });
+  });
+
   // Tre percorsi operativi nella riga espansa (Cerca in magazzino | Cerca acquisti | Inserisci costo manuale)
   $('#marg-detail-body').querySelectorAll('.btn-row-mode').forEach(btn => {
     btn.addEventListener('click', () => {

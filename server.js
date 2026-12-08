@@ -111,6 +111,7 @@ import {
   getCalendarioPose,
   listUnmappedActiveDdtRows,
   searchGiobbyDocsForAssociation,
+  searchDdtUscitaForCommessa,
   getExistingDocAttributionTotal,
   searchArticlePriceCandidatesForCommessa,
   searchWarehouseCatalogForCommessa
@@ -751,6 +752,20 @@ const server = http.createServer(async (req, res) => {
           includePre2026, onlyUnlinked, limit: 50
         }, user, config);
         return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/search-ddt' && req.method === 'GET') {
+        const out = searchDdtUscitaForCommessa({
+          cantiereId: parsedUrl.searchParams.get('cantiere_id') || '',
+          commessaCode: parsedUrl.searchParams.get('commessa_code') || '',
+          ocRef: parsedUrl.searchParams.get('oc_ref') || '',
+          ddtNumber: parsedUrl.searchParams.get('ddt_number') || '',
+          client: parsedUrl.searchParams.get('client') || '',
+          dateFrom: parsedUrl.searchParams.get('date_from') || '',
+          dateTo: parsedUrl.searchParams.get('date_to') || '',
+          article: parsedUrl.searchParams.get('article') || ''
+        }, user, config);
+        return sendJson(res, 200, out);
       }
 
       if (urlPath === '/api/hub/cantiere-economico/suppliers' && req.method === 'POST') {
