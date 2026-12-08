@@ -1317,6 +1317,42 @@ function renderCantiereEconomicModal(detail) {
       `
       : `<div class="muted-small" style="margin-top:6px">Nessun DDT di uscita collegato a questa voce (mantenuto costo preventivo).</div>`;
 
+    const whLinks = Array.isArray(mc.warehouse_links) ? mc.warehouse_links : [];
+    const whTotal = whLinks.reduce((s, wi) => s + (Number(wi.qty || 0) * Number(wi.unit_price_net || 0)), 0);
+    const whLinksHtml = `
+      <div class="wh-linked-section" data-mat-idx="${mIdx}" style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--border)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+          <span class="muted-small"><b>📦 Articoli di magazzino associati (<span class="wh-linked-count">${whLinks.length}</span>) · Totale netto: <span class="wh-linked-total">${fmtEur(whTotal)}</span></b></span>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button type="button" class="btn-primary btn-wh-save-links" data-mat-idx="${mIdx}" style="padding:3px 9px;font-size:11px;${whLinks.length === 0 ? 'display:none' : ''}">Salva e ricomprimi</button>
+            ${whLinks.length > 0 && mc.alias_key ? `<button type="button" class="btn-ghost btn-wh-revoke-links" data-mat-idx="${mIdx}" data-alias-key="${escapeHtml(mc.alias_key)}" style="padding:3px 8px;font-size:11px">Revoca magazzino</button>` : ''}
+          </div>
+        </div>
+        <div class="wh-linked-items-box" data-mat-idx="${mIdx}">
+          ${whLinks.length > 0 ? `
+            <table class="data-table scheda-table" style="margin-bottom:4px">
+              <thead><tr><th>Codice</th><th>Descrizione</th><th>Mag.</th><th>Q.tà</th><th>UM</th><th>Prezzo netto</th><th>Subtotale</th><th>Origine / Fornitore</th><th></th></tr></thead>
+              <tbody class="wh-linked-tbody">
+                ${whLinks.map((wi, wIdx) => `
+                  <tr class="wh-linked-row" data-widx="${wIdx}" data-code="${escapeHtml(wi.code || '')}" data-desc="${escapeHtml(wi.description || '')}" data-wh="${escapeHtml(wi.warehouse || '')}" data-price="${wi.unit_price_net != null ? Number(wi.unit_price_net) : ''}" data-origin="${escapeHtml(wi.price_origin || '')}" data-date="${escapeHtml(wi.price_date || '')}" data-sup="${escapeHtml(wi.supplier_name || '')}">
+                    <td><code>${escapeHtml(wi.code || '-')}</code></td>
+                    <td>${escapeHtml(wi.description || '-')}</td>
+                    <td>${escapeHtml(wi.warehouse || '-')}</td>
+                    <td><input type="number" step="0.01" min="0" class="wh-link-qty" value="${Number(wi.qty || 1)}" style="width:70px;padding:2px 5px;font-size:11px" /></td>
+                    <td><input type="text" class="wh-link-uom" value="${escapeHtml(wi.uom || 'NR')}" style="width:52px;padding:2px 5px;font-size:11px" /></td>
+                    <td>${wi.unit_price_net != null ? fmtEur(wi.unit_price_net) : '<span class="badge-err">Privo di costo</span>'}</td>
+                    <td class="wh-link-sub"><b>${fmtEur(Number(wi.qty || 0) * Number(wi.unit_price_net || 0))}</b></td>
+                    <td class="muted-small">${escapeHtml(wi.price_origin || '-')} ${wi.price_date ? `(${escapeHtml(wi.price_date)})` : ''}${wi.supplier_name ? ` · ${escapeHtml(wi.supplier_name)}` : ''}</td>
+                    <td><button type="button" class="btn-ghost btn-wh-remove-item" style="padding:1px 6px;font-size:11px" title="Rimuovi articolo">✕</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          ` : '<div class="muted-small wh-empty-msg">Nessun articolo di magazzino associato. Usa la ricerca qui sotto per associarne uno o più.</div>'}
+        </div>
+      </div>
+    `;
+
     return `
       <tr class="mat-main-row">
         <td>
@@ -1357,6 +1393,22 @@ function renderCantiereEconomicModal(detail) {
             </div>
           </div>
           ${ddtDetailHtml}
+          ${whLinksHtml}
+          <div style="padding-top:6px;margin-top:6px;border-top:1px dashed var(--border)">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <span class="muted-small">📦 <b>Cerca e associa articolo di magazzino:</b></span>
+              <select class="wh-search-warehouse" style="padding:3px 7px;font-size:11.5px">
+                <option value="all">Tutti i magazzini</option>
+                <option value="G26">G26 (Giacenza 26)</option>
+                <option value="MPR">MPR</option>
+                <option value="MB">MB</option>
+                <option value="ITALWOOD">ITALWOOD</option>
+              </select>
+              <input type="text" class="wh-search-q" value="${escapeHtml((mc.oc_desc || mc.internal_desc || mc.materiale || '').slice(0, 80))}" placeholder="Codice, descrizione o singole parole..." style="flex:1;min-width:180px;padding:3px 7px;font-size:11.5px" />
+              <button type="button" class="btn-primary btn-wh-search" data-mat-idx="${mIdx}" style="padding:3px 9px;font-size:11px">Cerca magazzino</button>
+            </div>
+            <div class="wh-search-results" data-mat-idx="${mIdx}" style="margin-top:6px"></div>
+          </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:6px;margin-top:6px;border-top:1px dashed var(--border);margin-bottom:6px">
             <span class="muted-small">✏️ <b>Modifica / Salva:</b></span>
             <input type="text" class="mat-edit-sup" value="${escapeHtml(od.supplier || (mc.fornitore !== 'Magazzino Interno' && mc.fornitore !== 'Da individuare' ? mc.fornitore : '') || '')}" placeholder="Fornitore" style="width:155px;padding:3px 7px;font-size:11.5px" />
@@ -2245,6 +2297,185 @@ function renderCantiereEconomicModal(detail) {
       } catch (err) {
         resBox.innerHTML = `<div class="badge-err">${escapeHtml(err.message)}</div>`;
       }
+    });
+  });
+
+  // Inline warehouse search & multi-article association per OC row
+  const bindWhLinkedBoxEvents = (detailRow) => {
+    const box = detailRow.querySelector('.wh-linked-items-box');
+    const sec = detailRow.querySelector('.wh-linked-section');
+    if (!box || !sec) return;
+    const recalcTotal = () => {
+      const rows = Array.from(box.querySelectorAll('.wh-linked-row'));
+      let sum = 0;
+      rows.forEach(tr => {
+        const qty = Number(tr.querySelector('.wh-link-qty')?.value || 0);
+        const price = Number(tr.dataset.price || 0);
+        const sub = (Number.isFinite(qty) ? qty : 0) * (Number.isFinite(price) ? price : 0);
+        sum += sub;
+        const subEl = tr.querySelector('.wh-link-sub');
+        if (subEl) subEl.innerHTML = `<b>${fmtEur(sub)}</b>`;
+      });
+      const cntEl = sec.querySelector('.wh-linked-count');
+      const totEl = sec.querySelector('.wh-linked-total');
+      const saveBtn = sec.querySelector('.btn-wh-save-links');
+      if (cntEl) cntEl.textContent = String(rows.length);
+      if (totEl) totEl.textContent = fmtEur(sum);
+      if (saveBtn) saveBtn.style.display = rows.length > 0 ? '' : 'none';
+    };
+    box.querySelectorAll('.wh-link-qty').forEach(inp => inp.addEventListener('input', recalcTotal));
+    box.querySelectorAll('.btn-wh-remove-item').forEach(rbtn => {
+      rbtn.addEventListener('click', () => {
+        rbtn.closest('.wh-linked-row')?.remove();
+        recalcTotal();
+      });
+    });
+    recalcTotal();
+  };
+
+  $('#marg-detail-body').querySelectorAll('.mat-detail-tr').forEach(detailRow => {
+    bindWhLinkedBoxEvents(detailRow);
+    const searchInput = detailRow.querySelector('.wh-search-q');
+    const searchBtn = detailRow.querySelector('.btn-wh-search');
+    if (searchInput && searchBtn) {
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); searchBtn.click(); }
+      });
+    }
+  });
+
+  $('#marg-detail-body').querySelectorAll('.btn-wh-search').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const mIdx = Number(btn.dataset.matIdx);
+      const mc = materialiCosti[mIdx];
+      const detailRow = $('#marg-detail-body').querySelector(`.mat-detail-tr[data-mat-idx="${mIdx}"]`);
+      const resBox = detailRow?.querySelector('.wh-search-results');
+      if (!mc || !detailRow || !resBox) return;
+      const q = detailRow.querySelector('.wh-search-q')?.value?.trim() || '';
+      const wh = detailRow.querySelector('.wh-search-warehouse')?.value || 'all';
+      resBox.innerHTML = '<div class="muted-small">Ricerca anagrafica magazzino in corso...</div>';
+      try {
+        const res = await api(`/api/hub/cantiere-economico/search-warehouse?q=${encodeURIComponent(q)}&warehouse=${encodeURIComponent(wh)}&limit=30`);
+        const items = res.items || [];
+        if (items.length === 0) {
+          resBox.innerHTML = '<div class="muted-small">Nessun articolo trovato nei magazzini selezionati. Prova con parole chiave più brevi o seleziona "Tutti i magazzini".</div>';
+          return;
+        }
+        resBox.innerHTML = `
+          <table class="data-table scheda-table">
+            <thead><tr><th>Codice</th><th>Descrizione</th><th>Mag.</th><th>Giacenza</th><th>UM</th><th>Prezzo netto</th><th>Origine / Data / Fornitore</th><th>Q.tà</th><th></th></tr></thead>
+            <tbody>
+              ${items.map((it, iIdx) => `
+                <tr>
+                  <td><code>${escapeHtml(it.code || '-')}</code></td>
+                  <td>${escapeHtml(it.description || '-')}</td>
+                  <td>${escapeHtml(it.warehouse || '-')}</td>
+                  <td>${it.stock_qty != null ? escapeHtml(String(it.stock_qty)) : '-'}</td>
+                  <td>${escapeHtml(it.uom || 'NR')}</td>
+                  <td>${it.unit_price_net != null ? `<b>${fmtEur(it.unit_price_net)}</b>` : '<span class="badge-err">Privo di costo</span>'}</td>
+                  <td class="muted-small">${escapeHtml(it.price_origin || '-')}${it.price_date ? ` · ${escapeHtml(it.price_date)}` : ''}${it.supplier_name ? ` · ${escapeHtml(it.supplier_name)}` : ''}</td>
+                  <td><input type="number" step="0.01" min="0" class="wh-pick-qty" data-iidx="${iIdx}" value="1" style="width:62px;padding:2px 5px;font-size:11px" /></td>
+                  <td><button type="button" class="btn-primary btn-wh-add-item" data-iidx="${iIdx}" style="padding:2px 7px;font-size:10.5px">Associa</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+        resBox.querySelectorAll('.btn-wh-add-item').forEach(abtn => {
+          abtn.addEventListener('click', () => {
+            const iIdx = Number(abtn.dataset.iidx);
+            const it = items[iIdx];
+            if (!it) return;
+            const pickQty = Number(resBox.querySelector(`.wh-pick-qty[data-iidx="${iIdx}"]`)?.value || 1);
+            const qty = Number.isFinite(pickQty) && pickQty > 0 ? pickQty : 1;
+            const box = detailRow.querySelector('.wh-linked-items-box');
+            if (!box) return;
+            let tbody = box.querySelector('.wh-linked-tbody');
+            if (!tbody) {
+              box.innerHTML = `
+                <table class="data-table scheda-table" style="margin-bottom:4px">
+                  <thead><tr><th>Codice</th><th>Descrizione</th><th>Mag.</th><th>Q.tà</th><th>UM</th><th>Prezzo netto</th><th>Subtotale</th><th>Origine / Fornitore</th><th></th></tr></thead>
+                  <tbody class="wh-linked-tbody"></tbody>
+                </table>
+              `;
+              tbody = box.querySelector('.wh-linked-tbody');
+            }
+            const tr = document.createElement('tr');
+            tr.className = 'wh-linked-row';
+            tr.dataset.code = it.code || '';
+            tr.dataset.desc = it.description || '';
+            tr.dataset.wh = it.warehouse || '';
+            tr.dataset.price = it.unit_price_net != null ? String(it.unit_price_net) : '';
+            tr.dataset.origin = it.price_origin || '';
+            tr.dataset.date = it.price_date || '';
+            tr.dataset.sup = it.supplier_name || '';
+            tr.innerHTML = `
+              <td><code>${escapeHtml(it.code || '-')}</code></td>
+              <td>${escapeHtml(it.description || '-')}</td>
+              <td>${escapeHtml(it.warehouse || '-')}</td>
+              <td><input type="number" step="0.01" min="0" class="wh-link-qty" value="${qty}" style="width:70px;padding:2px 5px;font-size:11px" /></td>
+              <td><input type="text" class="wh-link-uom" value="${escapeHtml(it.uom || mc.uom || 'NR')}" style="width:52px;padding:2px 5px;font-size:11px" /></td>
+              <td>${it.unit_price_net != null ? fmtEur(it.unit_price_net) : '<span class="badge-err">Privo di costo</span>'}</td>
+              <td class="wh-link-sub"><b>${fmtEur(qty * Number(it.unit_price_net || 0))}</b></td>
+              <td class="muted-small">${escapeHtml(it.price_origin || '-')} ${it.price_date ? `(${escapeHtml(it.price_date)})` : ''}${it.supplier_name ? ` · ${escapeHtml(it.supplier_name)}` : ''}</td>
+              <td><button type="button" class="btn-ghost btn-wh-remove-item" style="padding:1px 6px;font-size:11px" title="Rimuovi articolo">✕</button></td>
+            `;
+            tbody.appendChild(tr);
+            bindWhLinkedBoxEvents(detailRow);
+          });
+        });
+      } catch (err) {
+        resBox.innerHTML = `<div class="badge-err">${escapeHtml(err.message)}</div>`;
+      }
+    });
+  });
+
+  $('#marg-detail-body').querySelectorAll('.btn-wh-save-links').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const mIdx = Number(btn.dataset.matIdx);
+      const mc = materialiCosti[mIdx];
+      const detailRow = $('#marg-detail-body').querySelector(`.mat-detail-tr[data-mat-idx="${mIdx}"]`);
+      if (!mc || !detailRow) return;
+      const rows = Array.from(detailRow.querySelectorAll('.wh-linked-row'));
+      if (rows.length === 0) return alert('Nessun articolo di magazzino da salvare.');
+      const items = rows.map(tr => ({
+        code: tr.dataset.code || '',
+        description: tr.dataset.desc || '',
+        warehouse: tr.dataset.wh || '',
+        qty: Number(tr.querySelector('.wh-link-qty')?.value || 0),
+        uom: tr.querySelector('.wh-link-uom')?.value?.trim() || 'NR',
+        unit_price_net: tr.dataset.price !== '' ? Number(tr.dataset.price) : null,
+        price_origin: tr.dataset.origin || '',
+        price_date: tr.dataset.date || '',
+        supplier_name: tr.dataset.sup || ''
+      }));
+      try {
+        const updated = await api('/api/hub/cantiere-economico/warehouse-link', {
+          method: 'POST',
+          body: JSON.stringify({
+            cantiere_id: c.id,
+            row_key: mc.alias_key,
+            original_desc: mc.oc_desc || mc.internal_desc || mc.materiale || '',
+            items,
+            reason: `Associazione diretta ${items.length} articoli di magazzino`
+          })
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) { alert(err.message); }
+    });
+  });
+
+  $('#marg-detail-body').querySelectorAll('.btn-wh-revoke-links').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('Revocare l\'associazione degli articoli di magazzino per questa riga?')) return;
+      try {
+        const updated = await api(`/api/hub/cantiere-economico/warehouse-link?cantiere_id=${encodeURIComponent(c.id)}&row_key=${encodeURIComponent(btn.dataset.aliasKey)}`, {
+          method: 'DELETE'
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) { alert(err.message); }
     });
   });
 

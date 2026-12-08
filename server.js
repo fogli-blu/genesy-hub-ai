@@ -100,7 +100,9 @@ import {
   saveHubDocAssociationAsync,
   revokeHubDocAssociationAsync,
   hydrateHubAssociationsFromDb,
-  setCommessaSuppliers
+  setCommessaSuppliers,
+  saveWarehouseMaterialLink,
+  deleteWarehouseMaterialLink
 } from './lib/genesy-hub-store.js';
 import {
   computeMarginalitaAndCashflow,
@@ -110,7 +112,8 @@ import {
   listUnmappedActiveDdtRows,
   searchGiobbyDocsForAssociation,
   getExistingDocAttributionTotal,
-  searchArticlePriceCandidatesForCommessa
+  searchArticlePriceCandidatesForCommessa,
+  searchWarehouseCatalogForCommessa
 } from './lib/genesy-hub-engine.js';
 import { resetPurchasePriceCache } from './lib/connectors/purchase-prices.js';
 import { getGenesyStatistiche } from './lib/connectors/genesy-stats.js';
@@ -784,6 +787,32 @@ const server = http.createServer(async (req, res) => {
         if (!checkAccess.ok) return sendJson(res, 403, { ok: false, error: checkAccess.error || 'Commessa non accessibile.' });
         const deleted = deleteDdtProductAlias(key, config);
         resetPurchasePriceCache();
+        const out = await getCantiereEconomicDetail(cid, { liveFta: false }, user, config);
+        return sendJson(res, out.ok ? 200 : 400, { ...out, deleted });
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/search-warehouse' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const wh = parsedUrl.searchParams.get('warehouse') || 'all';
+        return sendJson(res, 200, searchWarehouseCatalogForCommessa({ query: q, warehouse: wh, limit: 35 }, config));
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/warehouse-link' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const checkAccess = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
+        if (!checkAccess.ok) return sendJson(res, 403, { ok: false, error: checkAccess.error || 'Commessa non accessibile.' });
+        const saved = saveWarehouseMaterialLink(body, user, config);
+        if (!saved.ok) return sendJson(res, 400, saved);
+        const out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
+        return sendJson(res, out.ok ? 200 : 400, { ...out, link: saved.link });
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/warehouse-link' && req.method === 'DELETE') {
+        const cid = parsedUrl.searchParams.get('cantiere_id') || '';
+        const rk = parsedUrl.searchParams.get('row_key') || '';
+        const checkAccess = await getCantiereEconomicDetail(cid, { liveFta: false }, user, config);
+        if (!checkAccess.ok) return sendJson(res, 403, { ok: false, error: checkAccess.error || 'Commessa non accessibile.' });
+        const deleted = deleteWarehouseMaterialLink(cid, rk, config);
         const out = await getCantiereEconomicDetail(cid, { liveFta: false }, user, config);
         return sendJson(res, out.ok ? 200 : 400, { ...out, deleted });
       }
