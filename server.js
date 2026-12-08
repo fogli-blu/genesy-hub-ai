@@ -109,7 +109,8 @@ import {
   getCalendarioPose,
   listUnmappedActiveDdtRows,
   searchGiobbyDocsForAssociation,
-  getExistingDocAttributionTotal
+  getExistingDocAttributionTotal,
+  searchArticlePriceCandidatesForCommessa
 } from './lib/genesy-hub-engine.js';
 import { resetPurchasePriceCache } from './lib/connectors/purchase-prices.js';
 import { getGenesyStatistiche } from './lib/connectors/genesy-stats.js';
@@ -757,6 +758,34 @@ const server = http.createServer(async (req, res) => {
         if (!saved.ok) return sendJson(res, 400, saved);
         const out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
         return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/search-article-prices' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const supplier = parsedUrl.searchParams.get('supplier') || '';
+        const uom = parsedUrl.searchParams.get('uom') || '';
+        return sendJson(res, 200, searchArticlePriceCandidatesForCommessa({ query: q, supplier, uom, limit: 25 }, config));
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/article-alias' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const checkAccess = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
+        if (!checkAccess.ok) return sendJson(res, 403, { ok: false, error: checkAccess.error || 'Commessa non accessibile.' });
+        const alias = saveDdtProductAlias(body, user, config);
+        resetPurchasePriceCache();
+        const out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
+        return sendJson(res, out.ok ? 200 : 400, { ...out, alias });
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/article-alias' && req.method === 'DELETE') {
+        const cid = parsedUrl.searchParams.get('cantiere_id') || '';
+        const key = parsedUrl.searchParams.get('key') || '';
+        const checkAccess = await getCantiereEconomicDetail(cid, { liveFta: false }, user, config);
+        if (!checkAccess.ok) return sendJson(res, 403, { ok: false, error: checkAccess.error || 'Commessa non accessibile.' });
+        const deleted = deleteDdtProductAlias(key, config);
+        resetPurchasePriceCache();
+        const out = await getCantiereEconomicDetail(cid, { liveFta: false }, user, config);
+        return sendJson(res, out.ok ? 200 : 400, { ...out, deleted });
       }
 
       if (urlPath === '/api/hub/cantiere-economico/associate-doc' && req.method === 'POST') {

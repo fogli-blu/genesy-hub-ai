@@ -1275,23 +1275,88 @@ function renderCantiereEconomicModal(detail) {
     if (st === 'Manuale') return '<span class="muted-small">Manuale</span>';
     return '<span class="badge-err">Mancante</span>';
   };
-  const matCostiRows = materialiCosti.map(mc => `
-    <tr>
-      <td>${escapeHtml(mc.fornitore || '-')}</td>
-      <td>${escapeHtml(mc.materiale || '-')}</td>
-      <td>${mc.qty != null ? `${escapeHtml(String(mc.qty))} ${escapeHtml(mc.uom || '')}`.trim() : '-'}</td>
-      <td>${mc.prezzo_unitario_netto != null ? fmtEur(mc.prezzo_unitario_netto) : '-'}</td>
-      <td><strong>${fmtEur(mc.costo_totale_imponibile)}</strong>${mc.taxable_verified ? '' : ' <span class="muted-small">(da verif.)</span>'}</td>
-      <td>${mc.giobby_url ? `<a href="${escapeHtml(mc.giobby_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(mc.documento)} ↗</a>` : escapeHtml(mc.documento || '-')}</td>
-      <td>${statoCostoBadge(mc.stato_costo)}</td>
-    </tr>
-  `).join('');
+  const attrKindLabel = (k) => {
+    if (k === 'A') return 'A · Doc. commessa';
+    if (k === 'C') return 'C · Magazzino';
+    return 'B · Stima storica (non impegna fattura)';
+  };
+  const matCostiRows = materialiCosti.map((mc, mIdx) => {
+    const od = mc.origin_detail || {};
+    const qtySub = (mc.qty_genesy != null && mc.qty_oc != null && Number(mc.qty_genesy) !== Number(mc.qty_oc))
+      ? `<div class="muted-small" style="font-size:10px">Genesy: ${mc.qty_genesy} · OC: ${mc.qty_oc}</div>`
+      : '';
+    const codePill = mc.internal_code ? `<code>${escapeHtml(mc.internal_code)}</code> ` : '';
+    return `
+      <tr class="mat-main-row">
+        <td>
+          <button type="button" class="btn-ghost btn-toggle-mat-row" data-mat-idx="${mIdx}" style="padding:1px 6px;font-size:11px;margin-right:4px" title="Espandi tracciabilità e corrispondenza">▸</button>
+          ${escapeHtml(mc.fornitore || '-')}
+        </td>
+        <td>${codePill}${escapeHtml(mc.materiale || '-')}</td>
+        <td>${mc.qty != null ? `${escapeHtml(String(mc.qty))} ${escapeHtml(mc.uom || '')}`.trim() : '-'}${qtySub}</td>
+        <td>${mc.prezzo_unitario_netto != null ? fmtEur(mc.prezzo_unitario_netto) : '-'}</td>
+        <td><strong>${fmtEur(mc.costo_totale_imponibile)}</strong>${mc.taxable_verified ? '' : ' <span class="muted-small">(da verif.)</span>'}</td>
+        <td>
+          <div>${mc.giobby_url ? `<a href="${escapeHtml(mc.giobby_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(mc.documento)} ↗</a>` : escapeHtml(mc.documento || '-')}</div>
+          <div class="muted-small" style="font-size:10px">${escapeHtml(attrKindLabel(mc.attribution_kind))}</div>
+        </td>
+        <td>${statoCostoBadge(mc.stato_costo)}</td>
+      </tr>
+      <tr class="mat-detail-tr hidden" data-mat-idx="${mIdx}">
+        <td colspan="7" style="background:rgba(15,23,42,0.55);padding:10px 12px;font-size:11.5px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:8px">
+            <div>
+              <div class="muted-small"><b>Distinzione Codici &amp; Quantità</b></div>
+              <div>Codice interno: <b>${escapeHtml(mc.internal_code || 'N/D')}</b> · Magazzino: <b>${escapeHtml(mc.warehouse_origin || '-')}</b></div>
+              <div>Descr. interna: ${escapeHtml(mc.internal_desc || '-')}</div>
+              ${mc.oc_desc ? `<div>Descr. OC Giobby: <b>${escapeHtml(mc.oc_desc)}</b></div>` : ''}
+              ${(mc.qty_genesy != null || mc.qty_oc != null) ? `<div>Q.tà Genesy: <b>${mc.qty_genesy ?? '-'}</b> · Q.tà OC Giobby: <b>${mc.qty_oc ?? '-'}</b> ${escapeHtml(mc.uom || '')}</div>` : ''}
+            </div>
+            <div>
+              <div class="muted-small"><b>Origine Prezzo &amp; Tracciabilità</b></div>
+              <div>Tipo fonte: <b>${escapeHtml(od.origin_type || 'Fonte originale non disponibile')}</b></div>
+              <div>Fornitore: <b>${escapeHtml(od.supplier || mc.fornitore || '-')}</b> · Doc.: <b>${escapeHtml(od.doc_number || '-')}</b> ${od.doc_date ? `del ${escapeHtml(fmtDateIt(od.doc_date))}` : ''} ${od.ddt_ref ? `(DDT ${escapeHtml(od.ddt_ref)})` : ''}</div>
+              <div>Cod. fornitore: <b>${escapeHtml(od.origin_code || '-')}</b> · Descr. fornitore: ${escapeHtml(od.origin_desc || '-')}</div>
+              <div>Metodo: <b>${escapeHtml(od.match_method || '-')}</b> · Stato: <b>${escapeHtml(od.verification_status || '-')}</b> · UM: <b>${escapeHtml(od.uom || mc.uom || '-')}</b></div>
+              ${od.giobby_url ? `<div><a href="${escapeHtml(od.giobby_url)}" target="_blank" rel="noopener noreferrer">🔗 Apri documento originale in Giobby ↗</a></div>` : ''}
+              ${(od.author || od.reason) ? `<div class="muted-small">Autore: ${escapeHtml(od.author || '-')} · ${escapeHtml((od.updated_at || '').slice(0, 10))} · ${escapeHtml(od.reason || '')}</div>` : ''}
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:6px;border-top:1px dashed var(--border);margin-bottom:6px">
+            <span class="muted-small">✏️ <b>Modifica / Salva:</b></span>
+            <input type="text" class="mat-edit-sup" value="${escapeHtml(od.supplier || (mc.fornitore !== 'Magazzino Interno' && mc.fornitore !== 'Da individuare' ? mc.fornitore : '') || '')}" placeholder="Fornitore" style="width:155px;padding:3px 7px;font-size:11.5px" />
+            <input type="number" step="0.01" min="0" class="mat-edit-price" value="${mc.prezzo_unitario_netto != null ? mc.prezzo_unitario_netto : ''}" placeholder="Prezzo netto €" style="width:105px;padding:3px 7px;font-size:11.5px" />
+            <input type="text" class="mat-edit-reason" value="${escapeHtml(od.reason || '')}" placeholder="Motivazione (es. listino / fattura)..." style="flex:1;min-width:150px;padding:3px 7px;font-size:11.5px" />
+            <button type="button" class="btn-primary btn-save-mat-row" data-mat-idx="${mIdx}" style="padding:3px 9px;font-size:11px">Salva e ricomprimi</button>
+            ${od.match_method === 'Corrispondenza confermata' && mc.alias_key ? `<button type="button" class="btn-ghost btn-revoke-mat-alias" data-alias-key="${escapeHtml(mc.alias_key)}" style="padding:3px 8px;font-size:11px">Revoca</button>` : ''}
+            <button type="button" class="btn-ghost btn-row-assoc-invoice" data-mat-idx="${mIdx}" style="padding:3px 8px;font-size:11px">📎 Associa fattura / quota</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:6px;border-top:1px dashed var(--border)">
+            <span class="muted-small">🔎 <b>Cerca corrispondenza / prezzo:</b></span>
+            <input type="text" class="mat-cand-q" value="${escapeHtml((mc.oc_desc || mc.internal_desc || mc.materiale || '').slice(0, 80))}" style="flex:1;min-width:180px;padding:3px 7px;font-size:11.5px" />
+            <input type="text" class="mat-cand-sup" value="${escapeHtml(od.supplier || (mc.fornitore !== 'Magazzino Interno' && mc.fornitore !== 'Da individuare' ? mc.fornitore : '') || '')}" placeholder="Fornitore (opz.)" style="width:150px;padding:3px 7px;font-size:11.5px" />
+            <button type="button" class="btn-primary btn-search-mat-cand" data-mat-idx="${mIdx}" data-uom="${escapeHtml(mc.uom || '')}" style="padding:3px 9px;font-size:11px">Cerca prezzi / codici</button>
+          </div>
+          <div class="mat-cand-results" data-mat-idx="${mIdx}" style="margin-top:6px"></div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  const ocVendite = vendite.filter(v => String(v.tipo || '').toUpperCase() === 'OC');
+  const ocTopLinks = ocVendite.map(oc =>
+    oc.giobby_url
+      ? `<a class="pill" href="${escapeHtml(oc.giobby_url)}" target="_blank" rel="noopener noreferrer">OC ${escapeHtml(oc.doc_number || '-')} (${fmtEur(oc.amount)}) ↗</a>`
+      : `<span class="pill">OC ${escapeHtml(oc.doc_number || '-')} (${fmtEur(oc.amount)})</span>`
+  ).join('');
 
   $('#marg-detail-body').innerHTML = `
     <div class="scheda-topbar">
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        ${codiciLabel ? `<span class="pill">Codice: <b>${escapeHtml(codiciLabel)}</b></span>` : ''}
         <span class="pill">Cliente: <b>${escapeHtml(c.cliente || c.titolo || '-')}</b></span>
         <span class="pill">Stato: <b>${escapeHtml(c.stato_sal || '-')}</b></span>
+        ${ocTopLinks}
         ${c.agente ? `<span class="pill">Agente: <b>${escapeHtml(c.agente)}</b></span>` : ''}
         <span class="pill ${completezzaStato.cls}">Completezza dati: <b>${completezzaStato.label}</b></span>
       </div>
@@ -1958,6 +2023,144 @@ function renderCantiereEconomicModal(detail) {
   $('#int06-supplier')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); runInt06DocSearch(); }
   });
+  $('#marg-detail-body').querySelectorAll('.btn-toggle-mat-row').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tr = $('#marg-detail-body').querySelector(`.mat-detail-tr[data-mat-idx="${btn.dataset.matIdx}"]`);
+      if (!tr) return;
+      const isHidden = tr.classList.toggle('hidden');
+      btn.textContent = isHidden ? '▸' : '▾';
+    });
+  });
+  $('#marg-detail-body').querySelectorAll('.btn-save-mat-row').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const mIdx = Number(btn.dataset.matIdx);
+      const mc = materialiCosti[mIdx];
+      const detailRow = $('#marg-detail-body').querySelector(`.mat-detail-tr[data-mat-idx="${mIdx}"]`);
+      if (!mc || !detailRow) return;
+      const sup = detailRow.querySelector('.mat-edit-sup')?.value?.trim() || '';
+      const priceVal = Number(detailRow.querySelector('.mat-edit-price')?.value);
+      const reason = detailRow.querySelector('.mat-edit-reason')?.value?.trim() || 'Prezzo unitario confermato manualmente';
+      if (!Number.isFinite(priceVal) || priceVal < 0) return alert('Inserisci un prezzo unitario netto valido.');
+      try {
+        const updated = await api('/api/hub/cantiere-economico/article-alias', {
+          method: 'POST',
+          body: JSON.stringify({
+            cantiere_id: c.id,
+            key: mc.alias_key,
+            raw_code: mc.internal_code || '',
+            raw_description: mc.internal_desc || mc.materiale || '',
+            supplier_name: sup,
+            uom: mc.uom || '',
+            origin_type: 'Prezzo / corrispondenza manuale',
+            unit_price: priceVal,
+            reason
+          })
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) { alert(err.message); }
+    });
+  });
+  $('#marg-detail-body').querySelectorAll('.btn-revoke-mat-alias').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('Revocare la corrispondenza confermata per questo articolo?')) return;
+      try {
+        const updated = await api(`/api/hub/cantiere-economico/article-alias?cantiere_id=${encodeURIComponent(c.id)}&key=${encodeURIComponent(btn.dataset.aliasKey)}`, {
+          method: 'DELETE'
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) { alert(err.message); }
+    });
+  });
+  $('#marg-detail-body').querySelectorAll('.btn-row-assoc-invoice').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mIdx = Number(btn.dataset.matIdx);
+      const detailRow = $('#marg-detail-body').querySelector(`.mat-detail-tr[data-mat-idx="${mIdx}"]`);
+      const sup = detailRow?.querySelector('.mat-edit-sup')?.value?.trim() || '';
+      const det = document.getElementById('det-doc-search');
+      if (det) det.open = true;
+      const supInp = $('#int06-supplier');
+      if (supInp) supInp.value = sup;
+      const unlChk = $('#int06-unlinked');
+      if (unlChk) unlChk.checked = false;
+      runInt06DocSearch();
+      det?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  });
+  $('#marg-detail-body').querySelectorAll('.btn-search-mat-cand').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const mIdx = Number(btn.dataset.matIdx);
+      const mc = materialiCosti[mIdx];
+      const detailRow = $('#marg-detail-body').querySelector(`.mat-detail-tr[data-mat-idx="${mIdx}"]`);
+      const resBox = detailRow?.querySelector('.mat-cand-results');
+      if (!mc || !detailRow || !resBox) return;
+      const q = detailRow.querySelector('.mat-cand-q')?.value?.trim() || '';
+      const sup = detailRow.querySelector('.mat-cand-sup')?.value?.trim() || '';
+      const uom = btn.dataset.uom || '';
+      resBox.innerHTML = '<div class="muted-small">Ricerca prezzi storici / listini...</div>';
+      try {
+        const res = await api(`/api/hub/cantiere-economico/search-article-prices?q=${encodeURIComponent(q)}&supplier=${encodeURIComponent(sup)}&uom=${encodeURIComponent(uom)}`);
+        const cands = res.candidates || [];
+        if (cands.length === 0) {
+          resBox.innerHTML = '<div class="muted-small">Nessun prezzo compatibile trovato con questi criteri. Prova a semplificare la descrizione o rimuovere il filtro fornitore.</div>';
+          return;
+        }
+        resBox.innerHTML = `
+          <table class="data-table scheda-table">
+            <thead><tr><th>Fornitore</th><th>Cod.</th><th>Descrizione fornitore</th><th>Doc. / Fonte</th><th>Prezzo netto</th><th>UM</th><th></th></tr></thead>
+            <tbody>
+              ${cands.slice(0, 12).map((cd, cIdx) => `
+                <tr>
+                  <td>${escapeHtml(cd.supplier || '-')}</td>
+                  <td><code>${escapeHtml(cd.origin_code || '-')}</code></td>
+                  <td>${escapeHtml(cd.origin_desc || '-')}</td>
+                  <td class="muted-small">${escapeHtml(cd.source || cd.origin_type || '')} ${cd.doc_date ? `(${escapeHtml(cd.doc_date)})` : ''}</td>
+                  <td><b>${fmtEur(cd.price)}</b></td>
+                  <td>${escapeHtml(cd.uom || '-')}</td>
+                  <td><button type="button" class="btn-primary btn-confirm-mat-alias" data-cidx="${cIdx}" style="padding:2px 7px;font-size:10.5px">Conferma corrispondenza</button></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+        resBox.querySelectorAll('.btn-confirm-mat-alias').forEach(cbtn => {
+          cbtn.addEventListener('click', async () => {
+            const cd = cands[Number(cbtn.dataset.cidx)];
+            if (!cd) return;
+            const reason = prompt('Motivazione corrispondenza articolo:', `Abbinato a ${cd.origin_desc || cd.source} (€ ${Number(cd.price).toFixed(2)})`);
+            if (!reason) return;
+            try {
+              const updated = await api('/api/hub/cantiere-economico/article-alias', {
+                method: 'POST',
+                body: JSON.stringify({
+                  cantiere_id: c.id,
+                  key: mc.alias_key,
+                  raw_code: mc.internal_code || '',
+                  raw_description: mc.internal_desc || mc.materiale || '',
+                  target_code: cd.origin_code || '',
+                  target_description: cd.origin_desc || '',
+                  supplier_name: cd.supplier || '',
+                  supplier_code: cd.origin_code || '',
+                  supplier_desc: cd.origin_desc || '',
+                  uom: cd.uom || mc.uom || '',
+                  origin_type: cd.origin_type || cd.source || '',
+                  origin_doc: cd.source || cd.doc_number || '',
+                  unit_price: cd.price,
+                  reason
+                })
+              });
+              renderCantiereEconomicModal(updated);
+              loadMarginalita();
+            } catch (err) { alert(err.message); }
+          });
+        });
+      } catch (err) {
+        resBox.innerHTML = `<div class="badge-err">${escapeHtml(err.message)}</div>`;
+      }
+    });
+  });
+
   $('#btn-open-doc-search-direct')?.addEventListener('click', () => {
     const det = document.getElementById('det-doc-search');
     if (det) det.open = true;
