@@ -1653,8 +1653,10 @@ server.listen(PORT, HOST, () => {
         if (st?.connected && lastMs > 0 && (Date.now() - lastMs) < 30 * 60 * 1000) needsSync = false;
       } catch {}
       if (needsSync) {
-        await syncDirectGenesyAndGiobby(cfg).catch(() => null);
-        await new Promise(r => setTimeout(r, 3000));
+        const sr = await syncDirectGenesyAndGiobby(cfg).catch(() => null);
+        const m1 = process.memoryUsage();
+        console.log(`[boot] sync done ok=${Boolean(sr?.ok)} docs=${sr?.giobbyDocsCount || 0} rss=${Math.round(m1.rss / 1048576)}MB heap=${Math.round(m1.heapUsed / 1048576)}MB`);
+        await new Promise(r => setTimeout(r, 2000));
       }
       try { autoArchivePaidSaldi(cfg); } catch {}
       const mem = process.memoryUsage();
