@@ -580,8 +580,8 @@ const server = http.createServer(async (req, res) => {
         res.end(buf);
       };
 
-      const buildMarginalitaExportRows = (q, stato) => {
-        const data = computeMarginalitaAndCashflow({ query: q, stato, limit: 200 }, user, config);
+      const buildMarginalitaExportRows = (q, stato, scope = '') => {
+        const data = computeMarginalitaAndCashflow({ query: q, stato, storicoScope: scope, limit: 200 }, user, config);
         const headers = ['Cantiere / Cliente', 'Codice', 'Agente', 'Stato SAL', 'Ricavo Previsto (€)', 'Fatturato Reale FTV (€)', 'Costi Materiali OF (€)', 'Stima Materiali DDT (€)', 'Posa Interna (€)', 'Posa Artigiani (€)', 'Costi Manuali (€)', 'Costo Totale (€)', 'Margine Previsto (€)', 'Guadagno Realizzato (€)', 'Margine %'];
         const rows = (data.cantieri || []).map(c => [
           c.titolo, c.codice, c.agente, c.stato_sal,
@@ -595,21 +595,24 @@ const server = http.createServer(async (req, res) => {
       if (urlPath === '/api/hub/marginalita' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
         const stato = parsedUrl.searchParams.get('stato') || '';
+        const scope = parsedUrl.searchParams.get('scope') || '';
         const limit = Number(parsedUrl.searchParams.get('limit')) || 60;
-        return sendJson(res, 200, computeMarginalitaAndCashflow({ query: q, stato, limit }, user, config));
+        return sendJson(res, 200, computeMarginalitaAndCashflow({ query: q, stato, storicoScope: scope, limit }, user, config));
       }
 
       if (urlPath === '/api/hub/marginalita/export.csv' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
         const stato = parsedUrl.searchParams.get('stato') || '';
-        const { headers, rows } = buildMarginalitaExportRows(q, stato);
+        const scope = parsedUrl.searchParams.get('scope') || '';
+        const { headers, rows } = buildMarginalitaExportRows(q, stato, scope);
         return sendCsv(`marginalita_cantieri_${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
       }
 
       if (urlPath === '/api/hub/marginalita/export.xlsx' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
         const stato = parsedUrl.searchParams.get('stato') || '';
-        const { headers, rows } = buildMarginalitaExportRows(q, stato);
+        const scope = parsedUrl.searchParams.get('scope') || '';
+        const { headers, rows } = buildMarginalitaExportRows(q, stato, scope);
         return sendXlsx(`marginalita_cantieri_${new Date().toISOString().slice(0, 10)}.xlsx`, { sheetName: 'Marginalita', headers, rows });
       }
 

@@ -28,6 +28,13 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
+function fmtDocLink(num, url) {
+  const label = escapeHtml(num || '-');
+  return url
+    ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="Apri documento su Giobby">${label} ↗</a>`
+    : label;
+}
+
 function renderMarkdown(md) {
   const lines = escapeHtml(md).split('\n');
   let html = '';
@@ -799,10 +806,11 @@ document.querySelectorAll('.view-btn').forEach(btn => {
 
 async function loadMarginalita() {
   const q = $('#marg-search').value.trim();
+  const scope = $('#marg-scope')?.value || 'all';
   const tbody = $('#marg-tbody');
   tbody.innerHTML = '<tr><td colspan="9">Calcolo marginalità in corso...</td></tr>';
   try {
-    const data = await api(`/api/hub/marginalita?q=${encodeURIComponent(q)}&limit=60`);
+    const data = await api(`/api/hub/marginalita?q=${encodeURIComponent(q)}&scope=${encodeURIComponent(scope)}&limit=60`);
     const s = data.summary || {};
     const assocSum = s.associazioni_summary || {};
     const hasPendingVerify = Number(s.totale_costi_da_verificare || 0) > 0 || Number(assocSum.associazioni_da_verificare || 0) > 0;
@@ -1024,13 +1032,6 @@ function renderCantiereEconomicModal(detail) {
     .filter(v => v.counts_in_realized)
     .reduce((s, v) => s + (Number(v.amount) || 0), 0);
   const totAcquistiGriglia = acquistiCosti.reduce((s, a) => s + (Number(a.amount) || 0), 0);
-
-  const fmtDocLink = (num, url) => {
-    const label = escapeHtml(num || '-');
-    return url
-      ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="Apri documento su Giobby">${label} ↗</a>`
-      : label;
-  };
 
   const venditeRows = venditeFatture.map(v => `
     <tr class="${v.is_dubbio ? 'row-warn' : ''}">
@@ -1798,11 +1799,13 @@ $('#btn-sync-live')?.addEventListener('click', async () => {
 });
 
 $('#marg-refresh')?.addEventListener('click', loadMarginalita);
+$('#marg-scope')?.addEventListener('change', loadMarginalita);
 $('#marg-export-csv')?.addEventListener('click', async () => {
   const q = $('#marg-search')?.value?.trim() || '';
+  const scope = $('#marg-scope')?.value || 'all';
   try {
     await downloadCsvWithAuth(
-      `/api/hub/marginalita/export.csv?q=${encodeURIComponent(q)}`,
+      `/api/hub/marginalita/export.csv?q=${encodeURIComponent(q)}&scope=${encodeURIComponent(scope)}`,
       `marginalita_cantieri.csv`
     );
   } catch (err) {
@@ -1811,9 +1814,10 @@ $('#marg-export-csv')?.addEventListener('click', async () => {
 });
 $('#marg-export-xlsx')?.addEventListener('click', async () => {
   const q = $('#marg-search')?.value?.trim() || '';
+  const scope = $('#marg-scope')?.value || 'all';
   try {
     await downloadCsvWithAuth(
-      `/api/hub/marginalita/export.xlsx?q=${encodeURIComponent(q)}`,
+      `/api/hub/marginalita/export.xlsx?q=${encodeURIComponent(q)}&scope=${encodeURIComponent(scope)}`,
       `marginalita_cantieri_${new Date().toISOString().slice(0, 10)}.xlsx`
     );
   } catch (err) {

@@ -152,6 +152,11 @@
       <div id="marg-summary" class="summary-cards"></div>
       <div class="toolbar">
         <input id="marg-search" type="search" placeholder="Filtra cantiere, cliente o codice..." />
+        <select id="marg-scope" aria-label="Perimetro commesse">
+          <option value="all" selected>Tutte le commesse</option>
+          <option value="active">Solo attive</option>
+          <option value="storico">Solo Storico AI</option>
+        </select>
         <button id="marg-refresh" class="btn-ghost" type="button">Aggiorna</button>
         <button id="marg-export-csv" class="btn-ghost" type="button">📥 Esporta CSV</button>
         <button id="marg-export-xlsx" class="btn-primary" type="button">📊 Stampa Excel (.xlsx)</button>
@@ -1371,6 +1376,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261206b"></script>
+  <script src="/app.js?v=20261208a"></script>
 </body>
 </html>
