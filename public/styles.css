@@ -1616,3 +1616,94 @@ body.mobile-ui #tck-msg-input {
   z-index: 9999;
   pointer-events: none;
 }
+
+/* SCHEDA COMMESSA SEMPLIFICATA */
+.scheda-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.scheda-section {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.scheda-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.scheda-section-head h4 {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+.scheda-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.scheda-kpi {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+.scheda-kpi-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.scheda-kpi-val {
+  font-size: 14px;
+  font-weight: 700;
+}
+.scheda-kpi-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.scheda-kpi-warn { border-color: rgba(245,158,11,0.4); }
+.scheda-kpi-ok { border-color: rgba(34,197,94,0.4); }
+.scheda-table .col-ext { display: none; }
+.scheda-table.show-ext .col-ext { display: table-cell; }
+.scheda-table th, .scheda-table td { padding: 6px 8px; font-size: 12px; }
+.scheda-details {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(255,255,255,0.015);
+  margin-bottom: 8px;
+}
+.scheda-details > summary {
+  cursor: pointer;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  user-select: none;
+}
+.scheda-details > summary::-webkit-details-marker { display: none; }
+.scheda-details > summary::before {
+  content: '▸ ';
+  color: var(--muted);
+  margin-right: 6px;
+}
+.scheda-details[open] > summary::before { content: '▾ '; }
+.scheda-details-body {
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--border);
+}
