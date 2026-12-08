@@ -99,7 +99,8 @@ import {
   deleteDdtProductAlias,
   saveHubDocAssociationAsync,
   revokeHubDocAssociationAsync,
-  hydrateHubAssociationsFromDb
+  hydrateHubAssociationsFromDb,
+  setCommessaSuppliers
 } from './lib/genesy-hub-store.js';
 import {
   computeMarginalitaAndCashflow,
@@ -627,7 +628,7 @@ const server = http.createServer(async (req, res) => {
         const c = out.cantiere;
         const rows = [
           ['REPORT ECONOMICO CANTIERE', c.titolo, c.codice || ''],
-          ['Ricavo Previsto (€)', c.ricavo_previsto, 'Fatturato Reale (€)', c.fatturato_ftv, 'Costi Totali (€)', c.costo_totale, 'Guadagno Realizzato (€)', c.guadagno_realizzato],
+          ['Ricavo Previsto (€)', c.ricavo_previsto, 'Fatturato Imponibile (€)', c.fatturato_imponibile, 'IVA (€)', c.fatturato_iva, 'Fatturato Lordo (€)', c.fatturato_lordo, 'Costi Totali Netto IVA (€)', c.costo_totale, 'Margine Effettivo (€)', c.guadagno_realizzato ?? 'Da verificare'],
           [],
           ['=== DOCUMENTI DI VENDITA ==='],
           ['Tipo', 'Numero', 'Data', 'Cliente / Soggetto', 'Descrizione', 'Importo (€)', 'Stato', 'Fonte'],
@@ -733,9 +734,28 @@ const server = http.createServer(async (req, res) => {
       if (urlPath === '/api/hub/cantiere-economico/search-docs' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
         const docType = parsedUrl.searchParams.get('doc_type') || '';
+        const supplier = parsedUrl.searchParams.get('supplier') || '';
+        const dateFrom = parsedUrl.searchParams.get('date_from') || '';
+        const dateTo = parsedUrl.searchParams.get('date_to') || '';
+        const minAmount = parsedUrl.searchParams.get('min_amount') ?? '';
+        const maxAmount = parsedUrl.searchParams.get('max_amount') ?? '';
+        const cantiereId = parsedUrl.searchParams.get('cantiere_id') || '';
         const includePre2026 = parsedUrl.searchParams.get('pre2026') === '1' || parsedUrl.searchParams.get('pre2026') === 'true';
         const onlyUnlinked = parsedUrl.searchParams.get('unlinked') === '1';
-        const out = searchGiobbyDocsForAssociation({ query: q, docType, includePre2026, onlyUnlinked, limit: 40 }, user, config);
+        const out = searchGiobbyDocsForAssociation({
+          query: q, docType, supplier, dateFrom, dateTo, minAmount, maxAmount, cantiereId,
+          includePre2026, onlyUnlinked, limit: 50
+        }, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/suppliers' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const checkAccess = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
+        if (!checkAccess.ok) return sendJson(res, 403, { ok: false, error: checkAccess.error || 'Commessa non accessibile.' });
+        const saved = setCommessaSuppliers(body.cantiere_id, body.suppliers || [], user, config);
+        if (!saved.ok) return sendJson(res, 400, saved);
+        const out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
         return sendJson(res, out.ok ? 200 : 400, out);
       }
 

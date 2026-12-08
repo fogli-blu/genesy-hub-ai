@@ -1037,13 +1037,15 @@ function renderCantiereEconomicModal(detail) {
   const venditeRows = venditeFatture.map(v => `
     <tr class="${v.is_dubbio ? 'row-warn' : ''}">
       <td><span class="pill">${escapeHtml(v.tipo)}</span></td>
-      <td>${fmtDocLink(v.doc_number, v.giobby_url)}</td>
+      <td>${escapeHtml(v.doc_number || '-')}</td>
       <td>${escapeHtml(fmtDateIt(v.doc_date))}</td>
-      <td>${escapeHtml(v.partner || '-')}</td>
       <td>${escapeHtml(v.description || '-')}</td>
       <td><strong>${fmtEur(v.amount)}</strong>${v.counts_in_realized ? '' : ' <span class="muted-small">(non sommato)</span>'}</td>
-      <td class="muted-small">${escapeHtml(v.source || '')}</td>
-      <td>${v.is_manual
+      <td>${v.giobby_url ? `<a href="${escapeHtml(v.giobby_url)}" target="_blank" rel="noopener noreferrer">Giobby ↗</a>` : '<span class="muted-small">-</span>'}</td>
+      <td class="col-ext">${escapeHtml(v.partner || '-')}</td>
+      <td class="col-ext muted-small">${escapeHtml(v.status || '-')}</td>
+      <td class="col-ext muted-small">${escapeHtml(v.source || '')}</td>
+      <td class="col-ext">${v.is_manual
         ? `<button class="btn-ghost btn-del-man" data-id="${escapeHtml(v.id)}" type="button" style="padding:2px 6px" title="Elimina voce manuale">✕</button>`
         : (v.id ? `<button class="btn-ghost btn-exclude-doc" data-id="${escapeHtml(v.id)}" data-label="${escapeHtml(`${v.tipo} ${v.doc_number || ''}`)}" type="button" style="padding:2px 6px" title="Escludi refuso da questo cantiere">✕</button>` : '')}</td>
     </tr>
@@ -1052,13 +1054,14 @@ function renderCantiereEconomicModal(detail) {
   const acquistiRows = acquistiCosti.map(a => `
     <tr>
       <td><span class="pill">${escapeHtml(a.tipo)}</span></td>
-      <td>${fmtDocLink(a.doc_number, a.giobby_url)}</td>
+      <td>${escapeHtml(a.doc_number || '-')}</td>
       <td>${escapeHtml(fmtDateIt(a.doc_date))}</td>
-      <td>${escapeHtml(a.partner || '-')}</td>
       <td>${escapeHtml(a.description || '-')}</td>
       <td><strong>${fmtEur(a.amount)}</strong></td>
-      <td class="muted-small">${escapeHtml(a.source || '')}</td>
-      <td>${a.is_manual
+      <td>${a.giobby_url ? `<a href="${escapeHtml(a.giobby_url)}" target="_blank" rel="noopener noreferrer">Giobby ↗</a>` : '<span class="muted-small">-</span>'}</td>
+      <td class="col-ext">${escapeHtml(a.partner || '-')}</td>
+      <td class="col-ext muted-small">${escapeHtml(a.source || '')}</td>
+      <td class="col-ext">${a.is_manual
         ? `<button class="btn-ghost btn-del-man" data-id="${escapeHtml(a.id)}" type="button" style="padding:2px 6px" title="Elimina voce manuale">✕</button>`
         : (a.id ? `<button class="btn-ghost btn-exclude-doc" data-id="${escapeHtml(a.id)}" data-label="${escapeHtml(`${a.tipo} ${a.doc_number || ''}`)}" type="button" style="padding:2px 6px" title="Escludi refuso da questo cantiere">✕</button>` : '')}</td>
     </tr>
@@ -1196,169 +1199,493 @@ function renderCantiereEconomicModal(detail) {
     </div>
   ` : '';
 
+  const ricavoPrevisto = Number(c.ricavo_previsto || 0);
+  const fatturatoLordo = Number(c.fatturato_lordo ?? totVenditeRealizzate ?? 0);
+  const fatturatoImponibile = c.fatturato_imponibile != null ? Number(c.fatturato_imponibile) : null;
+  const fatturatoIva = c.fatturato_iva != null ? Number(c.fatturato_iva) : null;
+  const fatturatoImponibileCompleto = c.fatturato_imponibile_completo !== false;
+  const sf = c.stato_fatturazione || null;
+  const incassatoEff = sf ? Number(sf.totale_incassato || 0) : null;
+  const residuoIncassare = sf ? Number(sf.totale_da_incassare || 0) : null;
+  const accontiMan = venditeFatture
+    .filter(v => String(v.tipo || '').toLowerCase().includes('acconto'))
+    .reduce((s, v) => s + (Number(v.amount) || 0), 0);
+  const accontiDisplay = accontiMan > 0
+    ? fmtEur(accontiMan)
+    : (venditeFatture.length > 0 && sf?.stato_codice === 'FTV_SENZA_CODICE' ? 'Da verificare' : fmtEur(0));
+  const saldiDisplay = sf?.stato_codice === 'SALDO_PAGATO' || sf?.stato_codice === 'SALDO_DA_INCASSARE'
+    ? escapeHtml(sf.label)
+    : (venditeFatture.length > 0 && sf?.stato_codice === 'FTV_SENZA_CODICE' ? 'Da verificare' : fmtEur(0));
+
+  const costiMatDoc = Number(c.costi_documentati || 0);
+  const costiMatStim = Number(c.costi_stimati || 0);
+  const costiMagazzino = Number(c.costo_materiali_ddt || 0);
+  const ordiniFornImpegni = Number(c.impegni_of ?? c.costo_materiali_of ?? 0);
+  const costiPosaInt = Number(c.costo_posa_interno || 0);
+  const costiPosaArt = Number(c.costo_posa_artigiani || 0);
+  const costiPosaTot = costiPosaInt + costiPosaArt;
+  const costiManuali = Number(c.costo_manuale || 0);
+  const totaleCosti = Number(c.costo_totale || 0);
+  const hasVerifiedCosts = totaleCosti > 0;
+  const fornitoriIndividuati = detail.fornitori_individuati || [];
+  const materialiCosti = detail.materiali_costi || [];
+
+  const dubbieList = c.opzioni_dubbie || [];
+  const hubAssocs = c.hub_doc_associations || [];
+  const assocStato = c.associazioni_stato || {};
+  const completezzaStato = (ricavoPrevisto > 0 && hasVerifiedCosts && fatturatoImponibileCompleto && dubbieList.length === 0 && Number(c.costi_da_verificare || 0) === 0)
+    ? { label: 'Completa', cls: 'pill-ok' }
+    : ((!hasVerifiedCosts && (fatturatoLordo > 0 || ricavoPrevisto > 0)) || (ricavoPrevisto === 0 && !hasVerifiedCosts))
+      ? { label: 'Incompleta', cls: 'pill-warn' }
+      : { label: 'Parziale', cls: 'pill-warn' };
+
+  const marginePrevistoDisplay = ricavoPrevisto > 0 ? fmtEur(c.margine_euro) : 'Da verificare';
+  const margineProvvisorioDisplay = !fatturatoImponibileCompleto
+    ? 'Da verificare'
+    : ((hasVerifiedCosts || (fatturatoImponibile || 0) > 0) && c.guadagno_realizzato != null && hasVerifiedCosts
+      ? fmtEur(c.guadagno_realizzato)
+      : 'Da verificare');
+  const margineProvvisorioSub = !fatturatoImponibileCompleto
+    ? 'Imponibile FTV incompleto (da verificare)'
+    : (!hasVerifiedCosts && (fatturatoImponibile || 0) > 0
+      ? 'Costi € 0,00: il fatturato netto non è margine'
+      : (hasVerifiedCosts ? 'Fatturato netto IVA − Costi disponibili' : 'Nessun costo o ricavo verificato'));
+  const isFatturazioneCompleta = ricavoPrevisto > 0
+    ? ((fatturatoImponibile || 0) >= ricavoPrevisto * 0.95)
+    : ((fatturatoImponibile || 0) > 0 && (sf?.stato_codice === 'SALDO_PAGATO' || sf?.stato_codice === 'FTV_DIRETTA_PAGATA' || sf?.stato_codice === 'GIA_IN_STORICO_AI'));
+  const margineEffettivoDeterminabile = completezzaStato.label === 'Completa' && isFatturazioneCompleta && costiMatDoc > 0;
+  const margineEffettivoDisplay = margineEffettivoDeterminabile && c.guadagno_realizzato != null
+    ? fmtEur(c.guadagno_realizzato)
+    : 'Non determinabile';
+  const margineEffettivoSub = margineEffettivoDeterminabile
+    ? 'Fatturazione e costi documentati completi (netto IVA)'
+    : 'Richiede fatturazione completa e costi documentati';
+  const saldoFinanziarioDisplay = incassatoEff != null
+    ? `${fmtEur(incassatoEff)} incass. / Pag. N/D`
+    : 'Non determinabile';
+  const marginePctDisplay = (!hasVerifiedCosts || (ricavoPrevisto === 0 && (fatturatoImponibile || 0) === 0))
+    ? 'Da verificare'
+    : (ricavoPrevisto > 0 && c.margine_pct != null ? `${Number(c.margine_pct).toFixed(1)}%` : 'Da verificare');
+
+  const statoCostoBadge = (st) => {
+    if (st === 'Documentato') return '<span class="badge-ok">Documentato</span>';
+    if (st === 'Impegnato') return '<span class="badge-warn">Impegnato</span>';
+    if (st === 'Stimato') return '<span class="pill" style="font-size:10.5px;padding:1px 6px">Stimato</span>';
+    if (st === 'Non materiale') return '<span class="muted-small">Non materiale</span>';
+    if (st === 'Manuale') return '<span class="muted-small">Manuale</span>';
+    return '<span class="badge-err">Mancante</span>';
+  };
+  const matCostiRows = materialiCosti.map(mc => `
+    <tr>
+      <td>${escapeHtml(mc.fornitore || '-')}</td>
+      <td>${escapeHtml(mc.materiale || '-')}</td>
+      <td>${mc.qty != null ? `${escapeHtml(String(mc.qty))} ${escapeHtml(mc.uom || '')}`.trim() : '-'}</td>
+      <td>${mc.prezzo_unitario_netto != null ? fmtEur(mc.prezzo_unitario_netto) : '-'}</td>
+      <td><strong>${fmtEur(mc.costo_totale_imponibile)}</strong>${mc.taxable_verified ? '' : ' <span class="muted-small">(da verif.)</span>'}</td>
+      <td>${mc.giobby_url ? `<a href="${escapeHtml(mc.giobby_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(mc.documento)} ↗</a>` : escapeHtml(mc.documento || '-')}</td>
+      <td>${statoCostoBadge(mc.stato_costo)}</td>
+    </tr>
+  `).join('');
+
   $('#marg-detail-body').innerHTML = `
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px">
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <span class="pill">Ricavo Previsto: <b>${fmtEur(c.ricavo_previsto)}</b></span>
-        <span class="pill">Fatturato Reale (FTV+Man): <b>${fmtEur(totVenditeRealizzate)}</b></span>
-        <span class="pill">Costi Totali: <b>${fmtEur(c.costo_totale)}</b></span>
-        <span class="pill ${guadClass}">Guadagno Realizzato: <b>${fmtEur(guadReal)}</b></span>
-        <span class="pill">Margine Previsto: <b>${fmtEur(c.margine_euro)}</b></span>
+    <div class="scheda-topbar">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <span class="pill">Cliente: <b>${escapeHtml(c.cliente || c.titolo || '-')}</b></span>
+        <span class="pill">Stato: <b>${escapeHtml(c.stato_sal || '-')}</b></span>
+        ${c.agente ? `<span class="pill">Agente: <b>${escapeHtml(c.agente)}</b></span>` : ''}
+        <span class="pill ${completezzaStato.cls}">Completezza dati: <b>${completezzaStato.label}</b></span>
       </div>
       <button id="btn-export-cantiere-csv" class="btn-ghost" type="button">📥 Esporta Excel Cantiere</button>
     </div>
-    ${excludedHtml}
-    ${mergeHtml}
 
-    <div class="econ-section-head">
-      <h4>📈 Documenti di Vendita (${venditeFatture.length})</h4>
-      <span class="muted-small">Totale fatturato reale: <b>${fmtEur(totVenditeRealizzate)}</b></span>
-    </div>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr><th>Tipo</th><th>N° Doc</th><th>Data</th><th>Cliente</th><th>Descrizione</th><th>Importo</th><th>Fonte</th><th></th></tr></thead>
-        <tbody>${venditeRows || '<tr><td colspan="8" class="muted-small">Nessuna fattura di vendita collegata</td></tr>'}</tbody>
-      </table>
-    </div>
-    <form id="form-manual-vendita" class="manual-add-row">
-      <select name="tipo">
-        <option value="FTV Manuale">FTV Manuale</option>
-        <option value="Acconto Manuale">Acconto</option>
-        <option value="Rettifica Vendita">Rettifica</option>
-      </select>
-      <input name="doc_number" type="text" placeholder="N° Doc" style="width:85px" />
-      <input name="doc_date" type="date" value="${new Date().toISOString().slice(0, 10)}" />
-      <input name="description" type="text" placeholder="Descrizione vendita mancante..." style="flex:1;min-width:150px" required />
-      <input name="amount" type="number" step="0.01" placeholder="Importo €" style="width:105px" required />
-      <button class="btn-primary" type="submit" style="padding:5px 10px">+ Aggiungi Vendita</button>
-    </form>
-
-    <div class="econ-section-head">
-      <h4>📉 Documenti &amp; Costi di Acquisto (${acquistiCosti.length})</h4>
-      <span class="muted-small">${escapeHtml(detail.fta_source || '')} · Totale costi contabili: <b>${fmtEur(totAcquistiGriglia)}</b></span>
-    </div>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr><th>Tipo</th><th>N° Doc</th><th>Data</th><th>Fornitore / Esecutore</th><th>Descrizione</th><th>Importo</th><th>Fonte</th><th></th></tr></thead>
-        <tbody>${acquistiRows || '<tr><td colspan="8" class="muted-small">Nessun documento di acquisto collegato</td></tr>'}</tbody>
-      </table>
-    </div>
-    ${ftaExtrasHtml}
-    <form id="form-manual-acquisto" class="manual-add-row">
-      <select name="tipo">
-        <option value="FTA Manuale">FTA / Fattura Acquisto</option>
-        <option value="Materiale Manuale">Materiale</option>
-        <option value="Posa Manuale">Posa / Artigiano</option>
-        <option value="Trasporto / Altro">Trasporto / Altro</option>
-      </select>
-      <input name="doc_number" type="text" placeholder="N° Doc" style="width:85px" />
-      <input name="doc_date" type="date" value="${new Date().toISOString().slice(0, 10)}" />
-      <input name="partner" type="text" placeholder="Fornitore" style="width:130px" />
-      <input name="description" type="text" placeholder="Descrizione costo mancante..." style="flex:1;min-width:140px" required />
-      <input name="amount" type="number" step="0.01" placeholder="Importo €" style="width:105px" required />
-      <button class="btn-primary" type="submit" style="padding:5px 10px">+ Aggiungi Costo</button>
-    </form>
-    <div style="margin:8px 0 12px;padding:10px;border:1px solid rgba(59,130,246,0.28);background:rgba(59,130,246,0.06);border-radius:8px;">
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        <span style="font-size:12px;font-weight:600;">🔍 Cerca &amp; Riconcilia FTA Giobby:</span>
-        <input id="fta-search-input" type="search" placeholder="N° fattura, fornitore (es. Italwood) o cliente..." style="flex:1;min-width:200px;" />
-        <button id="btn-search-fta-giobby" type="button" class="btn-primary" style="padding:5px 10px;font-size:12px;">Cerca FTA</button>
-      </div>
-      <div id="fta-search-results" style="margin-top:8px;"></div>
-    </div>
-
-    <div id="int06-assoc-box" style="margin:8px 0 14px;padding:10px;border:1px solid rgba(16,185,129,0.3);background:rgba(16,185,129,0.05);border-radius:8px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-        <strong style="font-size:13px;">📎 INT-06 · Ricerca, Proposte &amp; Associazioni Documenti Giobby</strong>
-        <span class="muted-small">
-          Ricavi: <b>${fmtEur(c.ricavo_previsto)}</b> · Fatt. Certo: <b>${fmtEur(c.fatturato_ftv)}</b> ·
-          Doc.: <b>${fmtEur(c.costi_documentati)}</b> · Stimati: <b>${fmtEur(c.costi_stimati)}</b> ·
-          Manuali: <b>${fmtEur(c.costo_manuale)}</b> · Da verificare: <b>${fmtEur(c.costi_da_verificare)}</b>
-        </span>
-      </div>
-      ${(c.opzioni_dubbie || []).length > 0 ? `
-        <div style="margin-bottom:10px;">
-          <div style="font-size:12px;font-weight:600;margin-bottom:4px;">⚠ Proposte da verificare (${c.opzioni_dubbie.length} · senza attribuzione economica definitiva)</div>
-          <div class="table-wrap"><table class="data-table">
-            <thead><tr><th>Tipo</th><th>N°</th><th>Data</th><th>Controparte</th><th>Riferimento</th><th>Totale</th><th>Motivo</th><th>Azioni</th></tr></thead>
-            <tbody>
-              ${c.opzioni_dubbie.map(op => `
-                <tr>
-                  <td><code>${escapeHtml(op.doc_type)}</code></td>
-                  <td>${escapeHtml(op.doc_number || '-')}</td>
-                  <td>${escapeHtml(op.doc_date || '-')}</td>
-                  <td>${escapeHtml(op.contact_name || '-')}</td>
-                  <td class="muted-small">${escapeHtml(op.reference || '-')}</td>
-                  <td>${fmtEur(op.total_amount)}</td>
-                  <td class="muted-small">${escapeHtml(op.motivo_dubbio || op.match_reason || '')}</td>
-                  <td style="white-space:nowrap">
-                    <button type="button" class="btn-primary btn-int06-confirm-prop" data-doc-id="${escapeHtml(op.id)}" data-doc-type="${escapeHtml(op.doc_type)}" data-doc-num="${escapeHtml(op.doc_number || '')}" data-doc-date="${escapeHtml(op.doc_date || '')}" data-partner="${escapeHtml(op.contact_name || '')}" data-ref="${escapeHtml(op.reference || '')}" data-amt="${Number(op.total_amount || 0)}" style="padding:2px 7px;font-size:11px">Conferma</button>
-                    <button type="button" class="btn-ghost btn-int06-reject-prop" data-doc-id="${escapeHtml(op.id)}" data-doc-type="${escapeHtml(op.doc_type)}" data-doc-num="${escapeHtml(op.doc_number || '')}" data-amt="${Number(op.total_amount || 0)}" style="padding:2px 7px;font-size:11px">Rifiuta</button>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table></div>
+    <!-- 1. RICAVI E INCASSI -->
+    <section class="scheda-section">
+      <div class="scheda-section-head">
+        <h4>📈 RICAVI E INCASSI</h4>
+        <div style="display:flex;gap:8px;align-items:center">
+          ${sf ? `<span class="pill ${sf.tone === 'ok' ? 'pill-ok' : 'pill-warn'}">${escapeHtml(sf.label)}</span>` : ''}
+          <button type="button" class="btn-ghost btn-toggle-ext" data-target="tbl-vendite" style="padding:3px 9px;font-size:11.5px">Mostra dettagli</button>
         </div>
-      ` : ''}
-      ${(c.hub_doc_associations || []).length > 0 ? `
-        <div style="margin-bottom:10px;">
-          <div style="font-size:12px;font-weight:600;margin-bottom:4px;">✅ Associazioni Manuali Hub AI (${(c.hub_doc_associations || []).length})</div>
-          <div class="table-wrap"><table class="data-table">
-            <thead><tr><th>Stato</th><th>Doc</th><th>Controparte</th><th>Quota</th><th>Motivazione</th><th>Autore / Data</th><th></th></tr></thead>
-            <tbody>
-              ${(c.hub_doc_associations || []).map(ha => `
-                <tr>
-                  <td><span class="${ha.status === 'active' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(ha.status)}</span></td>
-                  <td><code>${escapeHtml(ha.doc_type)} ${escapeHtml(ha.doc_number || ha.doc_id)}</code></td>
-                  <td>${escapeHtml(ha.partner || '-')}</td>
-                  <td>${fmtEur(ha.attributed_amount)} / ${fmtEur(ha.total_amount)}</td>
-                  <td class="muted-small">${escapeHtml(ha.status === 'revoked' ? (ha.revoke_reason || ha.reason) : ha.reason)}</td>
-                  <td class="muted-small">${escapeHtml(ha.author || '-')} · ${escapeHtml((ha.updated_at || '').slice(0, 10))}</td>
-                  <td>${ha.status === 'active' ? `<button type="button" class="btn-ghost btn-int06-revoke" data-assoc-id="${escapeHtml(ha.id)}" style="padding:2px 7px;font-size:11px">Revoca</button>` : ''}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table></div>
-        </div>
-      ` : ''}
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-        <input id="int06-doc-search" type="search" placeholder="Cerca doc Giobby (n°, cliente, fornitore, rif.)..." style="flex:1;min-width:190px;" />
-        <select id="int06-doc-type" style="width:120px;">
-          <option value="">Tutti i tipi</option>
-          <option value="FTV">FTV</option>
-          <option value="NCV">NCV</option>
-          <option value="FTA">FTA</option>
-          <option value="NCA">NCA</option>
-          <option value="PARC-FORN">PARC-FORN</option>
-          <option value="OF">OF</option>
-          <option value="DDT">DDT</option>
-        </select>
-        <label class="muted-small" style="display:inline-flex;gap:4px;align-items:center;"><input id="int06-pre2026" type="checkbox" /> Pre-2026</label>
-        <label class="muted-small" style="display:inline-flex;gap:4px;align-items:center;"><input id="int06-unlinked" type="checkbox" checked /> Solo non associati</label>
-        <button id="btn-int06-search" type="button" class="btn-primary" style="padding:5px 10px;font-size:12px;">Cerca Doc Giobby</button>
       </div>
-      <div id="int06-search-results" style="margin-top:8px;"></div>
-    </div>
-
-    <div class="econ-section-head">
-      <h4>🚚 Logistica &amp; Ordini (${logisticaDocs.length} doc · ${ddts.length} DDT dettagliati)</h4>
-      <span class="muted-small">Ordini (OC/OF) e DDT separati dai totali contabili</span>
-    </div>
-    ${logisticaDocs.length > 0 ? `
-      <div class="table-wrap" style="margin-bottom:10px">
-        <table class="data-table">
-          <thead><tr><th>Tipo</th><th>N° Doc</th><th>Data</th><th>Controparte</th><th>Riferimento</th><th>Stato</th><th>Ambito</th><th></th></tr></thead>
-          <tbody>${logisticaRows}</tbody>
+      <div class="scheda-kpi-grid">
+        <div class="scheda-kpi ${ricavoPrevisto === 0 ? 'scheda-kpi-warn' : ''}">
+          <div class="scheda-kpi-label">Ricavo previsto Genesy</div>
+          <div class="scheda-kpi-val">${fmtEur(ricavoPrevisto)}</div>
+          <div class="scheda-kpi-sub">${ricavoPrevisto === 0 ? 'Non impostato / Da verificare' : 'Netto IVA (economico)'}</div>
+        </div>
+        <div class="scheda-kpi ${!fatturatoImponibileCompleto ? 'scheda-kpi-warn' : ''}">
+          <div class="scheda-kpi-label">Fatturato imponibile</div>
+          <div class="scheda-kpi-val">${fatturatoImponibile != null ? fmtEur(fatturatoImponibile) : 'Non disponibile'}</div>
+          <div class="scheda-kpi-sub">${fatturatoImponibileCompleto ? 'Netto IVA Giobby' : 'Alcune FTV senza imponibile'}</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">IVA</div>
+          <div class="scheda-kpi-val">${fatturatoIva != null ? fmtEur(fatturatoIva) : 'Non disponibile'}</div>
+          <div class="scheda-kpi-sub">Imposta da documenti Giobby</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Fatturato lordo</div>
+          <div class="scheda-kpi-val">${fmtEur(fatturatoLordo)}</div>
+          <div class="scheda-kpi-sub">Valore finanziario (FTV + Man.)</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Acconti</div>
+          <div class="scheda-kpi-val">${accontiDisplay}</div>
+          <div class="scheda-kpi-sub">Quote di acconto rilevate</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Saldi</div>
+          <div class="scheda-kpi-val">${saldiDisplay}</div>
+          <div class="scheda-kpi-sub">Fatturazione a saldo</div>
+        </div>
+        <div class="scheda-kpi ${incassatoEff > 0 ? 'scheda-kpi-ok' : ''}">
+          <div class="scheda-kpi-label">Incassato effettivo</div>
+          <div class="scheda-kpi-val">${incassatoEff != null ? fmtEur(incassatoEff) : 'Non disponibile'}</div>
+          <div class="scheda-kpi-sub">Flusso finanziario incassato</div>
+        </div>
+        <div class="scheda-kpi ${residuoIncassare > 0 ? 'scheda-kpi-warn' : ''}">
+          <div class="scheda-kpi-label">Residuo da incassare</div>
+          <div class="scheda-kpi-val">${residuoIncassare != null ? fmtEur(residuoIncassare) : 'Non disponibile'}</div>
+          <div class="scheda-kpi-sub">Crediti clienti aperti</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="tbl-vendite" class="data-table scheda-table">
+          <thead>
+            <tr>
+              <th>Tipo</th><th>Numero</th><th>Data</th><th>Descrizione</th><th>Importo</th><th>Giobby</th>
+              <th class="col-ext">Cliente</th><th class="col-ext">Stato</th><th class="col-ext">Fonte</th><th class="col-ext"></th>
+            </tr>
+          </thead>
+          <tbody>${venditeRows || '<tr><td colspan="6" class="muted-small">Nessuna fattura di vendita collegata</td></tr>'}</tbody>
         </table>
       </div>
-    ` : ''}
-    ${ddtHtml}
+    </section>
 
-    <div style="margin-top:14px;text-align:right">
-      <button id="btn-ask-ai-detail" class="btn-primary" type="button">🤖 Chiedi analisi completa all'AI</button>
-    </div>
+    <!-- 2. COSTI E PAGAMENTI -->
+    <section class="scheda-section">
+      <div class="scheda-section-head">
+        <h4>📉 COSTI E PAGAMENTI</h4>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="muted-small">${escapeHtml(detail.fta_source || 'Costi contabili netti IVA')}</span>
+          <button type="button" id="btn-open-doc-search-direct" class="btn-primary" style="padding:3px 9px;font-size:11.5px">🔍 Cerca &amp; Associa Fatture / Righe</button>
+          <button type="button" class="btn-ghost btn-toggle-ext" data-target="tbl-acquisti" style="padding:3px 9px;font-size:11.5px">Mostra dettagli</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:8px 10px;background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:8px;">
+        <span class="muted-small" style="font-weight:600;">🏭 Fornitori individuati:</span>
+        ${fornitoriIndividuati.length > 0
+          ? fornitoriIndividuati.map(sup => `
+              <span class="pill" style="display:inline-flex;align-items:center;gap:5px">
+                <b>${escapeHtml(sup.name)}</b>
+                <span class="muted-small">(${escapeHtml((sup.sources || []).slice(0, 2).join(', '))})</span>
+                <button type="button" class="btn-ghost btn-search-supplier-docs" data-supplier="${escapeHtml(sup.name)}" style="padding:1px 6px;font-size:11px" title="Cerca documenti di questo fornitore">🔍 Cerca doc.</button>
+              </span>
+            `).join('')
+          : '<span class="muted-small">Nessuno rilevato automaticamente</span>'}
+        <div style="display:flex;gap:5px;align-items:center;margin-left:auto">
+          <input id="inp-add-supplier" type="text" placeholder="Indica fornitore (es. Italwood)..." style="width:170px;padding:4px 7px;font-size:12px" />
+          <input id="inp-add-supplier-mat" type="text" placeholder="Materiale (opz.)" style="width:120px;padding:4px 7px;font-size:12px" />
+          <button id="btn-add-supplier" type="button" class="btn-ghost" style="padding:4px 8px;font-size:11.5px">+ Fornitore</button>
+        </div>
+      </div>
+
+      <div class="scheda-kpi-grid">
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Costi materiali documentati</div>
+          <div class="scheda-kpi-val">${fmtEur(costiMatDoc)}</div>
+          <div class="scheda-kpi-sub">${escapeHtml(c.fonte_costo_materiali || 'FTA imponibili')}</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Costi materiali stimati</div>
+          <div class="scheda-kpi-val">${fmtEur(costiMatStim)}</div>
+          <div class="scheda-kpi-sub">Da listino / DDT valorizzati</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Materiali da magazzino</div>
+          <div class="scheda-kpi-val">${fmtEur(costiMagazzino)}</div>
+          <div class="scheda-kpi-sub">${ddts.length} DDT collegati</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Ordini fornitori e impegni</div>
+          <div class="scheda-kpi-val">${fmtEur(ordiniFornImpegni)}</div>
+          <div class="scheda-kpi-sub">Impegni residui OF (imponibile)</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Costi posa e lavorazioni</div>
+          <div class="scheda-kpi-val">${fmtEur(costiPosaTot)}</div>
+          <div class="scheda-kpi-sub">Int: ${fmtEur(costiPosaInt)} · Artig.: ${fmtEur(costiPosaArt)}</div>
+        </div>
+        <div class="scheda-kpi ${Number(c.manual_da_verificare_count || 0) > 0 ? 'scheda-kpi-warn' : ''}">
+          <div class="scheda-kpi-label">Costi manuali</div>
+          <div class="scheda-kpi-val">${fmtEur(costiManuali)}</div>
+          <div class="scheda-kpi-sub">${Number(c.manual_da_verificare_count || 0) > 0 ? `${c.manual_da_verificare_count} voci: verificare imponibile` : 'Inserimenti manuali netti IVA'}</div>
+        </div>
+        <div class="scheda-kpi ${!hasVerifiedCosts && fatturatoLordo > 0 ? 'scheda-kpi-warn' : ''}">
+          <div class="scheda-kpi-label">Totale costi (netto IVA)</div>
+          <div class="scheda-kpi-val">${fmtEur(totaleCosti)}</div>
+          <div class="scheda-kpi-sub">${!hasVerifiedCosts ? 'Da verificare / Nessun costo collegato' : 'Totale costi economici'}</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Pagamenti fornitori</div>
+          <div class="scheda-kpi-val">Non disponibile</div>
+          <div class="scheda-kpi-sub">Stato pagamenti FTA non esposto</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Residuo da pagare</div>
+          <div class="scheda-kpi-val">Non disponibile</div>
+          <div class="scheda-kpi-sub">Non determinabile dai dati attuali</div>
+        </div>
+      </div>
+
+      ${materialiCosti.length > 0 ? `
+        <div class="table-wrap" style="margin-bottom:8px">
+          <table class="data-table scheda-table">
+            <thead>
+              <tr><th>Fornitore individuato</th><th>Materiale / Voce</th><th>Q.tà / UM</th><th>Unit. netto</th><th>Totale imp.</th><th>Documento</th><th>Stato costo</th></tr>
+            </thead>
+            <tbody>${matCostiRows}</tbody>
+          </table>
+        </div>
+      ` : ''}
+
+      <div class="table-wrap">
+        <table id="tbl-acquisti" class="data-table scheda-table">
+          <thead>
+            <tr>
+              <th>Tipo</th><th>Numero</th><th>Data</th><th>Descrizione</th><th>Importo</th><th>Giobby</th>
+              <th class="col-ext">Fornitore / Esecutore</th><th class="col-ext">Fonte</th><th class="col-ext"></th>
+            </tr>
+          </thead>
+          <tbody>${acquistiRows || '<tr><td colspan="6" class="muted-small">Nessun documento di acquisto collegato</td></tr>'}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. MARGINALITÀ -->
+    <section class="scheda-section">
+      <div class="scheda-section-head">
+        <h4>📊 MARGINALITÀ</h4>
+        <span class="muted-small">Tutti i calcoli economici usano valori netti IVA (imponibile)</span>
+      </div>
+      <div class="scheda-kpi-grid">
+        <div class="scheda-kpi ${ricavoPrevisto === 0 ? 'scheda-kpi-warn' : ''}">
+          <div class="scheda-kpi-label">Ricavo previsto</div>
+          <div class="scheda-kpi-val">${fmtEur(ricavoPrevisto)}</div>
+          <div class="scheda-kpi-sub">Economico netto IVA · Genesy</div>
+        </div>
+        <div class="scheda-kpi ${!fatturatoImponibileCompleto ? 'scheda-kpi-warn' : ''}">
+          <div class="scheda-kpi-label">Ricavo effettivo netto IVA</div>
+          <div class="scheda-kpi-val">${fatturatoImponibile != null ? fmtEur(fatturatoImponibile) : 'Non disponibile'}</div>
+          <div class="scheda-kpi-sub">Lordo: ${fmtEur(fatturatoLordo)} · IVA: ${fatturatoIva != null ? fmtEur(fatturatoIva) : 'N/D'}</div>
+        </div>
+        <div class="scheda-kpi ${!hasVerifiedCosts && fatturatoLordo > 0 ? 'scheda-kpi-warn' : ''}">
+          <div class="scheda-kpi-label">Costi complessivi (netto IVA)</div>
+          <div class="scheda-kpi-val">${fmtEur(totaleCosti)}</div>
+          <div class="scheda-kpi-sub">Documentati + Stimati + Posa</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Margine previsto</div>
+          <div class="scheda-kpi-val">${marginePrevistoDisplay}</div>
+          <div class="scheda-kpi-sub">Ricavo previsto − Costi</div>
+        </div>
+        <div class="scheda-kpi ${!hasVerifiedCosts && (fatturatoImponibile || 0) > 0 ? 'scheda-kpi-warn' : (hasVerifiedCosts && c.guadagno_realizzato != null && c.guadagno_realizzato >= 0 ? 'scheda-kpi-ok' : '')}">
+          <div class="scheda-kpi-label">Margine provvisorio</div>
+          <div class="scheda-kpi-val">${margineProvvisorioDisplay}</div>
+          <div class="scheda-kpi-sub">${margineProvvisorioSub}</div>
+        </div>
+        <div class="scheda-kpi ${margineEffettivoDeterminabile ? 'scheda-kpi-ok' : 'scheda-kpi-warn'}">
+          <div class="scheda-kpi-label">Margine effettivo</div>
+          <div class="scheda-kpi-val">${margineEffettivoDisplay}</div>
+          <div class="scheda-kpi-sub">${margineEffettivoSub}</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Saldo finanziario</div>
+          <div class="scheda-kpi-val">${saldoFinanziarioDisplay}</div>
+          <div class="scheda-kpi-sub">Da incassare: ${residuoIncassare != null ? fmtEur(residuoIncassare) : 'N/D'}</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Percentuale di marginalità</div>
+          <div class="scheda-kpi-val">${marginePctDisplay}</div>
+          <div class="scheda-kpi-sub">Su ricavo netto verificato</div>
+        </div>
+        <div class="scheda-kpi ${completezzaStato.cls === 'pill-ok' ? 'scheda-kpi-ok' : 'scheda-kpi-warn'}">
+          <div class="scheda-kpi-label">Completezza dei dati</div>
+          <div class="scheda-kpi-val">${completezzaStato.label}</div>
+          <div class="scheda-kpi-sub">Assoc.: ${assocStato.certe || 0} certe · ${assocStato.manuali || 0} man. · ${assocStato.da_verificare || 0} da verif.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEZIONI OPERATIVE ESPANDIBILI (INIZIALMENTE CHIUSE) -->
+    <details class="scheda-details">
+      <summary><span>➕ Inserimento manuale vendite</span><span class="muted-small">Apri per aggiungere</span></summary>
+      <div class="scheda-details-body">
+        <form id="form-manual-vendita" class="manual-add-row">
+          <select name="tipo">
+            <option value="FTV Manuale">FTV Manuale</option>
+            <option value="Acconto Manuale">Acconto</option>
+            <option value="Rettifica Vendita">Rettifica</option>
+          </select>
+          <input name="doc_number" type="text" placeholder="N° Doc" style="width:85px" />
+          <input name="doc_date" type="date" value="${new Date().toISOString().slice(0, 10)}" />
+          <input name="description" type="text" placeholder="Descrizione vendita mancante..." style="flex:1;min-width:150px" required />
+          <input name="amount" type="number" step="0.01" placeholder="Imponibile €" style="width:105px" required />
+          <label class="muted-small" style="display:inline-flex;gap:4px;align-items:center;"><input name="is_taxable" type="checkbox" checked /> Netto IVA</label>
+          <button class="btn-primary" type="submit" style="padding:5px 10px">+ Aggiungi Vendita</button>
+        </form>
+      </div>
+    </details>
+
+    <details class="scheda-details">
+      <summary><span>➕ Inserimento manuale costi</span><span class="muted-small">${(ftaExtras.length + ddtWarehouse.length) > 0 ? `${ftaExtras.length + ddtWarehouse.length} suggerimenti` : 'Apri per aggiungere'}</span></summary>
+      <div class="scheda-details-body">
+        ${ftaExtrasHtml}
+        <form id="form-manual-acquisto" class="manual-add-row">
+          <select name="tipo">
+            <option value="FTA Manuale">FTA / Fattura Acquisto</option>
+            <option value="Materiale Manuale">Materiale</option>
+            <option value="Posa Manuale">Posa / Artigiano</option>
+            <option value="Trasporto / Altro">Trasporto / Altro</option>
+          </select>
+          <input name="doc_number" type="text" placeholder="N° Doc" style="width:85px" />
+          <input name="doc_date" type="date" value="${new Date().toISOString().slice(0, 10)}" />
+          <input name="partner" type="text" placeholder="Fornitore" style="width:130px" />
+          <input name="description" type="text" placeholder="Descrizione costo mancante..." style="flex:1;min-width:140px" required />
+          <input name="amount" type="number" step="0.01" placeholder="Imponibile €" style="width:105px" required />
+          <label class="muted-small" style="display:inline-flex;gap:4px;align-items:center;"><input name="is_taxable" type="checkbox" checked /> Netto IVA</label>
+          <button class="btn-primary" type="submit" style="padding:5px 10px">+ Aggiungi Costo</button>
+        </form>
+      </div>
+    </details>
+
+    <details id="det-doc-search" class="scheda-details">
+      <summary><span>🔍 Ricerca e associazione documenti</span><span class="muted-small">Fornitori, Fatture Cumulative &amp; INT-06</span></summary>
+      <div class="scheda-details-body">
+        <div style="margin:0 0 10px;padding:10px;border:1px solid rgba(59,130,246,0.28);background:rgba(59,130,246,0.06);border-radius:8px;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span style="font-size:12px;font-weight:600;">🔍 Cerca &amp; Riconcilia FTA Giobby:</span>
+            <input id="fta-search-input" type="search" placeholder="N° fattura, fornitore (es. Italwood) o cliente..." style="flex:1;min-width:200px;" />
+            <button id="btn-search-fta-giobby" type="button" class="btn-primary" style="padding:5px 10px;font-size:12px;">Cerca FTA</button>
+          </div>
+          <div id="fta-search-results" style="margin-top:8px;"></div>
+        </div>
+        <div id="int06-assoc-box" style="padding:10px;border:1px solid rgba(16,185,129,0.3);background:rgba(16,185,129,0.05);border-radius:8px;">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">
+            <input id="int06-supplier" type="search" placeholder="Fornitore (es. Italwood)..." style="width:165px;" />
+            <input id="int06-doc-search" type="search" placeholder="Articolo, descr., n° doc..." style="flex:1;min-width:170px;" />
+            <select id="int06-doc-type" style="width:115px;">
+              <option value="">Tutti i tipi</option>
+              <option value="FTA">FTA</option>
+              <option value="NCA">NCA</option>
+              <option value="OF">OF</option>
+              <option value="EM">EM</option>
+              <option value="DDT">DDT</option>
+              <option value="PARC-FORN">PARC-FORN</option>
+              <option value="FTV">FTV</option>
+              <option value="NCV">NCV</option>
+            </select>
+            <input id="int06-date-from" type="date" title="Dal" style="width:125px;" />
+            <input id="int06-date-to" type="date" title="Al" style="width:125px;" />
+            <input id="int06-min-amt" type="number" step="0.01" placeholder="Min €" style="width:80px;" />
+            <input id="int06-max-amt" type="number" step="0.01" placeholder="Max €" style="width:80px;" />
+            <label class="muted-small" style="display:inline-flex;gap:4px;align-items:center;"><input id="int06-pre2026" type="checkbox" /> Pre-2026</label>
+            <label class="muted-small" style="display:inline-flex;gap:4px;align-items:center;"><input id="int06-unlinked" type="checkbox" /> Solo non associati</label>
+            <button id="btn-int06-search" type="button" class="btn-primary" style="padding:5px 10px;font-size:12px;">Cerca Doc Giobby</button>
+          </div>
+          <div id="int06-search-results" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="scheda-details">
+      <summary><span>⚠ Proposte da confermare</span><span class="muted-small">${dubbieList.length} proposte · ${hubAssocs.length} assoc. manuali</span></summary>
+      <div class="scheda-details-body">
+        ${dubbieList.length > 0 ? `
+          <div style="margin-bottom:10px;">
+            <div style="font-size:12px;font-weight:600;margin-bottom:4px;">Proposte da verificare (${dubbieList.length} · senza attribuzione economica definitiva)</div>
+            <div class="table-wrap"><table class="data-table">
+              <thead><tr><th>Tipo</th><th>N°</th><th>Data</th><th>Controparte</th><th>Riferimento</th><th>Totale</th><th>Motivo</th><th>Azioni</th></tr></thead>
+              <tbody>
+                ${dubbieList.map(op => `
+                  <tr>
+                    <td><code>${escapeHtml(op.doc_type)}</code></td>
+                    <td>${escapeHtml(op.doc_number || '-')}</td>
+                    <td>${escapeHtml(op.doc_date || '-')}</td>
+                    <td>${escapeHtml(op.contact_name || '-')}</td>
+                    <td class="muted-small">${escapeHtml(op.reference || '-')}</td>
+                    <td>${fmtEur(op.total_amount)}</td>
+                    <td class="muted-small">${escapeHtml(op.motivo_dubbio || op.match_reason || '')}</td>
+                    <td style="white-space:nowrap">
+                      <button type="button" class="btn-primary btn-int06-confirm-prop" data-doc-id="${escapeHtml(op.id)}" data-doc-type="${escapeHtml(op.doc_type)}" data-doc-num="${escapeHtml(op.doc_number || '')}" data-doc-date="${escapeHtml(op.doc_date || '')}" data-partner="${escapeHtml(op.contact_name || '')}" data-ref="${escapeHtml(op.reference || '')}" data-amt="${Number(op.total_amount || 0)}" style="padding:2px 7px;font-size:11px">Conferma</button>
+                      <button type="button" class="btn-ghost btn-int06-reject-prop" data-doc-id="${escapeHtml(op.id)}" data-doc-type="${escapeHtml(op.doc_type)}" data-doc-num="${escapeHtml(op.doc_number || '')}" data-amt="${Number(op.total_amount || 0)}" style="padding:2px 7px;font-size:11px">Rifiuta</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table></div>
+          </div>
+        ` : '<p class="muted-small">Nessuna proposta dubbia in attesa di conferma.</p>'}
+        ${hubAssocs.length > 0 ? `
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:4px;">Associazioni Manuali Hub AI (${hubAssocs.length})</div>
+            <div class="table-wrap"><table class="data-table">
+              <thead><tr><th>Stato</th><th>Doc</th><th>Controparte</th><th>Quota</th><th>Motivazione</th><th>Autore / Data</th><th></th></tr></thead>
+              <tbody>
+                ${hubAssocs.map(ha => `
+                  <tr>
+                    <td><span class="${ha.status === 'active' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(ha.status)}</span></td>
+                    <td><code>${escapeHtml(ha.doc_type)} ${escapeHtml(ha.doc_number || ha.doc_id)}</code></td>
+                    <td>${escapeHtml(ha.partner || '-')}</td>
+                    <td>${fmtEur(ha.attributed_amount)} / ${fmtEur(ha.total_amount)}</td>
+                    <td class="muted-small">${escapeHtml(ha.status === 'revoked' ? (ha.revoke_reason || ha.reason) : ha.reason)}</td>
+                    <td class="muted-small">${escapeHtml(ha.author || '-')} · ${escapeHtml((ha.updated_at || '').slice(0, 10))}</td>
+                    <td>${ha.status === 'active' ? `<button type="button" class="btn-ghost btn-int06-revoke" data-assoc-id="${escapeHtml(ha.id)}" style="padding:2px 7px;font-size:11px">Revoca</button>` : ''}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table></div>
+          </div>
+        ` : ''}
+      </div>
+    </details>
+
+    <details class="scheda-details">
+      <summary><span>🔗 Accorpamento ordini</span><span class="muted-small">${mergedChildren.length} accorpati · ${candidates.length} disponibili</span></summary>
+      <div class="scheda-details-body">
+        ${mergeHtml || '<p class="muted-small">Nessun ordine accorpabile per questo cliente.</p>'}
+      </div>
+    </details>
+
+    <details class="scheda-details">
+      <summary><span>🚚 Altre funzioni operative</span><span class="muted-small">${logisticaDocs.length} OC/OF · ${ddts.length} DDT · Analisi AI</span></summary>
+      <div class="scheda-details-body">
+        ${excludedHtml}
+        ${logisticaDocs.length > 0 ? `
+          <div class="table-wrap" style="margin-bottom:10px">
+            <table class="data-table">
+              <thead><tr><th>Tipo</th><th>N° Doc</th><th>Data</th><th>Controparte</th><th>Riferimento</th><th>Stato</th><th>Ambito</th><th></th></tr></thead>
+              <tbody>${logisticaRows}</tbody>
+            </table>
+          </div>
+        ` : ''}
+        ${ddtHtml}
+        <div style="margin-top:10px;text-align:right">
+          <button id="btn-ask-ai-detail" class="btn-primary" type="button">🤖 Chiedi analisi completa all'AI</button>
+        </div>
+      </div>
+    </details>
   `;
+
+  $('#marg-detail-body').querySelectorAll('.btn-toggle-ext').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tbl = document.getElementById(btn.dataset.target);
+      if (!tbl) return;
+      const shown = tbl.classList.toggle('show-ext');
+      btn.textContent = shown ? 'Nascondi dettagli' : 'Mostra dettagli';
+    });
+  });
 
   $('#btn-search-fta-giobby')?.addEventListener('click', () => runMarginalitaFtaSearch(c));
   $('#fta-search-input')?.addEventListener('keydown', (e) => {
@@ -1440,47 +1767,160 @@ function renderCantiereEconomicModal(detail) {
 
   const runInt06DocSearch = async () => {
     const q = $('#int06-doc-search')?.value?.trim() || '';
+    const sup = $('#int06-supplier')?.value?.trim() || '';
     const dt = $('#int06-doc-type')?.value || '';
+    const dFrom = $('#int06-date-from')?.value || '';
+    const dTo = $('#int06-date-to')?.value || '';
+    const minA = $('#int06-min-amt')?.value || '';
+    const maxA = $('#int06-max-amt')?.value || '';
     const pre = $('#int06-pre2026')?.checked ? '1' : '0';
     const unl = $('#int06-unlinked')?.checked ? '1' : '0';
     const box = $('#int06-search-results');
     if (!box) return;
     box.innerHTML = '<div class="muted-small">Ricerca documenti Giobby...</div>';
     try {
-      const res = await api(`/api/hub/cantiere-economico/search-docs?q=${encodeURIComponent(q)}&doc_type=${encodeURIComponent(dt)}&pre2026=${pre}&unlinked=${unl}`);
+      const qs = new URLSearchParams({
+        q, supplier: sup, doc_type: dt, date_from: dFrom, date_to: dTo,
+        min_amount: minA, max_amount: maxA, cantiere_id: c.id, pre2026: pre, unlinked: unl
+      });
+      const res = await api(`/api/hub/cantiere-economico/search-docs?${qs.toString()}`);
       const docs = res.documents || [];
       if (docs.length === 0) {
         box.innerHTML = '<div class="muted-small">Nessun documento trovato con i filtri selezionati.</div>';
         return;
       }
       box.innerHTML = `
-        <div class="table-wrap"><table class="data-table">
-          <thead><tr><th>Tipo</th><th>N°</th><th>Data</th><th>Cliente/Fornitore</th><th>Riferimento</th><th>Imponibile</th><th>Totale</th><th>Residuo</th><th>Quota € / Associa</th></tr></thead>
+        <div class="table-wrap"><table class="data-table scheda-table">
+          <thead><tr><th>Tipo</th><th>N°</th><th>Data</th><th>Fornitore / Cliente</th><th>Riferimento</th><th>Imponibile orig.</th><th>Già attr.</th><th>Attr. qui</th><th>Residuo</th><th>Quota imp. € / Righe</th></tr></thead>
           <tbody>
-            ${docs.map(d => `
-              <tr>
-                <td><code>${escapeHtml(d.doc_type)}</code></td>
-                <td>${escapeHtml(d.doc_number || '-')}</td>
-                <td>${escapeHtml(d.doc_date || '-')}</td>
-                <td>${escapeHtml(d.contact_name || '-')}</td>
-                <td class="muted-small">${escapeHtml(d.reference || '-')}</td>
-                <td>${d.taxable_amount != null ? fmtEur(d.taxable_amount) : '-'}</td>
-                <td>${fmtEur(d.total_amount)}</td>
-                <td>${fmtEur(d.remaining_amount)} ${d.existing_associations?.length ? `<span class="muted-small">(${d.existing_associations.length} link)</span>` : ''}</td>
-                <td style="white-space:nowrap">
-                  <input class="int06-quota-inp" type="number" step="0.01" value="${Number(d.remaining_amount || d.total_amount || 0)}" style="width:80px" />
-                  <button type="button" class="btn-primary btn-int06-link-doc" data-doc-id="${escapeHtml(d.doc_id)}" data-giobby-id="${escapeHtml(d.giobby_id)}" data-doc-type="${escapeHtml(d.doc_type)}" data-doc-num="${escapeHtml(d.doc_number)}" data-doc-date="${escapeHtml(d.doc_date)}" data-partner="${escapeHtml(d.contact_name)}" data-ref="${escapeHtml(d.reference)}" data-sede="${escapeHtml(d.sede_code)}" data-taxable="${d.taxable_amount ?? ''}" data-total="${Number(d.total_amount || 0)}" style="padding:2px 8px;font-size:11px">Associa</button>
-                </td>
-              </tr>
-            `).join('')}
+            ${docs.map((d, dIdx) => {
+              const impOrig = d.imponibile_originale != null ? d.imponibile_originale : d.total_amount;
+              const commAttrTxt = (d.commesse_attribuite || []).map(ca => `${escapeHtml(ca.codice)}${ca.amount != null ? ` (${fmtEur(ca.amount)})` : ''}`).join(', ');
+              const hasRows = Array.isArray(d.rows) && d.rows.length > 0;
+              return `
+                <tr>
+                  <td><code>${escapeHtml(d.doc_type)}</code></td>
+                  <td>${escapeHtml(d.doc_number || '-')}</td>
+                  <td>${escapeHtml(d.doc_date || '-')}</td>
+                  <td>${escapeHtml(d.contact_name || '-')}</td>
+                  <td class="muted-small">${escapeHtml(d.reference || '-')}</td>
+                  <td>${d.taxable_amount != null ? fmtEur(d.taxable_amount) : `${fmtEur(d.total_amount)} <span class="muted-small">(da verif.)</span>`}</td>
+                  <td class="muted-small">${fmtEur(d.gia_attribuito || 0)}${commAttrTxt ? `<br><span style="font-size:10px">${commAttrTxt}</span>` : ''}</td>
+                  <td>${fmtEur(d.attribuito_corrente || 0)}</td>
+                  <td><b>${fmtEur(d.residuo_disponibile ?? d.remaining_amount ?? 0)}</b></td>
+                  <td style="white-space:nowrap">
+                    <input class="int06-quota-inp" type="number" step="0.01" value="${Number(d.residuo_disponibile ?? d.remaining_amount ?? impOrig ?? 0)}" style="width:80px" />
+                    <button type="button" class="btn-primary btn-int06-link-doc" data-doc-idx="${dIdx}" data-doc-id="${escapeHtml(d.doc_id)}" data-giobby-id="${escapeHtml(d.giobby_id)}" data-doc-type="${escapeHtml(d.doc_type)}" data-doc-num="${escapeHtml(d.doc_number)}" data-doc-date="${escapeHtml(d.doc_date)}" data-partner="${escapeHtml(d.contact_name)}" data-ref="${escapeHtml(d.reference)}" data-sede="${escapeHtml(d.sede_code)}" data-taxable="${d.taxable_amount ?? ''}" data-total="${Number(impOrig || 0)}" style="padding:2px 8px;font-size:11px">Associa</button>
+                    ${hasRows ? `<button type="button" class="btn-ghost btn-open-cumul-rows" data-doc-idx="${dIdx}" style="padding:2px 6px;font-size:11px" title="Associa singole righe o quantità parziali">Righe (${d.rows.length})</button>` : ''}
+                  </td>
+                </tr>
+                ${hasRows ? `
+                  <tr class="cumul-rows-tr hidden" data-doc-idx="${dIdx}">
+                    <td colspan="10" style="background:rgba(15,23,42,0.55);padding:8px">
+                      <div style="font-size:11.5px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+                        <span><b>Righe documento ${escapeHtml(d.doc_type)} ${escapeHtml(d.doc_number)}</b> · Imponibile orig.: <b>${fmtEur(impOrig)}</b> · Residuo disp.: <b>${fmtEur(d.residuo_disponibile ?? 0)}</b></span>
+                        <button type="button" class="btn-primary btn-confirm-cumul-rows" data-doc-idx="${dIdx}" style="padding:3px 9px;font-size:11px">Conferma righe selezionate</button>
+                      </div>
+                      <table class="data-table scheda-table">
+                        <thead><tr><th></th><th>Cod.</th><th>Articolo / Descrizione</th><th>Q.tà doc</th><th>Già attr.</th><th>Q.tà da attr.</th><th>Unit. netto</th><th>Quota imp. €</th></tr></thead>
+                        <tbody>
+                          ${d.rows.map(r => {
+                            const remQty = r.qty != null ? Math.max(0, Math.round((r.qty - (r.allocated_qty || 0)) * 100) / 100) : null;
+                            const remAmt = r.net_total != null ? Math.max(0, Math.round((r.net_total - (r.allocated_amount || 0)) * 100) / 100) : 0;
+                            const locked = (remQty !== null && remQty <= 0) || (r.net_total > 0 && remAmt <= 0);
+                            return `
+                              <tr>
+                                <td><input type="checkbox" class="cumul-row-chk" data-row-idx="${r.row_idx}" ${locked ? 'disabled' : ''} /></td>
+                                <td><code>${escapeHtml(r.code || '-')}</code></td>
+                                <td>${escapeHtml(r.description || '-')}</td>
+                                <td>${r.qty != null ? `${r.qty} ${escapeHtml(r.uom || '')}` : '-'}</td>
+                                <td class="muted-small">${r.allocated_qty > 0 || r.allocated_amount > 0 ? `${r.allocated_qty || ''} (€ ${Number(r.allocated_amount || 0).toFixed(2)}) · ${escapeHtml((r.allocated_commesse || []).join(', '))}` : '-'}</td>
+                                <td><input type="number" step="0.01" min="0" max="${remQty ?? ''}" value="${remQty ?? ''}" class="cumul-row-qty" data-unit="${r.unit_price_net ?? ''}" style="width:65px" ${locked ? 'disabled' : ''} /></td>
+                                <td>${r.unit_price_net != null ? fmtEur(r.unit_price_net) : '-'}</td>
+                                <td><input type="number" step="0.01" min="0" value="${remAmt}" class="cumul-row-amt" style="width:78px" ${locked ? 'disabled' : ''} /></td>
+                              </tr>
+                            `;
+                          }).join('')}
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                ` : ''}
+              `;
+            }).join('')}
           </tbody>
         </table></div>
       `;
+      box.querySelectorAll('.btn-open-cumul-rows').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tr = box.querySelector(`.cumul-rows-tr[data-doc-idx="${btn.dataset.docIdx}"]`);
+          if (tr) tr.classList.toggle('hidden');
+        });
+      });
+      box.querySelectorAll('.cumul-row-qty').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const unit = Number(inp.dataset.unit);
+          const amtInp = inp.closest('tr')?.querySelector('.cumul-row-amt');
+          if (amtInp && Number.isFinite(unit) && unit > 0) {
+            amtInp.value = String(Math.round((Number(inp.value) || 0) * unit * 100) / 100);
+          }
+        });
+      });
+      box.querySelectorAll('.btn-confirm-cumul-rows').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const d = docs[Number(btn.dataset.docIdx)];
+          const panel = box.querySelector(`.cumul-rows-tr[data-doc-idx="${btn.dataset.docIdx}"]`);
+          if (!d || !panel) return;
+          const rowAllocations = [];
+          panel.querySelectorAll('.cumul-row-chk:checked').forEach(chk => {
+            const tr = chk.closest('tr');
+            const row_idx = Number(chk.dataset.rowIdx);
+            const qtyVal = tr.querySelector('.cumul-row-qty')?.value;
+            const amtVal = Number(tr.querySelector('.cumul-row-amt')?.value || 0);
+            if (amtVal > 0) {
+              rowAllocations.push({
+                row_idx,
+                qty: qtyVal !== '' && qtyVal != null ? Number(qtyVal) : null,
+                amount: amtVal
+              });
+            }
+          });
+          if (rowAllocations.length === 0) return alert('Seleziona almeno una riga con importo imponibile > 0.');
+          const totalAttr = Math.round(rowAllocations.reduce((s, r) => s + r.amount, 0) * 100) / 100;
+          const reason = prompt(`Motivazione associazione (${rowAllocations.length} righe, € ${totalAttr.toFixed(2)}):`, 'Associazione righe fattura verificata');
+          if (!reason) return;
+          try {
+            const updated = await api('/api/hub/cantiere-economico/associate-doc', {
+              method: 'POST',
+              body: JSON.stringify({
+                cantiere_id: c.id,
+                doc_id: d.doc_id,
+                giobby_id: d.giobby_id,
+                doc_type: d.doc_type,
+                doc_number: d.doc_number,
+                doc_date: d.doc_date,
+                partner: d.contact_name,
+                reference: d.reference,
+                sede_code: d.sede_code,
+                taxable_amount: d.taxable_amount,
+                original_amount: d.imponibile_originale ?? d.total_amount,
+                attributed_amount: totalAttr,
+                row_allocations: rowAllocations,
+                doc_rows: d.rows,
+                status: 'active',
+                reason
+              })
+            });
+            renderCantiereEconomicModal(updated);
+            loadMarginalita();
+          } catch (err) { alert(err.message); }
+        });
+      });
       box.querySelectorAll('.btn-int06-link-doc').forEach(btn => {
         btn.addEventListener('click', async () => {
           const row = btn.closest('tr');
           const quota = Number(row?.querySelector('.int06-quota-inp')?.value || 0);
-          const reason = prompt('Motivazione associazione:', 'Associazione manuale verificata');
+          const reason = prompt('Motivazione associazione:', 'Associazione manuale quota imponibile verificata');
           if (!reason) return;
           try {
             const updated = await api('/api/hub/cantiere-economico/associate-doc', {
@@ -1514,6 +1954,45 @@ function renderCantiereEconomicModal(detail) {
   $('#btn-int06-search')?.addEventListener('click', runInt06DocSearch);
   $('#int06-doc-search')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); runInt06DocSearch(); }
+  });
+  $('#int06-supplier')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); runInt06DocSearch(); }
+  });
+  $('#btn-open-doc-search-direct')?.addEventListener('click', () => {
+    const det = document.getElementById('det-doc-search');
+    if (det) det.open = true;
+    const unlChk = $('#int06-unlinked');
+    if (unlChk) unlChk.checked = false;
+    runInt06DocSearch();
+    det?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  $('#marg-detail-body').querySelectorAll('.btn-search-supplier-docs').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const det = document.getElementById('det-doc-search');
+      if (det) det.open = true;
+      const supInp = $('#int06-supplier');
+      if (supInp) supInp.value = btn.dataset.supplier || '';
+      const unlChk = $('#int06-unlinked');
+      if (unlChk) unlChk.checked = false;
+      runInt06DocSearch();
+      det?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  });
+  $('#btn-add-supplier')?.addEventListener('click', async () => {
+    const name = $('#inp-add-supplier')?.value?.trim();
+    if (!name) return alert('Inserisci il nome del fornitore.');
+    const material_group = $('#inp-add-supplier-mat')?.value?.trim() || '';
+    const existing = (detail.fornitori_individuati || [])
+      .filter(s => s.manual)
+      .map(s => ({ name: s.name, material_group: (s.material_groups || [])[0] || '' }));
+    existing.push({ name, material_group });
+    try {
+      const updated = await api('/api/hub/cantiere-economico/suppliers', {
+        method: 'POST',
+        body: JSON.stringify({ cantiere_id: c.id, suppliers: existing })
+      });
+      renderCantiereEconomicModal(updated);
+    } catch (err) { alert(err.message); }
   });
 
   $('#btn-merge-commessa')?.addEventListener('click', async () => {
@@ -1573,6 +2052,7 @@ function renderCantiereEconomicModal(detail) {
             partner: fd.get('partner') || '',
             description: fd.get('description'),
             amount: Number(fd.get('amount')) || 0,
+            is_taxable: fd.get('is_taxable') === 'on',
             live_fta: true
           })
         });
