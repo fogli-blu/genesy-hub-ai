@@ -1654,9 +1654,11 @@ server.listen(PORT, HOST, () => {
       } catch {}
       if (needsSync) {
         await syncDirectGenesyAndGiobby(cfg).catch(() => null);
+        await new Promise(r => setTimeout(r, 3000));
       }
       try { autoArchivePaidSaldi(cfg); } catch {}
-      await warmGiobbyCache(cfg).catch(() => {});
+      const mem = process.memoryUsage();
+      console.log(`[boot] maintenance done | rss=${Math.round(mem.rss / 1048576)}MB heap=${Math.round(mem.heapUsed / 1048576)}MB`);
     });
   }, 5000);
   setInterval(() => {
