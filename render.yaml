@@ -11,6 +11,8 @@ services:
         value: 0.0.0.0
       - key: AI_FULL_CONTEXT
         value: "true"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
       - key: GROQ_API_KEY
         sync: false
       - key: GEMINI_API_KEY

@@ -1656,9 +1656,11 @@ server.listen(PORT, HOST, () => {
         const sr = await syncDirectGenesyAndGiobby(cfg).catch(() => null);
         const m1 = process.memoryUsage();
         console.log(`[boot] sync done ok=${Boolean(sr?.ok)} docs=${sr?.giobbyDocsCount || 0} rss=${Math.round(m1.rss / 1048576)}MB heap=${Math.round(m1.heapUsed / 1048576)}MB`);
-        await new Promise(r => setTimeout(r, 2000));
+        if (sr?.ok) {
+          await new Promise(r => setTimeout(r, 2000));
+          try { autoArchivePaidSaldi(cfg); } catch {}
+        }
       }
-      try { autoArchivePaidSaldi(cfg); } catch {}
       const mem = process.memoryUsage();
       console.log(`[boot] maintenance done | rss=${Math.round(mem.rss / 1048576)}MB heap=${Math.round(mem.heapUsed / 1048576)}MB`);
     });
