@@ -1601,6 +1601,11 @@ server.listen(PORT, HOST, () => {
     try { autoArchivePaidSaldi(cfg); } catch {}
   }, 1500);
   setTimeout(() => {
+    try {
+      const st = getCruscottoStatus(cfg);
+      const lastMs = Math.max(Date.parse(st?.lastSyncAt || '') || 0, Date.parse(st?.lastGiobbySyncAt || '') || 0);
+      if (st?.connected && lastMs > 0 && (Date.now() - lastMs) < 30 * 60 * 1000) return;
+    } catch {}
     syncDirectGenesyAndGiobby(cfg).then((r) => {
       if (r?.ok) try { autoArchivePaidSaldi(cfg); } catch {}
     }).catch(() => {});

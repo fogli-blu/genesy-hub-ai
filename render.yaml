@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: starter
     buildCommand: "node -v"
-    startCommand: "node server.js"
+    startCommand: "node --max-old-space-size=384 server.js"
     healthCheckPath: /api/health
     envVars:
       - key: HOST
