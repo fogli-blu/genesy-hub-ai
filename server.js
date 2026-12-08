@@ -101,14 +101,18 @@ import {
   mergeCommesse,
   unmergeCommessa,
   saveDdtProductAlias,
-  deleteDdtProductAlias
+  deleteDdtProductAlias,
+  saveHubDocAssociation,
+  revokeHubDocAssociation
 } from './lib/genesy-hub-store.js';
 import {
   computeMarginalitaAndCashflow,
   getCantiereEconomicDetail,
   listScadenzeWithStatus,
   getCalendarioPose,
-  listUnmappedActiveDdtRows
+  listUnmappedActiveDdtRows,
+  searchGiobbyDocsForAssociation,
+  getExistingDocAttributionTotal
 } from './lib/genesy-hub-engine.js';
 import { resetPurchasePriceCache } from './lib/connectors/purchase-prices.js';
 import { getGenesyStatistiche } from './lib/connectors/genesy-stats.js';
@@ -724,6 +728,36 @@ const server = http.createServer(async (req, res) => {
         const ok = restoreExcludedEconomicDoc(cid, did, config);
         const out = await getCantiereEconomicDetail(cid, { liveFta: false }, user, config);
         return sendJson(res, ok && out.ok ? 200 : 404, out);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/search-docs' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const docType = parsedUrl.searchParams.get('doc_type') || '';
+        const includePre2026 = parsedUrl.searchParams.get('pre2026') === '1' || parsedUrl.searchParams.get('pre2026') === 'true';
+        const onlyUnlinked = parsedUrl.searchParams.get('unlinked') === '1';
+        const out = searchGiobbyDocsForAssociation({ query: q, docType, includePre2026, onlyUnlinked, limit: 40 }, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/associate-doc' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const checkAccess = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
+        if (!checkAccess.ok) return sendJson(res, 403, { ok: false, error: checkAccess.error || 'Commessa non accessibile.' });
+        const existingAttributedTotal = getExistingDocAttributionTotal(body.doc_id, body.giobby_id, body.cantiere_id, config);
+        const saved = saveHubDocAssociation(body, user, config, { existingAttributedTotal });
+        if (!saved.ok) return sendJson(res, 400, saved);
+        const out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
+        return sendJson(res, out.ok ? 200 : 400, { ...out, association: saved.association });
+      }
+
+      if (urlPath === '/api/hub/cantiere-economico/revoke-doc' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const checkAccess = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
+        if (!checkAccess.ok) return sendJson(res, 403, { ok: false, error: checkAccess.error || 'Commessa non accessibile.' });
+        const rev = revokeHubDocAssociation(body.assoc_id, body.reason, user, config);
+        if (!rev.ok) return sendJson(res, 400, rev);
+        const out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
+        return sendJson(res, out.ok ? 200 : 400, { ...out, association: rev.association });
       }
 
       if (urlPath === '/api/hub/listini' && req.method === 'GET') {
