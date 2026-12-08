@@ -102,8 +102,9 @@ import {
   unmergeCommessa,
   saveDdtProductAlias,
   deleteDdtProductAlias,
-  saveHubDocAssociation,
-  revokeHubDocAssociation
+  saveHubDocAssociationAsync,
+  revokeHubDocAssociationAsync,
+  hydrateHubAssociationsFromDb
 } from './lib/genesy-hub-store.js';
 import {
   computeMarginalitaAndCashflow,
@@ -744,8 +745,8 @@ const server = http.createServer(async (req, res) => {
         const checkAccess = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
         if (!checkAccess.ok) return sendJson(res, 403, { ok: false, error: checkAccess.error || 'Commessa non accessibile.' });
         const existingAttributedTotal = getExistingDocAttributionTotal(body.doc_id, body.giobby_id, body.cantiere_id, config);
-        const saved = saveHubDocAssociation(body, user, config, { existingAttributedTotal });
-        if (!saved.ok) return sendJson(res, 400, saved);
+        const saved = await saveHubDocAssociationAsync(body, user, config, { existingAttributedTotal });
+        if (!saved.ok) return sendJson(res, saved.status || 400, saved);
         const out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
         return sendJson(res, out.ok ? 200 : 400, { ...out, association: saved.association });
       }
@@ -754,8 +755,8 @@ const server = http.createServer(async (req, res) => {
         const body = await readJsonBody(req);
         const checkAccess = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
         if (!checkAccess.ok) return sendJson(res, 403, { ok: false, error: checkAccess.error || 'Commessa non accessibile.' });
-        const rev = revokeHubDocAssociation(body.assoc_id, body.reason, user, config);
-        if (!rev.ok) return sendJson(res, 400, rev);
+        const rev = await revokeHubDocAssociationAsync(body.assoc_id, body.reason, user, config);
+        if (!rev.ok) return sendJson(res, rev.status || 400, rev);
         const out = await getCantiereEconomicDetail(body.cantiere_id, { liveFta: false }, user, config);
         return sendJson(res, out.ok ? 200 : 400, { ...out, association: rev.association });
       }
@@ -1630,6 +1631,7 @@ const PORT = Number(process.env.PORT || cfg.PORT) || 4180;
 const HOST = cfg.HOST || (process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
 server.listen(PORT, HOST, () => {
   console.log(`🚀 Hub AI Commesse & Cantieri avviato su http://${HOST}:${PORT}`);
+  hydrateHubAssociationsFromDb(cfg).catch(() => {});
   setTimeout(() => {
     warmGiobbyCache(cfg).catch(() => {});
     try { autoArchivePaidSaldi(cfg); } catch {}

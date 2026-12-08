@@ -37,3 +37,9 @@ services:
         sync: false
       - key: GENESY_PASSWORD
         sync: false
+      - key: HUB_SUPABASE_URL
+        sync: false
+      - key: HUB_SUPABASE_ANON_KEY
+        sync: false
+      - key: HUB_ASSOC_SECRET
+        sync: false
