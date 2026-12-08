@@ -1319,8 +1319,10 @@ function renderCantiereEconomicModal(detail) {
 
     const whLinks = Array.isArray(mc.warehouse_links) ? mc.warehouse_links : [];
     const whTotal = whLinks.reduce((s, wi) => s + (Number(wi.qty || 0) * Number(wi.unit_price_net || 0)), 0);
-    const whLinksHtml = `
-      <div class="wh-linked-section" data-mat-idx="${mIdx}" style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--border)">
+    const qtyBasis = Number(mc.qty_oc || mc.qty_ddt || mc.qty || 1) || 1;
+    const initTotalNet = mc.prezzo_unitario_netto != null ? Math.round(Number(mc.prezzo_unitario_netto) * qtyBasis * 100) / 100 : '';
+    const whLinkedBoxHtml = `
+      <div class="wh-linked-section" data-mat-idx="${mIdx}" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
           <span class="muted-small"><b>📦 Articoli di magazzino associati (<span class="wh-linked-count">${whLinks.length}</span>) · Totale netto: <span class="wh-linked-total">${fmtEur(whTotal)}</span></b></span>
           <div style="display:flex;gap:6px;align-items:center">
@@ -1348,7 +1350,7 @@ function renderCantiereEconomicModal(detail) {
                 `).join('')}
               </tbody>
             </table>
-          ` : '<div class="muted-small wh-empty-msg">Nessun articolo di magazzino associato. Usa la ricerca qui sotto per associarne uno o più.</div>'}
+          ` : '<div class="muted-small wh-empty-msg">Nessun articolo di magazzino associato. Cerca e clicca Associa per aggiungerne uno o più.</div>'}
         </div>
       </div>
     `;
@@ -1356,7 +1358,7 @@ function renderCantiereEconomicModal(detail) {
     return `
       <tr class="mat-main-row">
         <td>
-          <button type="button" class="btn-ghost btn-toggle-mat-row" data-mat-idx="${mIdx}" style="padding:1px 6px;font-size:11px;margin-right:4px" title="Espandi tracciabilità, DDT e corrispondenza">▸</button>
+          <button type="button" class="btn-ghost btn-toggle-mat-row" data-mat-idx="${mIdx}" style="padding:1px 6px;font-size:11px;margin-right:4px" title="Espandi tracciabilità, DDT e valorizzazione">▸</button>
           ${codePill}${escapeHtml(mc.materiale || '-')}
           <div class="muted-small" style="font-size:10px;margin-left:24px">${escapeHtml(mc.fornitore || '-')}</div>
         </td>
@@ -1371,7 +1373,7 @@ function renderCantiereEconomicModal(detail) {
           <div class="muted-small" style="font-size:10px">${mc.giobby_url ? `<a href="${escapeHtml(mc.giobby_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(mc.documento)} ↗</a>` : escapeHtml(mc.documento || '-')}</div>
         </td>
       </tr>
-      <tr class="mat-detail-tr hidden" data-mat-idx="${mIdx}">
+      <tr class="mat-detail-tr hidden" data-mat-idx="${mIdx}" data-qty-basis="${qtyBasis}">
         <td colspan="8" style="background:rgba(15,23,42,0.55);padding:10px 12px;font-size:11.5px">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:8px">
             <div>
@@ -1393,10 +1395,17 @@ function renderCantiereEconomicModal(detail) {
             </div>
           </div>
           ${ddtDetailHtml}
-          ${whLinksHtml}
-          <div style="padding-top:6px;margin-top:6px;border-top:1px dashed var(--border)">
+          ${whLinks.length > 0 ? `<div class="muted-small" style="margin-top:6px">📦 <b>Magazzino associato:</b> ${whLinks.length} articoli · Totale netto <b>${fmtEur(whTotal)}</b></div>` : ''}
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:8px;margin-top:8px;border-top:1px dashed var(--border)">
+            <button type="button" class="btn-primary btn-row-mode" data-mat-idx="${mIdx}" data-mode="wh" style="padding:4px 10px;font-size:11.5px">📦 Cerca in magazzino</button>
+            <button type="button" class="btn-primary btn-row-mode" data-mat-idx="${mIdx}" data-mode="purch" style="padding:4px 10px;font-size:11.5px">🧾 Cerca acquisti</button>
+            <button type="button" class="btn-primary btn-row-mode" data-mat-idx="${mIdx}" data-mode="manual" style="padding:4px 10px;font-size:11.5px">✏️ Inserisci costo manuale</button>
+            ${od.match_method === 'Corrispondenza confermata' && mc.alias_key ? `<button type="button" class="btn-ghost btn-revoke-mat-alias" data-alias-key="${escapeHtml(mc.alias_key)}" style="padding:3px 8px;font-size:11px;margin-left:auto">Revoca associazione</button>` : ''}
+          </div>
+
+          <div class="row-mode-panel hidden" data-mat-idx="${mIdx}" data-mode="wh" style="margin-top:8px;padding:8px;border:1px solid rgba(59,130,246,0.28);border-radius:6px;background:rgba(15,23,42,0.45)">
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-              <span class="muted-small">📦 <b>Cerca e associa articolo di magazzino:</b></span>
               <select class="wh-search-warehouse" style="padding:3px 7px;font-size:11.5px">
                 <option value="all">Tutti i magazzini</option>
                 <option value="G26">G26 (Giacenza 26)</option>
@@ -1405,26 +1414,52 @@ function renderCantiereEconomicModal(detail) {
                 <option value="ITALWOOD">ITALWOOD</option>
               </select>
               <input type="text" class="wh-search-q" value="${escapeHtml((mc.oc_desc || mc.internal_desc || mc.materiale || '').slice(0, 80))}" placeholder="Codice, descrizione o singole parole..." style="flex:1;min-width:180px;padding:3px 7px;font-size:11.5px" />
-              <button type="button" class="btn-primary btn-wh-search" data-mat-idx="${mIdx}" style="padding:3px 9px;font-size:11px">Cerca magazzino</button>
+              <button type="button" class="btn-primary btn-wh-search" data-mat-idx="${mIdx}" style="padding:3px 9px;font-size:11px">Cerca</button>
             </div>
             <div class="wh-search-results" data-mat-idx="${mIdx}" style="margin-top:6px"></div>
+            ${whLinkedBoxHtml}
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:6px;margin-top:6px;border-top:1px dashed var(--border);margin-bottom:6px">
-            <span class="muted-small">✏️ <b>Modifica / Salva:</b></span>
-            <input type="text" class="mat-edit-sup" value="${escapeHtml(od.supplier || (mc.fornitore !== 'Magazzino Interno' && mc.fornitore !== 'Da individuare' ? mc.fornitore : '') || '')}" placeholder="Fornitore" style="width:155px;padding:3px 7px;font-size:11.5px" />
-            <input type="number" step="0.01" min="0" class="mat-edit-price" value="${mc.prezzo_unitario_netto != null ? mc.prezzo_unitario_netto : ''}" placeholder="Prezzo netto €" style="width:105px;padding:3px 7px;font-size:11.5px" />
-            <input type="text" class="mat-edit-reason" value="${escapeHtml(od.reason || '')}" placeholder="Motivazione (es. listino / fattura)..." style="flex:1;min-width:150px;padding:3px 7px;font-size:11.5px" />
-            <button type="button" class="btn-primary btn-save-mat-row" data-mat-idx="${mIdx}" style="padding:3px 9px;font-size:11px">Salva e ricomprimi</button>
-            ${od.match_method === 'Corrispondenza confermata' && mc.alias_key ? `<button type="button" class="btn-ghost btn-revoke-mat-alias" data-alias-key="${escapeHtml(mc.alias_key)}" style="padding:3px 8px;font-size:11px">Revoca</button>` : ''}
-            <button type="button" class="btn-ghost btn-row-assoc-invoice" data-mat-idx="${mIdx}" style="padding:3px 8px;font-size:11px">📎 Associa fattura / quota</button>
+
+          <div class="row-mode-panel hidden" data-mat-idx="${mIdx}" data-mode="purch" style="margin-top:8px;padding:8px;border:1px solid rgba(16,185,129,0.28);border-radius:6px;background:rgba(15,23,42,0.45)">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <input type="text" class="mat-cand-q" value="${escapeHtml((mc.oc_desc || mc.internal_desc || mc.materiale || '').slice(0, 80))}" placeholder="Articolo, codice fornitore o dimensioni..." style="flex:1;min-width:180px;padding:3px 7px;font-size:11.5px" />
+              <input type="text" class="mat-cand-sup" value="${escapeHtml(od.supplier || (mc.fornitore !== 'Magazzino Interno' && mc.fornitore !== 'Da individuare' ? mc.fornitore : '') || '')}" placeholder="Fornitore (opz.)" style="width:155px;padding:3px 7px;font-size:11.5px" />
+              <button type="button" class="btn-primary btn-search-mat-cand" data-mat-idx="${mIdx}" data-uom="${escapeHtml(mc.uom || '')}" style="padding:3px 9px;font-size:11px">Cerca acquisti</button>
+            </div>
+            <div class="mat-cand-results" data-mat-idx="${mIdx}" style="margin-top:6px"></div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:6px;border-top:1px dashed var(--border)">
-            <span class="muted-small">🔎 <b>Cerca corrispondenza / prezzo:</b></span>
-            <input type="text" class="mat-cand-q" value="${escapeHtml((mc.oc_desc || mc.internal_desc || mc.materiale || '').slice(0, 80))}" style="flex:1;min-width:180px;padding:3px 7px;font-size:11.5px" />
-            <input type="text" class="mat-cand-sup" value="${escapeHtml(od.supplier || (mc.fornitore !== 'Magazzino Interno' && mc.fornitore !== 'Da individuare' ? mc.fornitore : '') || '')}" placeholder="Fornitore (opz.)" style="width:150px;padding:3px 7px;font-size:11.5px" />
-            <button type="button" class="btn-primary btn-search-mat-cand" data-mat-idx="${mIdx}" data-uom="${escapeHtml(mc.uom || '')}" style="padding:3px 9px;font-size:11px">Cerca prezzi / codici</button>
+
+          <div class="row-mode-panel hidden" data-mat-idx="${mIdx}" data-mode="manual" style="margin-top:8px;padding:8px;border:1px solid rgba(245,158,11,0.28);border-radius:6px;background:rgba(15,23,42,0.45)">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <label class="muted-small">Unit. netto € <input type="number" step="0.01" min="0" class="mat-edit-price" value="${mc.prezzo_unitario_netto != null ? mc.prezzo_unitario_netto : ''}" placeholder="0.00" style="width:92px;padding:3px 7px;font-size:11.5px" /></label>
+              <label class="muted-small">oppure Totale netto € <input type="number" step="0.01" min="0" class="mat-edit-total" value="${initTotalNet}" placeholder="0.00" style="width:98px;padding:3px 7px;font-size:11.5px" /></label>
+              <span class="badge-ok mat-manual-result" style="font-size:11px">Risultante: ${initTotalNet !== '' ? fmtEur(initTotalNet) : fmtEur(0)} (${qtyBasis} ${escapeHtml(mc.uom || 'NR')})</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+              <input type="text" class="mat-edit-sup" value="${escapeHtml(od.supplier || (mc.fornitore !== 'Magazzino Interno' && mc.fornitore !== 'Da individuare' ? mc.fornitore : '') || '')}" placeholder="Fornitore / Origine" style="width:165px;padding:3px 7px;font-size:11.5px" />
+              <input type="text" class="mat-edit-reason" value="${escapeHtml(od.reason || '')}" placeholder="Motivazione (es. listino, preventivo fornitore)..." style="flex:1;min-width:160px;padding:3px 7px;font-size:11.5px" />
+              <button type="button" class="btn-primary btn-save-mat-row" data-mat-idx="${mIdx}" style="padding:3px 9px;font-size:11px">Salva e ricomprimi</button>
+            </div>
           </div>
-          <div class="mat-cand-results" data-mat-idx="${mIdx}" style="margin-top:6px"></div>
+
+          <details class="row-adv-details" style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--border)">
+            <summary class="muted-small" style="cursor:pointer">⚙️ <b>Dettagli avanzati</b> — Quote fatture cumulative e righe documento</summary>
+            <div style="margin-top:6px">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+                <input type="text" class="row-adv-sup" value="${escapeHtml(od.supplier || (mc.fornitore !== 'Magazzino Interno' && mc.fornitore !== 'Da individuare' ? mc.fornitore : '') || '')}" placeholder="Fornitore..." style="width:155px;padding:3px 7px;font-size:11.5px" />
+                <input type="text" class="row-adv-q" value="${escapeHtml(od.doc_number || (mc.oc_desc || mc.materiale || '').slice(0, 40))}" placeholder="N° fattura/doc o articolo..." style="flex:1;min-width:160px;padding:3px 7px;font-size:11.5px" />
+                <select class="row-adv-dt" style="width:105px;padding:3px 6px;font-size:11.5px">
+                  <option value="FTA" selected>FTA</option>
+                  <option value="OF">OF</option>
+                  <option value="EM">EM</option>
+                  <option value="NCA">NCA</option>
+                  <option value="PARC-FORN">PARC-FORN</option>
+                </select>
+                <button type="button" class="btn-ghost btn-row-adv-search" data-mat-idx="${mIdx}" style="padding:3px 9px;font-size:11px">Cerca doc. acquisto</button>
+              </div>
+              <div class="row-adv-results" data-mat-idx="${mIdx}"></div>
+            </div>
+          </details>
         </td>
       </tr>
     `;
@@ -1756,7 +1791,7 @@ function renderCantiereEconomicModal(detail) {
     </details>
 
     <details id="det-doc-search" class="scheda-details">
-      <summary><span>🔍 Ricerca e associazione documenti</span><span class="muted-small">Fornitori, Fatture Cumulative &amp; INT-06</span></summary>
+      <summary><span>⚙️ Dettagli avanzati</span><span class="muted-small">Quote fatture cumulative &amp; ricerca documentale</span></summary>
       <div class="scheda-details-body">
         <div style="margin:0 0 10px;padding:10px;border:1px solid rgba(59,130,246,0.28);background:rgba(59,130,246,0.06);border-radius:8px;">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -1960,6 +1995,172 @@ function renderCantiereEconomicModal(detail) {
     });
   });
 
+  const renderCumulDocsTable = (box, docs) => {
+    if (!box) return;
+    if (!docs || docs.length === 0) {
+      box.innerHTML = '<div class="muted-small">Nessun documento di acquisto trovato con i filtri selezionati.</div>';
+      return;
+    }
+    box.innerHTML = `
+      <div class="table-wrap"><table class="data-table scheda-table">
+        <thead><tr><th>Tipo</th><th>N°</th><th>Data</th><th>Fornitore</th><th>Riferimento</th><th>Imponibile orig.</th><th>Già attr.</th><th>Attr. qui</th><th>Residuo</th><th>Quota imp. € / Righe</th></tr></thead>
+        <tbody>
+          ${docs.map((d, dIdx) => {
+            const impOrig = d.imponibile_originale != null ? d.imponibile_originale : d.total_amount;
+            const commAttrTxt = (d.commesse_attribuite || []).map(ca => `${escapeHtml(ca.codice)}${ca.amount != null ? ` (${fmtEur(ca.amount)})` : ''}`).join(', ');
+            const hasRows = Array.isArray(d.rows) && d.rows.length > 0;
+            return `
+              <tr>
+                <td><code>${escapeHtml(d.doc_type)}</code></td>
+                <td>${escapeHtml(d.doc_number || '-')}</td>
+                <td>${escapeHtml(d.doc_date || '-')}</td>
+                <td>${escapeHtml(d.contact_name || '-')}</td>
+                <td class="muted-small">${escapeHtml(d.reference || '-')}</td>
+                <td>${d.taxable_amount != null ? fmtEur(d.taxable_amount) : `${fmtEur(d.total_amount)} <span class="muted-small">(da verif.)</span>`}</td>
+                <td class="muted-small">${fmtEur(d.gia_attribuito || 0)}${commAttrTxt ? `<br><span style="font-size:10px">${commAttrTxt}</span>` : ''}</td>
+                <td>${fmtEur(d.attribuito_corrente || 0)}</td>
+                <td><b>${fmtEur(d.residuo_disponibile ?? d.remaining_amount ?? 0)}</b></td>
+                <td style="white-space:nowrap">
+                  <input class="int06-quota-inp" type="number" step="0.01" value="${Number(d.residuo_disponibile ?? d.remaining_amount ?? impOrig ?? 0)}" style="width:80px" />
+                  <button type="button" class="btn-primary btn-int06-link-doc" data-doc-idx="${dIdx}" data-doc-id="${escapeHtml(d.doc_id)}" data-giobby-id="${escapeHtml(d.giobby_id)}" data-doc-type="${escapeHtml(d.doc_type)}" data-doc-num="${escapeHtml(d.doc_number)}" data-doc-date="${escapeHtml(d.doc_date)}" data-partner="${escapeHtml(d.contact_name)}" data-ref="${escapeHtml(d.reference)}" data-sede="${escapeHtml(d.sede_code)}" data-taxable="${d.taxable_amount ?? ''}" data-total="${Number(impOrig || 0)}" style="padding:2px 8px;font-size:11px">Associa</button>
+                  ${hasRows ? `<button type="button" class="btn-ghost btn-open-cumul-rows" data-doc-idx="${dIdx}" style="padding:2px 6px;font-size:11px" title="Associa singole righe o quantità parziali">Righe (${d.rows.length})</button>` : ''}
+                </td>
+              </tr>
+              ${hasRows ? `
+                <tr class="cumul-rows-tr hidden" data-doc-idx="${dIdx}">
+                  <td colspan="10" style="background:rgba(15,23,42,0.55);padding:8px">
+                    <div style="font-size:11.5px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+                      <span><b>Righe documento ${escapeHtml(d.doc_type)} ${escapeHtml(d.doc_number)}</b> · Imponibile orig.: <b>${fmtEur(impOrig)}</b> · Residuo disp.: <b>${fmtEur(d.residuo_disponibile ?? 0)}</b></span>
+                      <button type="button" class="btn-primary btn-confirm-cumul-rows" data-doc-idx="${dIdx}" style="padding:3px 9px;font-size:11px">Conferma righe selezionate</button>
+                    </div>
+                    <table class="data-table scheda-table">
+                      <thead><tr><th></th><th>Cod.</th><th>Articolo / Descrizione</th><th>Q.tà doc</th><th>Già attr.</th><th>Q.tà da attr.</th><th>Unit. netto</th><th>Quota imp. €</th></tr></thead>
+                      <tbody>
+                        ${d.rows.map(r => {
+                          const remQty = r.qty != null ? Math.max(0, Math.round((r.qty - (r.allocated_qty || 0)) * 100) / 100) : null;
+                          const remAmt = r.net_total != null ? Math.max(0, Math.round((r.net_total - (r.allocated_amount || 0)) * 100) / 100) : 0;
+                          const locked = (remQty !== null && remQty <= 0) || (r.net_total > 0 && remAmt <= 0);
+                          return `
+                            <tr>
+                              <td><input type="checkbox" class="cumul-row-chk" data-row-idx="${r.row_idx}" ${locked ? 'disabled' : ''} /></td>
+                              <td><code>${escapeHtml(r.code || '-')}</code></td>
+                              <td>${escapeHtml(r.description || '-')}</td>
+                              <td>${r.qty != null ? `${r.qty} ${escapeHtml(r.uom || '')}` : '-'}</td>
+                              <td class="muted-small">${r.allocated_qty > 0 || r.allocated_amount > 0 ? `${r.allocated_qty || ''} (€ ${Number(r.allocated_amount || 0).toFixed(2)}) · ${escapeHtml((r.allocated_commesse || []).join(', '))}` : '-'}</td>
+                              <td><input type="number" step="0.01" min="0" max="${remQty ?? ''}" value="${remQty ?? ''}" class="cumul-row-qty" data-unit="${r.unit_price_net ?? ''}" style="width:65px" ${locked ? 'disabled' : ''} /></td>
+                              <td>${r.unit_price_net != null ? fmtEur(r.unit_price_net) : '-'}</td>
+                              <td><input type="number" step="0.01" min="0" value="${remAmt}" class="cumul-row-amt" style="width:78px" ${locked ? 'disabled' : ''} /></td>
+                            </tr>
+                          `;
+                        }).join('')}
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              ` : ''}
+            `;
+          }).join('')}
+        </tbody>
+      </table></div>
+    `;
+    box.querySelectorAll('.btn-open-cumul-rows').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tr = box.querySelector(`.cumul-rows-tr[data-doc-idx="${btn.dataset.docIdx}"]`);
+        if (tr) tr.classList.toggle('hidden');
+      });
+    });
+    box.querySelectorAll('.cumul-row-qty').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const unit = Number(inp.dataset.unit);
+        const amtInp = inp.closest('tr')?.querySelector('.cumul-row-amt');
+        if (amtInp && Number.isFinite(unit) && unit > 0) {
+          amtInp.value = String(Math.round((Number(inp.value) || 0) * unit * 100) / 100);
+        }
+      });
+    });
+    box.querySelectorAll('.btn-confirm-cumul-rows').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const d = docs[Number(btn.dataset.docIdx)];
+        const panel = box.querySelector(`.cumul-rows-tr[data-doc-idx="${btn.dataset.docIdx}"]`);
+        if (!d || !panel) return;
+        const rowAllocations = [];
+        panel.querySelectorAll('.cumul-row-chk:checked').forEach(chk => {
+          const tr = chk.closest('tr');
+          const row_idx = Number(chk.dataset.rowIdx);
+          const qtyVal = tr.querySelector('.cumul-row-qty')?.value;
+          const amtVal = Number(tr.querySelector('.cumul-row-amt')?.value || 0);
+          if (amtVal > 0) {
+            rowAllocations.push({
+              row_idx,
+              qty: qtyVal !== '' && qtyVal != null ? Number(qtyVal) : null,
+              amount: amtVal
+            });
+          }
+        });
+        if (rowAllocations.length === 0) return alert('Seleziona almeno una riga con importo imponibile > 0.');
+        const totalAttr = Math.round(rowAllocations.reduce((s, r) => s + r.amount, 0) * 100) / 100;
+        const reason = prompt(`Motivazione associazione (${rowAllocations.length} righe, € ${totalAttr.toFixed(2)}):`, 'Associazione righe fattura verificata');
+        if (!reason) return;
+        try {
+          const updated = await api('/api/hub/cantiere-economico/associate-doc', {
+            method: 'POST',
+            body: JSON.stringify({
+              cantiere_id: c.id,
+              doc_id: d.doc_id,
+              giobby_id: d.giobby_id,
+              doc_type: d.doc_type,
+              doc_number: d.doc_number,
+              doc_date: d.doc_date,
+              partner: d.contact_name,
+              reference: d.reference,
+              sede_code: d.sede_code,
+              taxable_amount: d.taxable_amount,
+              original_amount: d.imponibile_originale ?? d.total_amount,
+              attributed_amount: totalAttr,
+              row_allocations: rowAllocations,
+              doc_rows: d.rows,
+              status: 'active',
+              reason
+            })
+          });
+          renderCantiereEconomicModal(updated);
+          loadMarginalita();
+        } catch (err) { alert(err.message); }
+      });
+    });
+    box.querySelectorAll('.btn-int06-link-doc').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const row = btn.closest('tr');
+        const quota = Number(row?.querySelector('.int06-quota-inp')?.value || 0);
+        const reason = prompt('Motivazione associazione:', 'Associazione manuale quota imponibile verificata');
+        if (!reason) return;
+        try {
+          const updated = await api('/api/hub/cantiere-economico/associate-doc', {
+            method: 'POST',
+            body: JSON.stringify({
+              cantiere_id: c.id,
+              doc_id: btn.dataset.docId,
+              giobby_id: btn.dataset.giobbyId,
+              doc_type: btn.dataset.docType,
+              doc_number: btn.dataset.docNum,
+              doc_date: btn.dataset.docDate,
+              partner: btn.dataset.partner,
+              reference: btn.dataset.ref,
+              sede_code: btn.dataset.sede,
+              taxable_amount: btn.dataset.taxable !== '' ? Number(btn.dataset.taxable) : null,
+              original_amount: Number(btn.dataset.total || 0),
+              attributed_amount: quota,
+              status: 'active',
+              reason
+            })
+          });
+          renderCantiereEconomicModal(updated);
+          loadMarginalita();
+        } catch (err) { alert(err.message); }
+      });
+    });
+  };
+
   const runInt06DocSearch = async () => {
     const q = $('#int06-doc-search')?.value?.trim() || '';
     const sup = $('#int06-supplier')?.value?.trim() || '';
@@ -1979,169 +2180,7 @@ function renderCantiereEconomicModal(detail) {
         min_amount: minA, max_amount: maxA, cantiere_id: c.id, pre2026: pre, unlinked: unl
       });
       const res = await api(`/api/hub/cantiere-economico/search-docs?${qs.toString()}`);
-      const docs = res.documents || [];
-      if (docs.length === 0) {
-        box.innerHTML = '<div class="muted-small">Nessun documento trovato con i filtri selezionati.</div>';
-        return;
-      }
-      box.innerHTML = `
-        <div class="table-wrap"><table class="data-table scheda-table">
-          <thead><tr><th>Tipo</th><th>N°</th><th>Data</th><th>Fornitore / Cliente</th><th>Riferimento</th><th>Imponibile orig.</th><th>Già attr.</th><th>Attr. qui</th><th>Residuo</th><th>Quota imp. € / Righe</th></tr></thead>
-          <tbody>
-            ${docs.map((d, dIdx) => {
-              const impOrig = d.imponibile_originale != null ? d.imponibile_originale : d.total_amount;
-              const commAttrTxt = (d.commesse_attribuite || []).map(ca => `${escapeHtml(ca.codice)}${ca.amount != null ? ` (${fmtEur(ca.amount)})` : ''}`).join(', ');
-              const hasRows = Array.isArray(d.rows) && d.rows.length > 0;
-              return `
-                <tr>
-                  <td><code>${escapeHtml(d.doc_type)}</code></td>
-                  <td>${escapeHtml(d.doc_number || '-')}</td>
-                  <td>${escapeHtml(d.doc_date || '-')}</td>
-                  <td>${escapeHtml(d.contact_name || '-')}</td>
-                  <td class="muted-small">${escapeHtml(d.reference || '-')}</td>
-                  <td>${d.taxable_amount != null ? fmtEur(d.taxable_amount) : `${fmtEur(d.total_amount)} <span class="muted-small">(da verif.)</span>`}</td>
-                  <td class="muted-small">${fmtEur(d.gia_attribuito || 0)}${commAttrTxt ? `<br><span style="font-size:10px">${commAttrTxt}</span>` : ''}</td>
-                  <td>${fmtEur(d.attribuito_corrente || 0)}</td>
-                  <td><b>${fmtEur(d.residuo_disponibile ?? d.remaining_amount ?? 0)}</b></td>
-                  <td style="white-space:nowrap">
-                    <input class="int06-quota-inp" type="number" step="0.01" value="${Number(d.residuo_disponibile ?? d.remaining_amount ?? impOrig ?? 0)}" style="width:80px" />
-                    <button type="button" class="btn-primary btn-int06-link-doc" data-doc-idx="${dIdx}" data-doc-id="${escapeHtml(d.doc_id)}" data-giobby-id="${escapeHtml(d.giobby_id)}" data-doc-type="${escapeHtml(d.doc_type)}" data-doc-num="${escapeHtml(d.doc_number)}" data-doc-date="${escapeHtml(d.doc_date)}" data-partner="${escapeHtml(d.contact_name)}" data-ref="${escapeHtml(d.reference)}" data-sede="${escapeHtml(d.sede_code)}" data-taxable="${d.taxable_amount ?? ''}" data-total="${Number(impOrig || 0)}" style="padding:2px 8px;font-size:11px">Associa</button>
-                    ${hasRows ? `<button type="button" class="btn-ghost btn-open-cumul-rows" data-doc-idx="${dIdx}" style="padding:2px 6px;font-size:11px" title="Associa singole righe o quantità parziali">Righe (${d.rows.length})</button>` : ''}
-                  </td>
-                </tr>
-                ${hasRows ? `
-                  <tr class="cumul-rows-tr hidden" data-doc-idx="${dIdx}">
-                    <td colspan="10" style="background:rgba(15,23,42,0.55);padding:8px">
-                      <div style="font-size:11.5px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
-                        <span><b>Righe documento ${escapeHtml(d.doc_type)} ${escapeHtml(d.doc_number)}</b> · Imponibile orig.: <b>${fmtEur(impOrig)}</b> · Residuo disp.: <b>${fmtEur(d.residuo_disponibile ?? 0)}</b></span>
-                        <button type="button" class="btn-primary btn-confirm-cumul-rows" data-doc-idx="${dIdx}" style="padding:3px 9px;font-size:11px">Conferma righe selezionate</button>
-                      </div>
-                      <table class="data-table scheda-table">
-                        <thead><tr><th></th><th>Cod.</th><th>Articolo / Descrizione</th><th>Q.tà doc</th><th>Già attr.</th><th>Q.tà da attr.</th><th>Unit. netto</th><th>Quota imp. €</th></tr></thead>
-                        <tbody>
-                          ${d.rows.map(r => {
-                            const remQty = r.qty != null ? Math.max(0, Math.round((r.qty - (r.allocated_qty || 0)) * 100) / 100) : null;
-                            const remAmt = r.net_total != null ? Math.max(0, Math.round((r.net_total - (r.allocated_amount || 0)) * 100) / 100) : 0;
-                            const locked = (remQty !== null && remQty <= 0) || (r.net_total > 0 && remAmt <= 0);
-                            return `
-                              <tr>
-                                <td><input type="checkbox" class="cumul-row-chk" data-row-idx="${r.row_idx}" ${locked ? 'disabled' : ''} /></td>
-                                <td><code>${escapeHtml(r.code || '-')}</code></td>
-                                <td>${escapeHtml(r.description || '-')}</td>
-                                <td>${r.qty != null ? `${r.qty} ${escapeHtml(r.uom || '')}` : '-'}</td>
-                                <td class="muted-small">${r.allocated_qty > 0 || r.allocated_amount > 0 ? `${r.allocated_qty || ''} (€ ${Number(r.allocated_amount || 0).toFixed(2)}) · ${escapeHtml((r.allocated_commesse || []).join(', '))}` : '-'}</td>
-                                <td><input type="number" step="0.01" min="0" max="${remQty ?? ''}" value="${remQty ?? ''}" class="cumul-row-qty" data-unit="${r.unit_price_net ?? ''}" style="width:65px" ${locked ? 'disabled' : ''} /></td>
-                                <td>${r.unit_price_net != null ? fmtEur(r.unit_price_net) : '-'}</td>
-                                <td><input type="number" step="0.01" min="0" value="${remAmt}" class="cumul-row-amt" style="width:78px" ${locked ? 'disabled' : ''} /></td>
-                              </tr>
-                            `;
-                          }).join('')}
-                        </tbody>
-                      </table>
-                    </td>
-                  </tr>
-                ` : ''}
-              `;
-            }).join('')}
-          </tbody>
-        </table></div>
-      `;
-      box.querySelectorAll('.btn-open-cumul-rows').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const tr = box.querySelector(`.cumul-rows-tr[data-doc-idx="${btn.dataset.docIdx}"]`);
-          if (tr) tr.classList.toggle('hidden');
-        });
-      });
-      box.querySelectorAll('.cumul-row-qty').forEach(inp => {
-        inp.addEventListener('input', () => {
-          const unit = Number(inp.dataset.unit);
-          const amtInp = inp.closest('tr')?.querySelector('.cumul-row-amt');
-          if (amtInp && Number.isFinite(unit) && unit > 0) {
-            amtInp.value = String(Math.round((Number(inp.value) || 0) * unit * 100) / 100);
-          }
-        });
-      });
-      box.querySelectorAll('.btn-confirm-cumul-rows').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const d = docs[Number(btn.dataset.docIdx)];
-          const panel = box.querySelector(`.cumul-rows-tr[data-doc-idx="${btn.dataset.docIdx}"]`);
-          if (!d || !panel) return;
-          const rowAllocations = [];
-          panel.querySelectorAll('.cumul-row-chk:checked').forEach(chk => {
-            const tr = chk.closest('tr');
-            const row_idx = Number(chk.dataset.rowIdx);
-            const qtyVal = tr.querySelector('.cumul-row-qty')?.value;
-            const amtVal = Number(tr.querySelector('.cumul-row-amt')?.value || 0);
-            if (amtVal > 0) {
-              rowAllocations.push({
-                row_idx,
-                qty: qtyVal !== '' && qtyVal != null ? Number(qtyVal) : null,
-                amount: amtVal
-              });
-            }
-          });
-          if (rowAllocations.length === 0) return alert('Seleziona almeno una riga con importo imponibile > 0.');
-          const totalAttr = Math.round(rowAllocations.reduce((s, r) => s + r.amount, 0) * 100) / 100;
-          const reason = prompt(`Motivazione associazione (${rowAllocations.length} righe, € ${totalAttr.toFixed(2)}):`, 'Associazione righe fattura verificata');
-          if (!reason) return;
-          try {
-            const updated = await api('/api/hub/cantiere-economico/associate-doc', {
-              method: 'POST',
-              body: JSON.stringify({
-                cantiere_id: c.id,
-                doc_id: d.doc_id,
-                giobby_id: d.giobby_id,
-                doc_type: d.doc_type,
-                doc_number: d.doc_number,
-                doc_date: d.doc_date,
-                partner: d.contact_name,
-                reference: d.reference,
-                sede_code: d.sede_code,
-                taxable_amount: d.taxable_amount,
-                original_amount: d.imponibile_originale ?? d.total_amount,
-                attributed_amount: totalAttr,
-                row_allocations: rowAllocations,
-                doc_rows: d.rows,
-                status: 'active',
-                reason
-              })
-            });
-            renderCantiereEconomicModal(updated);
-            loadMarginalita();
-          } catch (err) { alert(err.message); }
-        });
-      });
-      box.querySelectorAll('.btn-int06-link-doc').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const row = btn.closest('tr');
-          const quota = Number(row?.querySelector('.int06-quota-inp')?.value || 0);
-          const reason = prompt('Motivazione associazione:', 'Associazione manuale quota imponibile verificata');
-          if (!reason) return;
-          try {
-            const updated = await api('/api/hub/cantiere-economico/associate-doc', {
-              method: 'POST',
-              body: JSON.stringify({
-                cantiere_id: c.id,
-                doc_id: btn.dataset.docId,
-                giobby_id: btn.dataset.giobbyId,
-                doc_type: btn.dataset.docType,
-                doc_number: btn.dataset.docNum,
-                doc_date: btn.dataset.docDate,
-                partner: btn.dataset.partner,
-                reference: btn.dataset.ref,
-                sede_code: btn.dataset.sede,
-                taxable_amount: btn.dataset.taxable !== '' ? Number(btn.dataset.taxable) : null,
-                original_amount: Number(btn.dataset.total || 0),
-                attributed_amount: quota,
-                status: 'active',
-                reason
-              })
-            });
-            renderCantiereEconomicModal(updated);
-            loadMarginalita();
-          } catch (err) { alert(err.message); }
-        });
-      });
+      renderCumulDocsTable(box, res.documents || []);
     } catch (err) {
       box.innerHTML = `<div class="badge-err">${escapeHtml(err.message)}</div>`;
     }
@@ -2212,21 +2251,72 @@ function renderCantiereEconomicModal(detail) {
       } catch (err) { alert(err.message); }
     });
   });
-  $('#marg-detail-body').querySelectorAll('.btn-row-assoc-invoice').forEach(btn => {
+  // Tre percorsi operativi nella riga espansa (Cerca in magazzino | Cerca acquisti | Inserisci costo manuale)
+  $('#marg-detail-body').querySelectorAll('.btn-row-mode').forEach(btn => {
     btn.addEventListener('click', () => {
-      const mIdx = Number(btn.dataset.matIdx);
+      const mIdx = btn.dataset.matIdx;
+      const mode = btn.dataset.mode;
       const detailRow = $('#marg-detail-body').querySelector(`.mat-detail-tr[data-mat-idx="${mIdx}"]`);
-      const sup = detailRow?.querySelector('.mat-edit-sup')?.value?.trim() || '';
-      const det = document.getElementById('det-doc-search');
-      if (det) det.open = true;
-      const supInp = $('#int06-supplier');
-      if (supInp) supInp.value = sup;
-      const unlChk = $('#int06-unlinked');
-      if (unlChk) unlChk.checked = false;
-      runInt06DocSearch();
-      det?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (!detailRow) return;
+      detailRow.querySelectorAll('.row-mode-panel').forEach(panel => {
+        if (panel.dataset.mode === mode) panel.classList.toggle('hidden');
+        else panel.classList.add('hidden');
+      });
     });
   });
+
+  $('#marg-detail-body').querySelectorAll('.mat-detail-tr').forEach(detailRow => {
+    const qtyBasis = Number(detailRow.dataset.qtyBasis || 1) || 1;
+    const priceInp = detailRow.querySelector('.mat-edit-price');
+    const totalInp = detailRow.querySelector('.mat-edit-total');
+    const resEl = detailRow.querySelector('.mat-manual-result');
+    const uomLabel = detailRow.querySelector('.btn-search-mat-cand')?.dataset?.uom || 'NR';
+    if (priceInp && totalInp && resEl) {
+      priceInp.addEventListener('input', () => {
+        const p = Number(priceInp.value);
+        if (Number.isFinite(p) && p >= 0 && priceInp.value !== '') {
+          const tot = Math.round(p * qtyBasis * 100) / 100;
+          totalInp.value = String(tot);
+          resEl.textContent = `Risultante: ${fmtEur(tot)} (${qtyBasis} ${uomLabel})`;
+        } else {
+          totalInp.value = '';
+          resEl.textContent = `Risultante: ${fmtEur(0)} (${qtyBasis} ${uomLabel})`;
+        }
+      });
+      totalInp.addEventListener('input', () => {
+        const t = Number(totalInp.value);
+        if (Number.isFinite(t) && t >= 0 && totalInp.value !== '') {
+          const u = Math.round((t / qtyBasis) * 1000) / 1000;
+          priceInp.value = String(u);
+          resEl.textContent = `Risultante: ${fmtEur(t)} (${qtyBasis} ${uomLabel} · ${fmtEur(u)}/cad)`;
+        } else {
+          priceInp.value = '';
+          resEl.textContent = `Risultante: ${fmtEur(0)} (${qtyBasis} ${uomLabel})`;
+        }
+      });
+    }
+  });
+
+  $('#marg-detail-body').querySelectorAll('.btn-row-adv-search').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const mIdx = btn.dataset.matIdx;
+      const detailRow = $('#marg-detail-body').querySelector(`.mat-detail-tr[data-mat-idx="${mIdx}"]`);
+      const advBox = detailRow?.querySelector('.row-adv-results');
+      if (!detailRow || !advBox) return;
+      const sup = detailRow.querySelector('.row-adv-sup')?.value?.trim() || '';
+      const q = detailRow.querySelector('.row-adv-q')?.value?.trim() || '';
+      const dt = detailRow.querySelector('.row-adv-dt')?.value || 'FTA';
+      advBox.innerHTML = '<div class="muted-small">Ricerca documenti di acquisto...</div>';
+      try {
+        const qs = new URLSearchParams({ q, supplier: sup, doc_type: dt, cantiere_id: c.id });
+        const res = await api(`/api/hub/cantiere-economico/search-docs?${qs.toString()}`);
+        renderCumulDocsTable(advBox, res.documents || []);
+      } catch (err) {
+        advBox.innerHTML = `<div class="badge-err">${escapeHtml(err.message)}</div>`;
+      }
+    });
+  });
+
   $('#marg-detail-body').querySelectorAll('.btn-search-mat-cand').forEach(btn => {
     btn.addEventListener('click', async () => {
       const mIdx = Number(btn.dataset.matIdx);
@@ -2237,38 +2327,38 @@ function renderCantiereEconomicModal(detail) {
       const q = detailRow.querySelector('.mat-cand-q')?.value?.trim() || '';
       const sup = detailRow.querySelector('.mat-cand-sup')?.value?.trim() || '';
       const uom = btn.dataset.uom || '';
-      resBox.innerHTML = '<div class="muted-small">Ricerca prezzi storici / listini...</div>';
+      resBox.innerHTML = '<div class="muted-small">Ricerca righe articolo nei documenti di acquisto...</div>';
       try {
         const res = await api(`/api/hub/cantiere-economico/search-article-prices?q=${encodeURIComponent(q)}&supplier=${encodeURIComponent(sup)}&uom=${encodeURIComponent(uom)}`);
         const cands = res.candidates || [];
         if (cands.length === 0) {
-          resBox.innerHTML = '<div class="muted-small">Nessun prezzo compatibile trovato con questi criteri. Prova a semplificare la descrizione o rimuovere il filtro fornitore.</div>';
+          resBox.innerHTML = '<div class="muted-small">Nessuna riga di acquisto trovata. Prova a semplificare la ricerca o rimuovere il filtro fornitore.</div>';
           return;
         }
         resBox.innerHTML = `
           <table class="data-table scheda-table">
-            <thead><tr><th>Fornitore</th><th>Cod.</th><th>Descrizione fornitore</th><th>Doc. / Fonte</th><th>Prezzo netto</th><th>UM</th><th></th></tr></thead>
+            <thead><tr><th>Articolo</th><th>Fornitore</th><th>Prezzo unit. netto</th><th>UM</th><th>Documento e Data</th><th>Azioni</th></tr></thead>
             <tbody>
               ${cands.slice(0, 12).map((cd, cIdx) => `
                 <tr>
+                  <td>${cd.origin_code ? `<code>${escapeHtml(cd.origin_code)}</code> ` : ''}${escapeHtml(cd.origin_desc || '-')}</td>
                   <td>${escapeHtml(cd.supplier || '-')}</td>
-                  <td><code>${escapeHtml(cd.origin_code || '-')}</code></td>
-                  <td>${escapeHtml(cd.origin_desc || '-')}</td>
-                  <td class="muted-small">${escapeHtml(cd.source || cd.origin_type || '')} ${cd.doc_date ? `(${escapeHtml(cd.doc_date)})` : ''}</td>
                   <td><b>${fmtEur(cd.price)}</b></td>
                   <td>${escapeHtml(cd.uom || '-')}</td>
-                  <td><button type="button" class="btn-primary btn-confirm-mat-alias" data-cidx="${cIdx}" style="padding:2px 7px;font-size:10.5px">Conferma corrispondenza</button></td>
+                  <td class="muted-small">${cd.giobby_url ? `<a href="${escapeHtml(cd.giobby_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(cd.doc_type || cd.origin_type || cd.source)} ${escapeHtml(cd.doc_number || '')} ↗</a>` : `${escapeHtml(cd.doc_type || cd.origin_type || cd.source)} ${escapeHtml(cd.doc_number || '')}`} ${cd.doc_date ? `(${escapeHtml(fmtDateIt(cd.doc_date))})` : ''}</td>
+                  <td style="white-space:nowrap">
+                    <button type="button" class="btn-primary btn-use-purch-price" data-cidx="${cIdx}" style="padding:2px 7px;font-size:10.5px">Utilizza prezzo</button>
+                    ${cd.doc_number ? `<button type="button" class="btn-ghost btn-assoc-purch-doc" data-cidx="${cIdx}" style="padding:2px 7px;font-size:10.5px">Associa acquisto</button>` : ''}
+                  </td>
                 </tr>
               `).join('')}
             </tbody>
           </table>
         `;
-        resBox.querySelectorAll('.btn-confirm-mat-alias').forEach(cbtn => {
+        resBox.querySelectorAll('.btn-use-purch-price').forEach(cbtn => {
           cbtn.addEventListener('click', async () => {
             const cd = cands[Number(cbtn.dataset.cidx)];
             if (!cd) return;
-            const reason = prompt('Motivazione corrispondenza articolo:', `Abbinato a ${cd.origin_desc || cd.source} (€ ${Number(cd.price).toFixed(2)})`);
-            if (!reason) return;
             try {
               const updated = await api('/api/hub/cantiere-economico/article-alias', {
                 method: 'POST',
@@ -2283,15 +2373,30 @@ function renderCantiereEconomicModal(detail) {
                   supplier_code: cd.origin_code || '',
                   supplier_desc: cd.origin_desc || '',
                   uom: cd.uom || mc.uom || '',
-                  origin_type: cd.origin_type || cd.source || '',
-                  origin_doc: cd.source || cd.doc_number || '',
+                  origin_type: cd.origin_type || 'Prezzo storico acquisto',
+                  origin_doc: `${cd.doc_type || ''} ${cd.doc_number || cd.source || ''}`.trim(),
                   unit_price: cd.price,
-                  reason
+                  reason: `Prezzo storico acquisto utilizzato (${cd.doc_type || cd.source} ${cd.doc_number || ''})`.trim()
                 })
               });
               renderCantiereEconomicModal(updated);
               loadMarginalita();
             } catch (err) { alert(err.message); }
+          });
+        });
+        resBox.querySelectorAll('.btn-assoc-purch-doc').forEach(abtn => {
+          abtn.addEventListener('click', async () => {
+            const cd = cands[Number(abtn.dataset.cidx)];
+            if (!cd) return;
+            const advDet = detailRow.querySelector('.row-adv-details');
+            if (advDet) advDet.open = true;
+            const advSup = detailRow.querySelector('.row-adv-sup');
+            const advQ = detailRow.querySelector('.row-adv-q');
+            const advDt = detailRow.querySelector('.row-adv-dt');
+            if (advSup) advSup.value = cd.supplier || '';
+            if (advQ) advQ.value = cd.doc_number || cd.origin_desc || '';
+            if (advDt && cd.doc_type) advDt.value = cd.doc_type;
+            detailRow.querySelector('.btn-row-adv-search')?.click();
           });
         });
       } catch (err) {
