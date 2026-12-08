@@ -1233,7 +1233,8 @@ function renderCantiereEconomicModal(detail) {
   const dubbieList = c.opzioni_dubbie || [];
   const hubAssocs = c.hub_doc_associations || [];
   const assocStato = c.associazioni_stato || {};
-  const completezzaStato = (ricavoPrevisto > 0 && hasVerifiedCosts && fatturatoImponibileCompleto && dubbieList.length === 0 && Number(c.costi_da_verificare || 0) === 0)
+  const hasMissingCosts = materialiCosti.some(m => m.stato_costo === 'Mancante');
+  const completezzaStato = (ricavoPrevisto > 0 && hasVerifiedCosts && !hasMissingCosts && fatturatoImponibileCompleto && dubbieList.length === 0 && Number(c.costi_da_verificare || 0) === 0)
     ? { label: 'Completa', cls: 'pill-ok' }
     : ((!hasVerifiedCosts && (fatturatoLordo > 0 || ricavoPrevisto > 0)) || (ricavoPrevisto === 0 && !hasVerifiedCosts))
       ? { label: 'Incompleta', cls: 'pill-warn' }
@@ -1268,8 +1269,8 @@ function renderCantiereEconomicModal(detail) {
     : (ricavoPrevisto > 0 && c.margine_pct != null ? `${Number(c.margine_pct).toFixed(1)}%` : 'Da verificare');
 
   const statoCostoBadge = (st) => {
-    if (st === 'Documentato') return '<span class="badge-ok">Documentato</span>';
-    if (st === 'Impegnato') return '<span class="badge-warn">Impegnato</span>';
+    if (st === 'Documentato' || st === 'Consuntivo') return `<span class="badge-ok">${escapeHtml(st)}</span>`;
+    if (st === 'Impegnato' || st === 'Parziale DDT' || st === 'Consuntivo DDT') return `<span class="badge-warn">${escapeHtml(st)}</span>`;
     if (st === 'Stimato') return '<span class="pill" style="font-size:10.5px;padding:1px 6px">Stimato</span>';
     if (st === 'Non materiale') return '<span class="muted-small">Non materiale</span>';
     if (st === 'Manuale') return '<span class="muted-small">Manuale</span>';
@@ -1280,40 +1281,73 @@ function renderCantiereEconomicModal(detail) {
     if (k === 'C') return 'C · Magazzino';
     return 'B · Stima storica (non impegna fattura)';
   };
-  const matCostiRows = materialiCosti.map((mc, mIdx) => {
+  const buildMatRowHtml = (mc, mIdx) => {
     const od = mc.origin_detail || {};
-    const qtySub = (mc.qty_genesy != null && mc.qty_oc != null && Number(mc.qty_genesy) !== Number(mc.qty_oc))
-      ? `<div class="muted-small" style="font-size:10px">Genesy: ${mc.qty_genesy} · OC: ${mc.qty_oc}</div>`
-      : '';
+    const ddtRefs = mc.ddt_refs || [];
     const codePill = mc.internal_code ? `<code>${escapeHtml(mc.internal_code)}</code> ` : '';
+    const qtyOcStr = mc.qty_oc != null
+      ? `${escapeHtml(String(mc.qty_oc))} ${escapeHtml(mc.uom || '')}`.trim()
+      : (mc.qty != null ? `${escapeHtml(String(mc.qty))} ${escapeHtml(mc.uom || '')} <span class="muted-small">(OC mancante)</span>`.trim() : '-');
+    const qtySub = (mc.qty_genesy != null && Number(mc.qty_genesy) !== Number(mc.qty_oc))
+      ? `<div class="muted-small" style="font-size:10px">Genesy: ${mc.qty_genesy}</div>`
+      : '';
+    const qtyDdtStr = Number(mc.qty_ddt || 0) !== 0
+      ? `${escapeHtml(String(mc.qty_ddt))} ${escapeHtml(mc.uom || '')}`.trim()
+      : '<span class="muted-small">0</span>';
+    const costPrev = Number(mc.costo_preventivo || 0);
+    const costAgg = Number(mc.costo_aggiornato ?? mc.costo_totale_imponibile ?? 0);
+    const scost = Number(mc.scostamento || 0);
+    const scostHtml = Math.abs(scost) >= 0.01
+      ? `<span class="${scost > 0 ? 'badge-err' : 'badge-ok'}">${scost > 0 ? '+' : ''}${fmtEur(scost)}</span>`
+      : '<span class="muted-small">€ 0,00</span>';
+    const ddtDetailHtml = ddtRefs.length > 0
+      ? `
+        <div style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--border)">
+          <div class="muted-small" style="margin-bottom:4px"><b>🚚 DDT di uscita associati (${ddtRefs.length}) · Consuntivo maturato: ${fmtEur(mc.costo_consuntivo_maturato || 0)} · Prev. residuo: ${fmtEur(mc.costo_preventivo_residuo || 0)}</b></div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${ddtRefs.map(dr => `
+              <span class="pill" style="font-size:11px">
+                ${dr.giobby_url ? `<a href="${escapeHtml(dr.giobby_url)}" target="_blank" rel="noopener noreferrer">DDT ${escapeHtml(dr.doc_number || '-')} ↗</a>` : `DDT ${escapeHtml(dr.doc_number || '-')}`}
+                ${dr.doc_date ? ` (${escapeHtml(fmtDateIt(dr.doc_date))})` : ''}:
+                <b>${dr.qty} ${escapeHtml(dr.uom || '')}</b> · ${fmtEur(dr.total)}
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      `
+      : `<div class="muted-small" style="margin-top:6px">Nessun DDT di uscita collegato a questa voce (mantenuto costo preventivo).</div>`;
+
     return `
       <tr class="mat-main-row">
         <td>
-          <button type="button" class="btn-ghost btn-toggle-mat-row" data-mat-idx="${mIdx}" style="padding:1px 6px;font-size:11px;margin-right:4px" title="Espandi tracciabilità e corrispondenza">▸</button>
-          ${escapeHtml(mc.fornitore || '-')}
+          <button type="button" class="btn-ghost btn-toggle-mat-row" data-mat-idx="${mIdx}" style="padding:1px 6px;font-size:11px;margin-right:4px" title="Espandi tracciabilità, DDT e corrispondenza">▸</button>
+          ${codePill}${escapeHtml(mc.materiale || '-')}
+          <div class="muted-small" style="font-size:10px;margin-left:24px">${escapeHtml(mc.fornitore || '-')}</div>
         </td>
-        <td>${codePill}${escapeHtml(mc.materiale || '-')}</td>
-        <td>${mc.qty != null ? `${escapeHtml(String(mc.qty))} ${escapeHtml(mc.uom || '')}`.trim() : '-'}${qtySub}</td>
+        <td>${qtyOcStr}${qtySub}</td>
+        <td>${qtyDdtStr}</td>
         <td>${mc.prezzo_unitario_netto != null ? fmtEur(mc.prezzo_unitario_netto) : '-'}</td>
-        <td><strong>${fmtEur(mc.costo_totale_imponibile)}</strong>${mc.taxable_verified ? '' : ' <span class="muted-small">(da verif.)</span>'}</td>
+        <td>${fmtEur(costPrev)}</td>
+        <td><strong>${fmtEur(costAgg)}</strong>${mc.taxable_verified ? '' : ' <span class="muted-small">(stima)</span>'}</td>
+        <td>${scostHtml}</td>
         <td>
-          <div>${mc.giobby_url ? `<a href="${escapeHtml(mc.giobby_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(mc.documento)} ↗</a>` : escapeHtml(mc.documento || '-')}</div>
-          <div class="muted-small" style="font-size:10px">${escapeHtml(attrKindLabel(mc.attribution_kind))}</div>
+          <div>${statoCostoBadge(mc.stato_costo)}</div>
+          <div class="muted-small" style="font-size:10px">${mc.giobby_url ? `<a href="${escapeHtml(mc.giobby_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(mc.documento)} ↗</a>` : escapeHtml(mc.documento || '-')}</div>
         </td>
-        <td>${statoCostoBadge(mc.stato_costo)}</td>
       </tr>
       <tr class="mat-detail-tr hidden" data-mat-idx="${mIdx}">
-        <td colspan="7" style="background:rgba(15,23,42,0.55);padding:10px 12px;font-size:11.5px">
+        <td colspan="8" style="background:rgba(15,23,42,0.55);padding:10px 12px;font-size:11.5px">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:8px">
             <div>
               <div class="muted-small"><b>Distinzione Codici &amp; Quantità</b></div>
               <div>Codice interno: <b>${escapeHtml(mc.internal_code || 'N/D')}</b> · Magazzino: <b>${escapeHtml(mc.warehouse_origin || '-')}</b></div>
               <div>Descr. interna: ${escapeHtml(mc.internal_desc || '-')}</div>
               ${mc.oc_desc ? `<div>Descr. OC Giobby: <b>${escapeHtml(mc.oc_desc)}</b></div>` : ''}
-              ${(mc.qty_genesy != null || mc.qty_oc != null) ? `<div>Q.tà Genesy: <b>${mc.qty_genesy ?? '-'}</b> · Q.tà OC Giobby: <b>${mc.qty_oc ?? '-'}</b> ${escapeHtml(mc.uom || '')}</div>` : ''}
+              <div>Q.tà Genesy: <b>${mc.qty_genesy ?? '-'}</b> · Q.tà OC: <b>${mc.qty_oc ?? 'Mancante'}</b> · Q.tà DDT: <b>${mc.qty_ddt ?? 0}</b> ${escapeHtml(mc.uom || '')}</div>
+              <div>Prev. orig.: <b>${fmtEur(costPrev)}</b> · Cons. maturato: <b>${fmtEur(mc.costo_consuntivo_maturato || 0)}</b> · Prev. residuo: <b>${fmtEur(mc.costo_preventivo_residuo || 0)}</b></div>
             </div>
             <div>
-              <div class="muted-small"><b>Origine Prezzo &amp; Tracciabilità</b></div>
+              <div class="muted-small"><b>Origine Prezzo &amp; Tracciabilità</b> · <span class="muted-small">${escapeHtml(attrKindLabel(mc.attribution_kind))}</span></div>
               <div>Tipo fonte: <b>${escapeHtml(od.origin_type || 'Fonte originale non disponibile')}</b></div>
               <div>Fornitore: <b>${escapeHtml(od.supplier || mc.fornitore || '-')}</b> · Doc.: <b>${escapeHtml(od.doc_number || '-')}</b> ${od.doc_date ? `del ${escapeHtml(fmtDateIt(od.doc_date))}` : ''} ${od.ddt_ref ? `(DDT ${escapeHtml(od.ddt_ref)})` : ''}</div>
               <div>Cod. fornitore: <b>${escapeHtml(od.origin_code || '-')}</b> · Descr. fornitore: ${escapeHtml(od.origin_desc || '-')}</div>
@@ -1322,7 +1356,8 @@ function renderCantiereEconomicModal(detail) {
               ${(od.author || od.reason) ? `<div class="muted-small">Autore: ${escapeHtml(od.author || '-')} · ${escapeHtml((od.updated_at || '').slice(0, 10))} · ${escapeHtml(od.reason || '')}</div>` : ''}
             </div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:6px;border-top:1px dashed var(--border);margin-bottom:6px">
+          ${ddtDetailHtml}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:6px;margin-top:6px;border-top:1px dashed var(--border);margin-bottom:6px">
             <span class="muted-small">✏️ <b>Modifica / Salva:</b></span>
             <input type="text" class="mat-edit-sup" value="${escapeHtml(od.supplier || (mc.fornitore !== 'Magazzino Interno' && mc.fornitore !== 'Da individuare' ? mc.fornitore : '') || '')}" placeholder="Fornitore" style="width:155px;padding:3px 7px;font-size:11.5px" />
             <input type="number" step="0.01" min="0" class="mat-edit-price" value="${mc.prezzo_unitario_netto != null ? mc.prezzo_unitario_netto : ''}" placeholder="Prezzo netto €" style="width:105px;padding:3px 7px;font-size:11.5px" />
@@ -1341,7 +1376,39 @@ function renderCantiereEconomicModal(detail) {
         </td>
       </tr>
     `;
-  }).join('');
+  };
+  const renderCostCategorySection = (title, catKey, defaultManualTipo) => {
+    const items = materialiCosti
+      .map((mc, idx) => ({ mc, idx }))
+      .filter(({ mc }) => (mc.cost_category || 'materiale_previsto') === catKey);
+    const subTot = items.reduce((s, { mc }) => s + (Number(mc.costo_aggiornato ?? mc.costo_totale_imponibile ?? 0)), 0);
+    return `
+      <div style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+          <span style="font-size:12.5px;font-weight:600">${title} (${items.length}) · <span class="muted-small">${fmtEur(subTot)}</span></span>
+          <button type="button" class="btn-ghost btn-add-cat-cost" data-tipo="${escapeHtml(defaultManualTipo)}" style="padding:2px 8px;font-size:11px">+ Aggiungi costo</button>
+        </div>
+        ${items.length > 0 ? `
+          <div class="table-wrap">
+            <table class="data-table scheda-table">
+              <thead>
+                <tr><th>Articolo / Fornitore</th><th>Q.tà OC</th><th>Q.tà DDT</th><th>Unit. netto</th><th>Prev. orig.</th><th>Aggiornato</th><th>Scostamento</th><th>Stato / Origine</th></tr>
+              </thead>
+              <tbody>${items.map(({ mc, idx }) => buildMatRowHtml(mc, idx)).join('')}</tbody>
+            </table>
+          </div>
+        ` : '<div class="muted-small" style="padding:4px 8px;border:1px dashed var(--border);border-radius:6px">Nessuna voce rilevata</div>'}
+      </div>
+    `;
+  };
+  const costSectionsHtml = [
+    renderCostCategorySection('🧱 Materiali previsti', 'materiale_previsto', 'Materiale Manuale'),
+    renderCostCategorySection('➕ Materiali extra preventivo', 'materiale_extra', 'Materiale Manuale'),
+    renderCostCategorySection('🛠️ Lavorazioni previste ed extra', 'lavorazione', 'Posa Manuale'),
+    renderCostCategorySection('👷 Manodopera interna', 'manodopera_interna', 'Posa Manuale'),
+    renderCostCategorySection('🤝 Manodopera esterna', 'manodopera_esterna', 'Posa Manuale'),
+    renderCostCategorySection('🚚 Altri costi di esecuzione', 'altri_costi', 'Trasporto / Altro')
+  ].join('');
 
   const ocVendite = vendite.filter(v => String(v.tipo || '').toUpperCase() === 'OC');
   const ocTopLinks = ocVendite.map(oc =>
@@ -1504,16 +1571,7 @@ function renderCantiereEconomicModal(detail) {
         </div>
       </div>
 
-      ${materialiCosti.length > 0 ? `
-        <div class="table-wrap" style="margin-bottom:8px">
-          <table class="data-table scheda-table">
-            <thead>
-              <tr><th>Fornitore individuato</th><th>Materiale / Voce</th><th>Q.tà / UM</th><th>Unit. netto</th><th>Totale imp.</th><th>Documento</th><th>Stato costo</th></tr>
-            </thead>
-            <tbody>${matCostiRows}</tbody>
-          </table>
-        </div>
-      ` : ''}
+      ${costSectionsHtml}
 
       <div class="table-wrap">
         <table id="tbl-acquisti" class="data-table scheda-table">
@@ -1536,32 +1594,57 @@ function renderCantiereEconomicModal(detail) {
       </div>
       <div class="scheda-kpi-grid">
         <div class="scheda-kpi ${ricavoPrevisto === 0 ? 'scheda-kpi-warn' : ''}">
-          <div class="scheda-kpi-label">Ricavo previsto</div>
+          <div class="scheda-kpi-label">Ricavo preventivato</div>
           <div class="scheda-kpi-val">${fmtEur(ricavoPrevisto)}</div>
           <div class="scheda-kpi-sub">Economico netto IVA · Genesy</div>
         </div>
-        <div class="scheda-kpi ${!fatturatoImponibileCompleto ? 'scheda-kpi-warn' : ''}">
-          <div class="scheda-kpi-label">Ricavo effettivo netto IVA</div>
-          <div class="scheda-kpi-val">${fatturatoImponibile != null ? fmtEur(fatturatoImponibile) : 'Non disponibile'}</div>
-          <div class="scheda-kpi-sub">Lordo: ${fmtEur(fatturatoLordo)} · IVA: ${fatturatoIva != null ? fmtEur(fatturatoIva) : 'N/D'}</div>
-        </div>
-        <div class="scheda-kpi ${!hasVerifiedCosts && fatturatoLordo > 0 ? 'scheda-kpi-warn' : ''}">
-          <div class="scheda-kpi-label">Costi complessivi (netto IVA)</div>
-          <div class="scheda-kpi-val">${fmtEur(totaleCosti)}</div>
-          <div class="scheda-kpi-sub">Documentati + Stimati + Posa</div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Ricavo aggiornato</div>
+          <div class="scheda-kpi-val">${fmtEur(c.ricavo_aggiornato ?? Math.max(ricavoPrevisto, fatturatoImponibile || 0))}</div>
+          <div class="scheda-kpi-sub">Fatt. netto: ${fatturatoImponibile != null ? fmtEur(fatturatoImponibile) : 'N/D'} · Lordo: ${fmtEur(fatturatoLordo)}</div>
         </div>
         <div class="scheda-kpi">
-          <div class="scheda-kpi-label">Margine previsto</div>
-          <div class="scheda-kpi-val">${marginePrevistoDisplay}</div>
-          <div class="scheda-kpi-sub">Ricavo previsto − Costi</div>
+          <div class="scheda-kpi-label">Costo preventivo originale</div>
+          <div class="scheda-kpi-val">${fmtEur(c.costo_preventivo_materiali || 0)}</div>
+          <div class="scheda-kpi-sub">Base preventivo invariata</div>
         </div>
-        <div class="scheda-kpi ${!hasVerifiedCosts && (fatturatoImponibile || 0) > 0 ? 'scheda-kpi-warn' : (hasVerifiedCosts && c.guadagno_realizzato != null && c.guadagno_realizzato >= 0 ? 'scheda-kpi-ok' : '')}">
-          <div class="scheda-kpi-label">Margine provvisorio</div>
-          <div class="scheda-kpi-val">${margineProvvisorioDisplay}</div>
-          <div class="scheda-kpi-sub">${margineProvvisorioSub}</div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Costo consuntivo maturato</div>
+          <div class="scheda-kpi-val">${fmtEur(c.costo_consuntivo_totale ?? c.costo_consuntivo_maturato ?? 0)}</div>
+          <div class="scheda-kpi-sub">DDT, FTA, manodopera e manuali</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Costo residuo previsto</div>
+          <div class="scheda-kpi-val">${fmtEur(c.costo_preventivo_residuo || 0)}</div>
+          <div class="scheda-kpi-sub">Da consegnare / completare</div>
+        </div>
+        <div class="scheda-kpi ${!hasVerifiedCosts && fatturatoLordo > 0 ? 'scheda-kpi-warn' : ''}">
+          <div class="scheda-kpi-label">Costo complessivo aggiornato</div>
+          <div class="scheda-kpi-val">${fmtEur(totaleCosti)}</div>
+          <div class="scheda-kpi-sub">Maturato + Residuo + Posa</div>
+        </div>
+        <div class="scheda-kpi ${Number(c.totale_costi_extra_preventivo || 0) > 0 ? 'scheda-kpi-warn' : ''}">
+          <div class="scheda-kpi-label">Totale costi extra preventivo</div>
+          <div class="scheda-kpi-val">${fmtEur(c.totale_costi_extra_preventivo || 0)}</div>
+          <div class="scheda-kpi-sub">Eccedenze, extra DDT e aggiunte</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Scostamento economico</div>
+          <div class="scheda-kpi-val">${Number(c.scostamento_materiali || 0) > 0 ? '+' : ''}${fmtEur(c.scostamento_materiali || 0)}</div>
+          <div class="scheda-kpi-sub">Aggiornato vs Preventivo orig.</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Marginalità preventivata</div>
+          <div class="scheda-kpi-val">${c.margine_preventivato != null ? fmtEur(c.margine_preventivato) : marginePrevistoDisplay}</div>
+          <div class="scheda-kpi-sub">Ricavo prev. − Costo prev. orig.</div>
+        </div>
+        <div class="scheda-kpi">
+          <div class="scheda-kpi-label">Marginalità aggiornata</div>
+          <div class="scheda-kpi-val">${c.margine_aggiornato != null ? fmtEur(c.margine_aggiornato) : margineProvvisorioDisplay}</div>
+          <div class="scheda-kpi-sub">Su costo complessivo aggiornato</div>
         </div>
         <div class="scheda-kpi ${margineEffettivoDeterminabile ? 'scheda-kpi-ok' : 'scheda-kpi-warn'}">
-          <div class="scheda-kpi-label">Margine effettivo</div>
+          <div class="scheda-kpi-label">Marginalità consuntiva finale</div>
           <div class="scheda-kpi-val">${margineEffettivoDisplay}</div>
           <div class="scheda-kpi-sub">${margineEffettivoSub}</div>
         </div>
@@ -1569,11 +1652,6 @@ function renderCantiereEconomicModal(detail) {
           <div class="scheda-kpi-label">Saldo finanziario</div>
           <div class="scheda-kpi-val">${saldoFinanziarioDisplay}</div>
           <div class="scheda-kpi-sub">Da incassare: ${residuoIncassare != null ? fmtEur(residuoIncassare) : 'N/D'}</div>
-        </div>
-        <div class="scheda-kpi">
-          <div class="scheda-kpi-label">Percentuale di marginalità</div>
-          <div class="scheda-kpi-val">${marginePctDisplay}</div>
-          <div class="scheda-kpi-sub">Su ricavo netto verificato</div>
         </div>
         <div class="scheda-kpi ${completezzaStato.cls === 'pill-ok' ? 'scheda-kpi-ok' : 'scheda-kpi-warn'}">
           <div class="scheda-kpi-label">Completezza dei dati</div>
@@ -1603,7 +1681,7 @@ function renderCantiereEconomicModal(detail) {
       </div>
     </details>
 
-    <details class="scheda-details">
+    <details id="det-manual-cost" class="scheda-details">
       <summary><span>➕ Inserimento manuale costi</span><span class="muted-small">${(ftaExtras.length + ddtWarehouse.length) > 0 ? `${ftaExtras.length + ddtWarehouse.length} suggerimenti` : 'Apri per aggiungere'}</span></summary>
       <div class="scheda-details-body">
         ${ftaExtrasHtml}
@@ -2022,6 +2100,15 @@ function renderCantiereEconomicModal(detail) {
   });
   $('#int06-supplier')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); runInt06DocSearch(); }
+  });
+  $('#marg-detail-body').querySelectorAll('.btn-add-cat-cost').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const det = document.getElementById('det-manual-cost');
+      if (det) det.open = true;
+      const sel = $('#form-manual-acquisto select[name="tipo"]');
+      if (sel && btn.dataset.tipo) sel.value = btn.dataset.tipo;
+      det?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
   });
   $('#marg-detail-body').querySelectorAll('.btn-toggle-mat-row').forEach(btn => {
     btn.addEventListener('click', () => {
