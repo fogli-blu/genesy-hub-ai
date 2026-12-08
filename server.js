@@ -21,13 +21,9 @@ import {
   getCruscottoKpis,
   searchCommesse,
   getCommessaDetail,
+  loadCruscottoStore,
   invalidateCruscottoCache
 } from './lib/connectors/cruscotto.js';
-import {
-  handleApiRequest as handleNcApiRequest,
-  DEFAULT_ADMIN_PIN as NC_DEFAULT_ADMIN_PIN,
-  DEFAULT_AGENT_PINS as NC_DEFAULT_AGENT_PINS
-} from './lib/nc/api-core.js';
 import { getCantieriStatus, searchCantieri, getCantiereDetail } from './lib/connectors/cantieri.js';
 import {
   getGiobbyLiveStatus,
@@ -84,7 +80,6 @@ import {
   addAnticipoFornitore,
   deleteAnticipoFornitore
 } from './lib/bilancio-competenza.js';
-import { searchGiobbyPurchaseInvoicesForModal } from './lib/nc/giobby-sync.js';
 import {
   readPillarStore,
   writePillarStore,
@@ -682,6 +677,7 @@ const server = http.createServer(async (req, res) => {
 
       if (urlPath === '/api/hub/cantiere-economico/search-fta' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
+        const { searchGiobbyPurchaseInvoicesForModal } = await import('./lib/nc/giobby-sync.js');
         const out = await searchGiobbyPurchaseInvoicesForModal(config, { query: q });
         return sendJson(res, out.ok ? 200 : 400, out);
       }
@@ -1526,6 +1522,11 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (urlPath.startsWith('/api/nc/')) {
+        const {
+          handleApiRequest: handleNcApiRequest,
+          DEFAULT_ADMIN_PIN: NC_DEFAULT_ADMIN_PIN,
+          DEFAULT_AGENT_PINS: NC_DEFAULT_AGENT_PINS
+        } = await import('./lib/nc/api-core.js');
         const ncSubPath = '/api/' + urlPath.slice('/api/nc/'.length);
         const perms = getEffectiveUserPermissions(user, config);
         const isPureAdmin = user.role === 'ADMIN' && (!perms.deptRole || perms.deptRole === 'ADMIN');
@@ -1554,6 +1555,8 @@ const server = http.createServer(async (req, res) => {
         const legacyNcPath = path.join(config.ANTIGRAVITY_ROOT || '', 'Nuovo Cruscotto', 'data', 'local_cruscotto.json');
         const snapPath = path.join(DATA_DIR, 'cloud_snapshot.json');
         const readNcStore = async () => {
+          const cached = loadCruscottoStore(config);
+          if (cached) return cached;
           const src = [hubStorePath, legacyNcPath, snapPath].find(p => p && fs.existsSync(p));
           if (!src) return null;
           try { return JSON.parse(fs.readFileSync(src, 'utf8')); } catch { return null; }
@@ -1620,13 +1623,19 @@ const server = http.createServer(async (req, res) => {
 });
 
 function autoArchivePaidSaldi(configObj) {
-  const m = computeMarginalitaAndCashflow({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, { role: 'ADMIN' }, configObj);
+  const m = computeMarginalitaAndCashflow({ limit: 2000, includeStoricoAi: false, includeDetailDocs: true }, { role: 'ADMIN' }, configObj);
   const scan = analyzePagamentiIntEstFromMarginalita(m, { fromYear: 2024, toYear: 2026, onlyEligible: true }, configObj);
   if (!scan?.ok) return { ok: false, archived_count: 0 };
   const toArchive = (scan.eligible_items || []).filter(x => SALDO_CODES.has(String(x.saldo_code || '').toUpperCase()));
   if (toArchive.length === 0) return { ok: true, archived_count: 0 };
   const res = archiveToStoricoAi(toArchive, { user: 'auto-saldo', label: 'Auto (INTSAL/ESTSAL pagato)' }, configObj);
   return { ok: true, archived_count: res.added?.length || 0 };
+}
+
+let maintenanceChain = Promise.resolve();
+function enqueueMaintenance(fn) {
+  maintenanceChain = maintenanceChain.then(() => fn()).catch(() => {});
+  return maintenanceChain;
 }
 
 const cfg = loadConfig();
@@ -1636,23 +1645,25 @@ server.listen(PORT, HOST, () => {
   console.log(`🚀 Hub AI Commesse & Cantieri avviato su http://${HOST}:${PORT}`);
   hydrateHubAssociationsFromDb(cfg).catch(() => {});
   setTimeout(() => {
-    warmGiobbyCache(cfg).catch(() => {});
-    try { autoArchivePaidSaldi(cfg); } catch {}
-  }, 1500);
-  setTimeout(() => {
-    try {
-      const st = getCruscottoStatus(cfg);
-      const lastMs = Math.max(Date.parse(st?.lastSyncAt || '') || 0, Date.parse(st?.lastGiobbySyncAt || '') || 0);
-      if (st?.connected && lastMs > 0 && (Date.now() - lastMs) < 30 * 60 * 1000) return;
-    } catch {}
-    syncDirectGenesyAndGiobby(cfg).then((r) => {
-      if (r?.ok) try { autoArchivePaidSaldi(cfg); } catch {}
-    }).catch(() => {});
-  }, 15000);
+    enqueueMaintenance(async () => {
+      let needsSync = true;
+      try {
+        const st = getCruscottoStatus(cfg);
+        const lastMs = Math.max(Date.parse(st?.lastSyncAt || '') || 0, Date.parse(st?.lastGiobbySyncAt || '') || 0);
+        if (st?.connected && lastMs > 0 && (Date.now() - lastMs) < 30 * 60 * 1000) needsSync = false;
+      } catch {}
+      if (needsSync) {
+        await syncDirectGenesyAndGiobby(cfg).catch(() => null);
+      }
+      try { autoArchivePaidSaldi(cfg); } catch {}
+      await warmGiobbyCache(cfg).catch(() => {});
+    });
+  }, 5000);
   setInterval(() => {
-    syncDirectGenesyAndGiobby(cfg).then((r) => {
+    enqueueMaintenance(async () => {
+      const r = await syncDirectGenesyAndGiobby(cfg).catch(() => null);
       if (r?.ok) try { autoArchivePaidSaldi(cfg); } catch {}
-    }).catch(() => {});
+    });
   }, 60 * 60 * 1000);
 });
 

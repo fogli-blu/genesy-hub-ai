@@ -442,7 +442,7 @@ async function enterApp(user) {
     : (effectiveVisible.includes('ai') ? 'ai' : (effectiveVisible[0] || prefs.defaultView));
   switchView(initialView);
   startTicketPolling();
-  await Promise.all([refreshStatus(), loadKpis(), loadExplorer()]);
+  await refreshStatus();
 }
 
 // Event Listeners
@@ -785,6 +785,7 @@ function switchView(view) {
   $('#view-cruscotto-op').classList.toggle('hidden', view !== 'cruscotto-op');
   $('#view-tickets')?.classList.toggle('hidden', view !== 'tickets');
 
+  if (view === 'ai') { loadKpis(); loadExplorer(); }
   if (view === 'marginalita') loadMarginalita();
   if (view === 'genesy-stats') loadGenesyStats();
   if (view === 'calendario-pose') loadCalendarioPose();
@@ -4592,7 +4593,9 @@ $('#btn-enable-notifs')?.addEventListener('click', async () => {
 function startTicketPolling() {
   if (tckPollTimer) clearInterval(tckPollTimer);
   pollTicketsInBackground();
-  tckPollTimer = setInterval(pollTicketsInBackground, 15000);
+  tckPollTimer = setInterval(() => {
+    if (!document.hidden) pollTicketsInBackground();
+  }, 45000);
 }
 
 function renderTicketsSummary(stats, storage) {
