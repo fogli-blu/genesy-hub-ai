@@ -804,15 +804,18 @@ async function loadMarginalita() {
   try {
     const data = await api(`/api/hub/marginalita?q=${encodeURIComponent(q)}&limit=60`);
     const s = data.summary || {};
+    const assocSum = s.associazioni_summary || {};
+    const hasPendingVerify = Number(s.totale_costi_da_verificare || 0) > 0 || Number(assocSum.associazioni_da_verificare || 0) > 0;
+    const margLabel = hasPendingVerify ? 'Margine (Provvisorio · Da Certificare)' : 'Margine Totale';
     $('#marg-summary').innerHTML = `
-      <div class="sum-card"><div class="sum-label">Cantieri</div><div class="sum-val">${s.totale_cantieri || 0}</div></div>
-      <div class="sum-card"><div class="sum-label">Ricavi Previsti</div><div class="sum-val">${fmtEur(s.totale_ricavi)}</div></div>
-      <div class="sum-card"><div class="sum-label">Materiali (OF)</div><div class="sum-val">${fmtEur(s.totale_costi_materiali)}</div></div>
-      <div class="sum-card"><div class="sum-label">Mat. DDT (Stima)</div><div class="sum-val">${fmtEur(s.totale_materiali_ddt)}</div></div>
-      <div class="sum-card"><div class="sum-label">Posa Interna</div><div class="sum-val">${fmtEur(s.totale_posa_interna)}</div></div>
-      <div class="sum-card"><div class="sum-label">Posa Artigiani</div><div class="sum-val">${fmtEur(s.totale_posa_artigiani)}</div></div>
-      <div class="sum-card"><div class="sum-label">Margine Totale</div><div class="sum-val badge-ok">${fmtEur(s.totale_margine)}</div></div>
-      <div class="sum-card"><div class="sum-label">Fatturato (FTV)</div><div class="sum-val">${fmtEur(s.totale_fatturato_ftv)}</div></div>
+      <div class="sum-card"><div class="sum-label">Ricavi Previsti (Genesy)</div><div class="sum-val">${fmtEur(s.totale_ricavi)}</div></div>
+      <div class="sum-card"><div class="sum-label">Fatturato Certo (Giobby)</div><div class="sum-val">${fmtEur(s.totale_fatturato_ftv)}</div></div>
+      <div class="sum-card"><div class="sum-label">Costi Documentati</div><div class="sum-val">${fmtEur(s.totale_costi_documentati)}</div></div>
+      <div class="sum-card"><div class="sum-label">Impegni OF</div><div class="sum-val">${fmtEur(s.totale_impegni_of)}</div></div>
+      <div class="sum-card"><div class="sum-label">Costi Stimati (DDT/Listino)</div><div class="sum-val">${fmtEur(s.totale_costi_stimati)}</div></div>
+      <div class="sum-card"><div class="sum-label">Costi Manuali</div><div class="sum-val">${fmtEur(s.totale_costi_manuali)}</div></div>
+      <div class="sum-card"><div class="sum-label">Da Verificare (${assocSum.associazioni_da_verificare || 0} prop.)</div><div class="sum-val badge-warn">${fmtEur(s.totale_costi_da_verificare)}</div></div>
+      <div class="sum-card"><div class="sum-label">${margLabel}</div><div class="sum-val ${hasPendingVerify ? 'badge-warn' : 'badge-ok'}">${fmtEur(s.totale_margine)}</div></div>
     `;
     if (!data.cantieri || data.cantieri.length === 0) {
       tbody.innerHTML = '<tr><td colspan="11">Nessun cantiere trovato.</td></tr>';
@@ -1262,6 +1265,80 @@ function renderCantiereEconomicModal(detail) {
       <div id="fta-search-results" style="margin-top:8px;"></div>
     </div>
 
+    <div id="int06-assoc-box" style="margin:8px 0 14px;padding:10px;border:1px solid rgba(16,185,129,0.3);background:rgba(16,185,129,0.05);border-radius:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <strong style="font-size:13px;">📎 INT-06 · Ricerca, Proposte &amp; Associazioni Documenti Giobby</strong>
+        <span class="muted-small">
+          Ricavi: <b>${fmtEur(c.ricavo_previsto)}</b> · Fatt. Certo: <b>${fmtEur(c.fatturato_ftv)}</b> ·
+          Doc.: <b>${fmtEur(c.costi_documentati)}</b> · Stimati: <b>${fmtEur(c.costi_stimati)}</b> ·
+          Manuali: <b>${fmtEur(c.costo_manuale)}</b> · Da verificare: <b>${fmtEur(c.costi_da_verificare)}</b>
+        </span>
+      </div>
+      ${(c.opzioni_dubbie || []).length > 0 ? `
+        <div style="margin-bottom:10px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px;">⚠ Proposte da verificare (${c.opzioni_dubbie.length} · senza attribuzione economica definitiva)</div>
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Tipo</th><th>N°</th><th>Data</th><th>Controparte</th><th>Riferimento</th><th>Totale</th><th>Motivo</th><th>Azioni</th></tr></thead>
+            <tbody>
+              ${c.opzioni_dubbie.map(op => `
+                <tr>
+                  <td><code>${escapeHtml(op.doc_type)}</code></td>
+                  <td>${escapeHtml(op.doc_number || '-')}</td>
+                  <td>${escapeHtml(op.doc_date || '-')}</td>
+                  <td>${escapeHtml(op.contact_name || '-')}</td>
+                  <td class="muted-small">${escapeHtml(op.reference || '-')}</td>
+                  <td>${fmtEur(op.total_amount)}</td>
+                  <td class="muted-small">${escapeHtml(op.motivo_dubbio || op.match_reason || '')}</td>
+                  <td style="white-space:nowrap">
+                    <button type="button" class="btn-primary btn-int06-confirm-prop" data-doc-id="${escapeHtml(op.id)}" data-doc-type="${escapeHtml(op.doc_type)}" data-doc-num="${escapeHtml(op.doc_number || '')}" data-doc-date="${escapeHtml(op.doc_date || '')}" data-partner="${escapeHtml(op.contact_name || '')}" data-ref="${escapeHtml(op.reference || '')}" data-amt="${Number(op.total_amount || 0)}" style="padding:2px 7px;font-size:11px">Conferma</button>
+                    <button type="button" class="btn-ghost btn-int06-reject-prop" data-doc-id="${escapeHtml(op.id)}" data-doc-type="${escapeHtml(op.doc_type)}" data-doc-num="${escapeHtml(op.doc_number || '')}" data-amt="${Number(op.total_amount || 0)}" style="padding:2px 7px;font-size:11px">Rifiuta</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table></div>
+        </div>
+      ` : ''}
+      ${(c.hub_doc_associations || []).length > 0 ? `
+        <div style="margin-bottom:10px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:4px;">✅ Associazioni Manuali Hub AI (${(c.hub_doc_associations || []).length})</div>
+          <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>Stato</th><th>Doc</th><th>Controparte</th><th>Quota</th><th>Motivazione</th><th>Autore / Data</th><th></th></tr></thead>
+            <tbody>
+              ${(c.hub_doc_associations || []).map(ha => `
+                <tr>
+                  <td><span class="${ha.status === 'active' ? 'badge-ok' : 'badge-warn'}">${escapeHtml(ha.status)}</span></td>
+                  <td><code>${escapeHtml(ha.doc_type)} ${escapeHtml(ha.doc_number || ha.doc_id)}</code></td>
+                  <td>${escapeHtml(ha.partner || '-')}</td>
+                  <td>${fmtEur(ha.attributed_amount)} / ${fmtEur(ha.total_amount)}</td>
+                  <td class="muted-small">${escapeHtml(ha.status === 'revoked' ? (ha.revoke_reason || ha.reason) : ha.reason)}</td>
+                  <td class="muted-small">${escapeHtml(ha.author || '-')} · ${escapeHtml((ha.updated_at || '').slice(0, 10))}</td>
+                  <td>${ha.status === 'active' ? `<button type="button" class="btn-ghost btn-int06-revoke" data-assoc-id="${escapeHtml(ha.id)}" style="padding:2px 7px;font-size:11px">Revoca</button>` : ''}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table></div>
+        </div>
+      ` : ''}
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <input id="int06-doc-search" type="search" placeholder="Cerca doc Giobby (n°, cliente, fornitore, rif.)..." style="flex:1;min-width:190px;" />
+        <select id="int06-doc-type" style="width:120px;">
+          <option value="">Tutti i tipi</option>
+          <option value="FTV">FTV</option>
+          <option value="NCV">NCV</option>
+          <option value="FTA">FTA</option>
+          <option value="NCA">NCA</option>
+          <option value="PARC-FORN">PARC-FORN</option>
+          <option value="OF">OF</option>
+          <option value="DDT">DDT</option>
+        </select>
+        <label class="muted-small" style="display:inline-flex;gap:4px;align-items:center;"><input id="int06-pre2026" type="checkbox" /> Pre-2026</label>
+        <label class="muted-small" style="display:inline-flex;gap:4px;align-items:center;"><input id="int06-unlinked" type="checkbox" checked /> Solo non associati</label>
+        <button id="btn-int06-search" type="button" class="btn-primary" style="padding:5px 10px;font-size:12px;">Cerca Doc Giobby</button>
+      </div>
+      <div id="int06-search-results" style="margin-top:8px;"></div>
+    </div>
+
     <div class="econ-section-head">
       <h4>🚚 Logistica &amp; Ordini (${logisticaDocs.length} doc · ${ddts.length} DDT dettagliati)</h4>
       <span class="muted-small">Ordini (OC/OF) e DDT separati dai totali contabili</span>
@@ -1287,6 +1364,154 @@ function renderCantiereEconomicModal(detail) {
       e.preventDefault();
       runMarginalitaFtaSearch(c);
     }
+  });
+
+  // INT-06 handlers: conferma/rifiuta proposte, revoca, ricerca e associazione manuale
+  $('#marg-detail-body').querySelectorAll('.btn-int06-confirm-prop').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const defAmt = Number(btn.dataset.amt || 0);
+      const qStr = prompt('Importo da attribuire (€):', String(defAmt));
+      if (qStr === null) return;
+      const reason = prompt('Motivazione conferma:', 'Proposta verificata e confermata manualmente');
+      if (!reason) return;
+      try {
+        const updated = await api('/api/hub/cantiere-economico/associate-doc', {
+          method: 'POST',
+          body: JSON.stringify({
+            cantiere_id: c.id,
+            doc_id: btn.dataset.docId,
+            doc_type: btn.dataset.docType,
+            doc_number: btn.dataset.docNum,
+            doc_date: btn.dataset.docDate,
+            partner: btn.dataset.partner,
+            reference: btn.dataset.ref,
+            original_amount: defAmt,
+            attributed_amount: Number(qStr),
+            source: 'proposal_confirmed',
+            status: 'active',
+            reason
+          })
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) { alert(err.message); }
+    });
+  });
+
+  $('#marg-detail-body').querySelectorAll('.btn-int06-reject-prop').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const reason = prompt('Motivazione rifiuto proposta:', 'Non pertinente a questa commessa');
+      if (!reason) return;
+      try {
+        const updated = await api('/api/hub/cantiere-economico/associate-doc', {
+          method: 'POST',
+          body: JSON.stringify({
+            cantiere_id: c.id,
+            doc_id: btn.dataset.docId,
+            doc_type: btn.dataset.docType,
+            doc_number: btn.dataset.docNum,
+            original_amount: Number(btn.dataset.amt || 0),
+            status: 'rejected',
+            reason
+          })
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) { alert(err.message); }
+    });
+  });
+
+  $('#marg-detail-body').querySelectorAll('.btn-int06-revoke').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const reason = prompt('Motivazione revoca associazione:', 'Associazione errata revocata');
+      if (!reason) return;
+      try {
+        const updated = await api('/api/hub/cantiere-economico/revoke-doc', {
+          method: 'POST',
+          body: JSON.stringify({ cantiere_id: c.id, assoc_id: btn.dataset.assocId, reason })
+        });
+        renderCantiereEconomicModal(updated);
+        loadMarginalita();
+      } catch (err) { alert(err.message); }
+    });
+  });
+
+  const runInt06DocSearch = async () => {
+    const q = $('#int06-doc-search')?.value?.trim() || '';
+    const dt = $('#int06-doc-type')?.value || '';
+    const pre = $('#int06-pre2026')?.checked ? '1' : '0';
+    const unl = $('#int06-unlinked')?.checked ? '1' : '0';
+    const box = $('#int06-search-results');
+    if (!box) return;
+    box.innerHTML = '<div class="muted-small">Ricerca documenti Giobby...</div>';
+    try {
+      const res = await api(`/api/hub/cantiere-economico/search-docs?q=${encodeURIComponent(q)}&doc_type=${encodeURIComponent(dt)}&pre2026=${pre}&unlinked=${unl}`);
+      const docs = res.documents || [];
+      if (docs.length === 0) {
+        box.innerHTML = '<div class="muted-small">Nessun documento trovato con i filtri selezionati.</div>';
+        return;
+      }
+      box.innerHTML = `
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Tipo</th><th>N°</th><th>Data</th><th>Cliente/Fornitore</th><th>Riferimento</th><th>Imponibile</th><th>Totale</th><th>Residuo</th><th>Quota € / Associa</th></tr></thead>
+          <tbody>
+            ${docs.map(d => `
+              <tr>
+                <td><code>${escapeHtml(d.doc_type)}</code></td>
+                <td>${escapeHtml(d.doc_number || '-')}</td>
+                <td>${escapeHtml(d.doc_date || '-')}</td>
+                <td>${escapeHtml(d.contact_name || '-')}</td>
+                <td class="muted-small">${escapeHtml(d.reference || '-')}</td>
+                <td>${d.taxable_amount != null ? fmtEur(d.taxable_amount) : '-'}</td>
+                <td>${fmtEur(d.total_amount)}</td>
+                <td>${fmtEur(d.remaining_amount)} ${d.existing_associations?.length ? `<span class="muted-small">(${d.existing_associations.length} link)</span>` : ''}</td>
+                <td style="white-space:nowrap">
+                  <input class="int06-quota-inp" type="number" step="0.01" value="${Number(d.remaining_amount || d.total_amount || 0)}" style="width:80px" />
+                  <button type="button" class="btn-primary btn-int06-link-doc" data-doc-id="${escapeHtml(d.doc_id)}" data-giobby-id="${escapeHtml(d.giobby_id)}" data-doc-type="${escapeHtml(d.doc_type)}" data-doc-num="${escapeHtml(d.doc_number)}" data-doc-date="${escapeHtml(d.doc_date)}" data-partner="${escapeHtml(d.contact_name)}" data-ref="${escapeHtml(d.reference)}" data-sede="${escapeHtml(d.sede_code)}" data-taxable="${d.taxable_amount ?? ''}" data-total="${Number(d.total_amount || 0)}" style="padding:2px 8px;font-size:11px">Associa</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table></div>
+      `;
+      box.querySelectorAll('.btn-int06-link-doc').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const row = btn.closest('tr');
+          const quota = Number(row?.querySelector('.int06-quota-inp')?.value || 0);
+          const reason = prompt('Motivazione associazione:', 'Associazione manuale verificata');
+          if (!reason) return;
+          try {
+            const updated = await api('/api/hub/cantiere-economico/associate-doc', {
+              method: 'POST',
+              body: JSON.stringify({
+                cantiere_id: c.id,
+                doc_id: btn.dataset.docId,
+                giobby_id: btn.dataset.giobbyId,
+                doc_type: btn.dataset.docType,
+                doc_number: btn.dataset.docNum,
+                doc_date: btn.dataset.docDate,
+                partner: btn.dataset.partner,
+                reference: btn.dataset.ref,
+                sede_code: btn.dataset.sede,
+                taxable_amount: btn.dataset.taxable !== '' ? Number(btn.dataset.taxable) : null,
+                original_amount: Number(btn.dataset.total || 0),
+                attributed_amount: quota,
+                status: 'active',
+                reason
+              })
+            });
+            renderCantiereEconomicModal(updated);
+            loadMarginalita();
+          } catch (err) { alert(err.message); }
+        });
+      });
+    } catch (err) {
+      box.innerHTML = `<div class="badge-err">${escapeHtml(err.message)}</div>`;
+    }
+  };
+  $('#btn-int06-search')?.addEventListener('click', runInt06DocSearch);
+  $('#int06-doc-search')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); runInt06DocSearch(); }
   });
 
   $('#btn-merge-commessa')?.addEventListener('click', async () => {
