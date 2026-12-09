@@ -485,7 +485,9 @@ const DEFAULT_SAVED_QUERIES = [
   { id: 'def-pag-live', label: '💶 Pagamenti Live Cliente', query: 'Mostrami da Giobby live lo stato pagamenti e acconti di <CLIENTE> con data invio, importo e data pagamento per ogni fattura.' },
   { id: 'def-costi-4', label: '🧱 Costi 4 voci', query: 'Analizza i costi della commessa <COMMESSA> suddivisi in costo materiale, prodotti da magazzino, lavorazioni esterne e altro.' },
   { id: 'def-match', label: '🔗 Abbina Giobby liberi', query: 'Trova e abbina i documenti Giobby non ancora associati alle commesse senza associazione.' },
-  { id: 'def-of-no-em', label: '📦 OF senza Entrata Merci', query: "Mostrami gli ordini a fornitore senza relativa entrata merci con fornitore e agente dell'OC della commessa." }
+  { id: 'def-of-no-em', label: '📦 OF senza Entrata Merci', query: "Mostrami gli ordini a fornitore senza relativa entrata merci con fornitore e agente dell'OC della commessa." },
+  { id: 'def-odv-discrep', label: '⚖️ Discrepanze ODV Giobby/Genesy', query: 'Verifica discrepanze tra ODV di Giobby e ODV di Genesy.' },
+  { id: 'def-giacenze-comm', label: '🏭 Giacenze Commesse (EM/DDT)', query: 'Mostrami le giacenze commesse in magazzino suddividendo EM e DDT per magazzino e commesse.' }
 ];
 
 function loadSavedQueries() {
@@ -498,7 +500,7 @@ function loadSavedQueries() {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     const existingIds = new Set(parsed.map(x => x && x.id));
-    const missing = DEFAULT_SAVED_QUERIES.filter(d => d.id === 'def-of-no-em' && !existingIds.has(d.id));
+    const missing = DEFAULT_SAVED_QUERIES.filter(d => (d.id === 'def-of-no-em' || d.id === 'def-odv-discrep' || d.id === 'def-giacenze-comm') && !existingIds.has(d.id));
     if (missing.length > 0) {
       const merged = [...parsed, ...missing];
       localStorage.setItem(SAVED_QUERIES_KEY, JSON.stringify(merged));

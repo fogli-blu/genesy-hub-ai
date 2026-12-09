@@ -1069,7 +1069,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -3095,6 +3097,8 @@
           "is_ready": false,
           "is_excluded": false,
           "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null,
           "qty_genesy": 13
         },
         {
@@ -3404,7 +3408,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1794835866002-M-6",
@@ -3731,6 +3737,8 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null,
           "qty_genesy": 1
         }
       ],
@@ -4280,7 +4288,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1794502966825-M-2",
@@ -8954,6 +8964,8 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null,
           "qty_genesy": 50.4
         },
         {
@@ -15502,7 +15514,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1790571370405-M-2",
@@ -18904,7 +18918,9 @@
           "physical_verified": true,
           "is_ready": true,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1790002095992-M-2",
@@ -18922,6 +18938,8 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null,
           "qty_genesy": 160
         },
         {
@@ -22766,6 +22784,8 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null,
           "qty_genesy": 42
         },
         {
@@ -43582,6 +43602,8 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null,
           "qty_genesy": 79.5
         },
         {
@@ -43619,6 +43641,8 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null,
           "qty_genesy": 80.89
         },
         {
@@ -43637,6 +43661,8 @@
           "is_ready": false,
           "is_excluded": false,
           "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null,
           "qty_genesy": 74.91
         },
         {
@@ -43655,6 +43681,8 @@
           "is_ready": false,
           "is_excluded": false,
           "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null,
           "qty_genesy": 79.13
         },
         {
@@ -44396,6 +44424,8 @@
           "is_ready": false,
           "is_excluded": false,
           "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null,
           "qty_genesy": 1
         },
         {
@@ -53627,6 +53657,8 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null,
           "qty_genesy": 7
         },
         {
@@ -66601,6 +66633,21 @@
   "memos": [],
   "auditLog": [
     {
+      "at": "12:34",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4849 doc. Giobby (Parquet Romagna) · Abbinati 243 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "12:32",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "12:32",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
       "at": "11:57",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4845 doc. Giobby (Parquet Romagna) · Abbinati 243 · Bloccati ambigui: 8"
@@ -67084,33 +67131,18 @@
       "at": "13:08",
       "user": "Sync Automatica Genesy (Sola Lettura)",
       "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "06:30",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "06:30",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "05:31",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
     }
   ],
-  "lastSyncAt": "2026-12-09T11:56:06.702Z",
+  "lastSyncAt": "2026-12-09T12:32:12.382Z",
   "stats": {
     "total_closed_genesy": 503,
-    "created": 1,
-    "updated": 502,
+    "created": 0,
+    "updated": 503,
     "duplicate_codes": 30,
     "romagna": {
       "total_closed_genesy": 503,
-      "created": 1,
-      "updated": 502,
+      "created": 0,
+      "updated": 503,
       "duplicate_codes": 30
     },
     "bologna": {
@@ -67121,6 +67153,40 @@
     }
   },
   "giobbyDocs": [
+    {
+      "id": "DOC-OC-1915",
+      "sede_code": "romagna",
+      "doc_type": "OC",
+      "giobby_id": "1915",
+      "doc_number": "516",
+      "doc_date": "2026-12-09",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "D'ORAZIO DANIELE",
+      "reference": "ODV N. 516 del 09/12/26",
+      "dest_address": "VIA UMBERTO PUPPINI 10",
+      "dest_city": "Roma",
+      "dest_company": "",
+      "total_amount": 0,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "",
+          "description": "Riferimento a PDV N. 938 del 09/12/26",
+          "qty": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "GRIT SPC AKRA 1406 SCATOLE",
+          "qty": 4,
+          "um": "PEZZO"
+        }
+      ],
+      "doc_status": "B2B_SEND_STATUS",
+      "evasion_confirmed": false
+    },
     {
       "id": "DOC-OC-1914",
       "sede_code": "romagna",
@@ -110228,6 +110294,46 @@
       ],
       "doc_status": "GOOD_DELIVERY",
       "evasion_confirmed": true
+    },
+    {
+      "id": "DOC-OF-1947",
+      "sede_code": "romagna",
+      "doc_type": "OF",
+      "giobby_id": "1947",
+      "doc_number": "383",
+      "doc_date": "2026-12-09",
+      "expected_date": "2026-12-14",
+      "actual_receipt_date": null,
+      "contact_name": "ITALWOOD TRADING SRL",
+      "reference": "D'ORAZIO DANIELE",
+      "dest_address": "VIA UMBERTO PUPPINI 10",
+      "dest_city": "Roma",
+      "dest_company": "D'ORAZIO DANIELE",
+      "total_amount": 0,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "",
+          "description": "Riferimento a ODV N. 516 del 09/12/26",
+          "qty": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "GRIT SPC AKRA 1406 SCATOLE",
+          "qty": 4,
+          "um": "PEZZO"
+        },
+        {
+          "code": "",
+          "description": "SPEDIRE DIRETTAMENTE AL CLIENTE\nPREAVVISO TEL. 3200875368",
+          "qty": 1,
+          "um": "NR"
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
     },
     {
       "id": "DOC-OF-1946",
@@ -161927,7 +162033,7 @@
           "um": "PZ"
         }
       ],
-      "doc_status": "CREATED",
+      "doc_status": "INVOICED",
       "evasion_confirmed": false
     },
     {
@@ -198057,6 +198163,85 @@
       "intsal_desc": "",
       "rows": [],
       "doc_status": "INVOICED",
+      "evasion_confirmed": false
+    },
+    {
+      "id": "DOC-FTV-12045",
+      "sede_code": "romagna",
+      "doc_type": "FTV",
+      "giobby_id": "12045",
+      "doc_number": "820",
+      "doc_date": "2026-12-09",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "D'ORAZIO DANIELE",
+      "reference": "FTV N. 820 del 09/12/26",
+      "dest_address": "VIA UMBERTO PUPPINI 10",
+      "dest_city": "Roma",
+      "dest_company": "",
+      "total_amount": 231.6,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "",
+          "description": "GRIT SPC EFFETTO LEGNO AKRA 1406 SCATOLE",
+          "qty": 4,
+          "price": null,
+          "um": "PEZZO"
+        }
+      ],
+      "doc_status": "PAID_STATUS",
+      "evasion_confirmed": false
+    },
+    {
+      "id": "DOC-FTV-12044",
+      "sede_code": "romagna",
+      "doc_type": "FTV",
+      "giobby_id": "12044",
+      "doc_number": "819",
+      "doc_date": "2026-12-09",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "LACINOX SRL",
+      "reference": "LACINOX SRL - O0WR",
+      "dest_address": "VIA GIAIME PINTOR 85",
+      "dest_city": "Cesena",
+      "dest_company": "",
+      "total_amount": 859.3,
+      "has_intsal": true,
+      "intsal_desc": "REALIZZAZIONE DI RIVESTIMENTO PARETE COMPRESO DI MATERIALI COME DA CONTRATTO D'APPALTO STIPULATO IN DATA 22/10/2026",
+      "rows": [
+        {
+          "code": "INTSAL",
+          "description": "REALIZZAZIONE DI RIVESTIMENTO PARETE COMPRESO DI MATERIALI COME DA CONTRATTO D'APPALTO STIPULATO IN DATA 22/10/2026",
+          "qty": 1,
+          "price": null,
+          "um": ""
+        },
+        {
+          "code": "CONTR",
+          "description": "CONTRIBUTO SPESE SMALTIMENTO CER170201",
+          "qty": 1,
+          "price": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "FT 687 DEL 22/10/2026",
+          "qty": 1,
+          "price": null,
+          "um": "NR"
+        },
+        {
+          "code": "",
+          "description": "N.I.Art.17,c6,DPR 633/72 a ter",
+          "qty": null,
+          "price": null,
+          "um": ""
+        }
+      ],
+      "doc_status": "CREATED",
       "evasion_confirmed": false
     },
     {
@@ -251846,7 +252031,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-09T11:57:29.223Z",
+  "lastGiobbySyncAt": "2026-12-09T12:34:28.751Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",
