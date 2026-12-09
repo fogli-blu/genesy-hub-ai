@@ -5233,17 +5233,19 @@ async function loadCopPipeline() {
   try {
     const data = await api(`/api/hub/cruscotto-operativo?q=${encodeURIComponent(q)}&section=regia_pose&year=${encodeURIComponent(year)}&limit=1000`);
     const allRows = data.regia_pose || [];
+    const activeSupplyRows = allRows.filter(r => r.pipeline_stage !== 'ripristini_senza_forniture');
     const s = data.summary || {};
 
     if (sumEl) {
       const cardStyle = (st) => copPipeStageFilter === st ? 'cursor:pointer;outline:2px solid #2563eb;' : 'cursor:pointer;';
       sumEl.innerHTML = `
-        <div class="summary-card" data-pstage="all" style="${cardStyle('all')}"><div class="label">Tutte Attive</div><div class="value">${allRows.length}</div></div>
+        <div class="summary-card" data-pstage="all" style="${cardStyle('all')}"><div class="label">Tutte Attive</div><div class="value">${activeSupplyRows.length}</div></div>
         <div class="summary-card" data-pstage="da_verificare" style="${cardStyle('da_verificare')}"><div class="label">🔍 Da Verificare</div><div class="value">${s.pipeline_da_verificare ?? 0}</div></div>
         <div class="summary-card warn" data-pstage="da_ordinare" style="${cardStyle('da_ordinare')}"><div class="label">🛒 Da Ordinare (No OF)</div><div class="value">${s.pipeline_da_ordinare ?? 0}</div></div>
         <div class="summary-card neg" data-pstage="of_ritardo" style="${cardStyle('of_ritardo')}"><div class="label">🔴 OF in Ritardo</div><div class="value">${s.pipeline_of_ritardo ?? 0}</div></div>
         <div class="summary-card" data-pstage="of_in_arrivo" style="${cardStyle('of_in_arrivo')}"><div class="label">🟡 OF in Arrivo</div><div class="value">${s.pipeline_of_in_arrivo ?? 0}</div></div>
         <div class="summary-card pos" data-pstage="in_magazzino_em" style="${cardStyle('in_magazzino_em')}"><div class="label">📦 In Magazzino (EM / Pronte DDT)</div><div class="value">${s.pipeline_in_magazzino_em ?? 0}</div></div>
+        <div class="summary-card" data-pstage="ripristini_senza_forniture" style="${cardStyle('ripristini_senza_forniture')}"><div class="label">🛠️ Ripristini (Senza Forniture)</div><div class="value">${s.pipeline_ripristini_senza_forniture ?? 0}</div></div>
       `;
       sumEl.querySelectorAll('.summary-card[data-pstage]').forEach(el => {
         el.addEventListener('click', () => {
@@ -5254,11 +5256,11 @@ async function loadCopPipeline() {
     }
 
     const rows = copPipeStageFilter === 'all'
-      ? allRows
+      ? activeSupplyRows
       : allRows.filter(r => r.pipeline_stage === copPipeStageFilter);
 
     // Ordina per priorità operativa: Nuove da esaminare in cima -> OF in ritardo -> Da ordinare -> OF in arrivo -> In magazzino -> Da verificare
-    const stageOrder = { of_ritardo: 0, da_ordinare: 1, of_in_arrivo: 2, in_magazzino_em: 3, da_verificare: 4 };
+    const stageOrder = { of_ritardo: 0, da_ordinare: 1, of_in_arrivo: 2, in_magazzino_em: 3, da_verificare: 4, ripristini_senza_forniture: 5 };
     rows.sort((a, b) => {
       const na = a.is_new ? 1 : 0;
       const nb = b.is_new ? 1 : 0;
@@ -5280,7 +5282,9 @@ async function loadCopPipeline() {
         : '<span class="badge warn">⚠️ Manca OC</span>';
 
       let magHtml = '';
-      if (r.no_of_required) {
+      if (r.pipeline_stage === 'ripristini_senza_forniture') {
+        magHtml = '<span class="muted-small">🛠️ Nessuna fornitura</span>';
+      } else if (r.no_of_required) {
         magHtml = '<span class="badge pos">📦 Senza OF</span>';
       } else if (r.tot_materiali === 0) {
         magHtml = '<span class="muted-small">Nessun art.</span>';
@@ -5330,11 +5334,13 @@ async function loadCopPipeline() {
           }).join('')
         : (ofList.length > 0 ? '<span class="muted-small">⏳ In attesa EM</span>' : '<span class="muted-small">—</span>');
 
-      const ddtHtml = r.pipeline_stage === 'in_magazzino_em'
-        ? '<span class="badge pos">🚚 Pronta per DDT</span>'
-        : (r.pipeline_stage === 'of_ritardo'
-            ? '<span class="badge neg">⛔ Bloccata (OF ritardo)</span>'
-            : '<span class="muted-small">⏳ In attesa merce</span>');
+      const ddtHtml = r.pipeline_stage === 'ripristini_senza_forniture'
+        ? '<span class="badge" style="background:#f3e8ff;color:#6b21a8">🛠️ Solo Ripristino</span>'
+        : (r.pipeline_stage === 'in_magazzino_em'
+            ? '<span class="badge pos">🚚 Pronta per DDT</span>'
+            : (r.pipeline_stage === 'of_ritardo'
+                ? '<span class="badge neg">⛔ Bloccata (OF ritardo)</span>'
+                : '<span class="muted-small">⏳ In attesa merce</span>'));
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
