@@ -66796,6 +66796,16 @@
   "memos": [],
   "auditLog": [
     {
+      "at": "22:52",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4855 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
+    },
+    {
+      "at": "22:52",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 497 preventivi chiusi (0 nuovi, 497 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
       "at": "22:36",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4853 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
@@ -67284,19 +67294,9 @@
       "at": "14:09",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "14:09",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "13:58",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
     }
   ],
-  "lastSyncAt": "2026-12-09T22:36:26.417Z",
+  "lastSyncAt": "2026-12-09T22:52:22.424Z",
   "stats": {
     "total_closed_genesy": 497,
     "created": 0,
@@ -137779,6 +137779,56 @@
       "evasion_confirmed": false
     },
     {
+      "id": "DOC-EM-5280",
+      "sede_code": "romagna",
+      "doc_type": "EM",
+      "giobby_id": "5280",
+      "doc_number": "170/2026",
+      "doc_date": "2026-10-22",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "Montecuccoli Rappresentanze",
+      "reference": "magazzino",
+      "dest_address": "",
+      "dest_city": "",
+      "dest_company": "",
+      "total_amount": 242.33,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "MON-SACC-POLV",
+          "description": "Sacco polvere levigatrice",
+          "qty": 1,
+          "price": null,
+          "um": "PZ"
+        },
+        {
+          "code": "MON-DETE-NEUT",
+          "description": "Detergente neutro",
+          "qty": 12,
+          "price": null,
+          "um": "LITRI"
+        },
+        {
+          "code": "MON-ANTI-CLEA",
+          "description": "Antislip cleaner da 1 lt.",
+          "qty": 4,
+          "price": null,
+          "um": "LITRI"
+        },
+        {
+          "code": "MON-ANTI-CLEA-2",
+          "description": "Antislip cleaner da 5 lt.",
+          "qty": 5,
+          "price": null,
+          "um": "LITRI"
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
+    },
+    {
       "id": "DOC-EM-5084",
       "sede_code": "romagna",
       "doc_type": "EM",
@@ -140275,6 +140325,98 @@
           "qty": 73.568,
           "price": null,
           "um": "MQ"
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
+    },
+    {
+      "id": "DOC-EM-5279",
+      "sede_code": "romagna",
+      "doc_type": "EM",
+      "giobby_id": "5279",
+      "doc_number": "2806",
+      "doc_date": "2026-07-30",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "ABRASIVI ALPE s.r.l.",
+      "reference": "ODA 193",
+      "dest_address": "",
+      "dest_city": "",
+      "dest_company": "",
+      "total_amount": 1670.42,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "Y946Z",
+          "description": "NASTRI TELA 750X203 TT",
+          "qty": 30,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "DRA",
+          "description": "DISCHI RETE ABRASIVA D.407",
+          "qty": 40,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "ZV",
+          "description": "DISCHI VELCRATI D.140 F.30",
+          "qty": 300,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "ZV P R822",
+          "description": "DISCHI VELCRATI D.140 F.30",
+          "qty": 300,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "ZV",
+          "description": "DISCHI VELCRATI D.140 F.30",
+          "qty": 300,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "ZV",
+          "description": "DISCHI VELCRATI D.140 F.30",
+          "qty": 300,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "950U",
+          "description": "DISCHI VELCRATI D.140 F.30",
+          "qty": 100,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "950U",
+          "description": "DISCHI VELCRATI D.140 F.30",
+          "qty": 100,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "DFN NERO",
+          "description": "DISCHI FIBRANYLON D.430",
+          "qty": 5,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "DFN BIANCO",
+          "description": "DISCHI FIBRANYLON D.430",
+          "qty": 10,
+          "price": null,
+          "um": "N."
         }
       ],
       "doc_status": "CREATED",
@@ -252387,7 +252529,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-09T22:36:47.034Z",
+  "lastGiobbySyncAt": "2026-12-09T22:52:45.301Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",
