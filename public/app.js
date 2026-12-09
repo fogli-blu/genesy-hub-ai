@@ -5552,6 +5552,137 @@ $('#cop-pipe-refresh')?.addEventListener('click', loadCopPipeline);
 $('#cop-pipe-year')?.addEventListener('change', loadCopPipeline);
 $('#cop-pipe-search')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadCopPipeline(); });
 
+// --- MODAL CREA EM DA SCANSIONE DDT / FATTURA ---
+function renderEmScanRow(row = {}) {
+  const defaultStorage = $('#em-scan-storage')?.value || 'G26';
+  const rowStorage = row.idStorage || defaultStorage;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="text" class="em-row-code" value="${escapeHtml(row.idMaterial || row.code || '')}" placeholder="(vuoto = non codificato)" style="width:100%;padding:3px 6px;font-size:12px" /></td>
+    <td><input type="text" class="em-row-desc" value="${escapeHtml(row.description || '')}" placeholder="Descrizione articolo" style="width:100%;padding:3px 6px;font-size:12px" /></td>
+    <td><input type="number" class="em-row-qty" step="0.01" min="0.01" value="${escapeHtml(String(row.qty ?? 1))}" style="width:100%;padding:3px 6px;font-size:12px" /></td>
+    <td><input type="number" class="em-row-price" step="0.0001" min="0" value="${escapeHtml(String(row.price ?? 0))}" style="width:100%;padding:3px 6px;font-size:12px" /></td>
+    <td>
+      <select class="em-row-storage" style="width:100%;padding:3px 6px;font-size:12px">
+        <option value="G26" ${rowStorage === 'G26' ? 'selected' : ''}>G26 — GIACENZA 26</option>
+        <option value="CCIW" ${rowStorage === 'CCIW' ? 'selected' : ''}>CCIW — CV ITALWOOD</option>
+        <option value="MB" ${rowStorage === 'MB' ? 'selected' : ''}>MB — MAGAZZINO BASE PR</option>
+      </select>
+    </td>
+    <td><button type="button" class="btn-ghost em-row-del" style="padding:2px 6px;font-size:11px">🗑️</button></td>
+  `;
+  tr.querySelector('.em-row-del')?.addEventListener('click', () => tr.remove());
+  return tr;
+}
+
+function openEmScanModal() {
+  const modal = $('#em-scan-modal');
+  if (!modal) return;
+  $('#em-scan-status').textContent = 'Carica una scansione (PNG/JPG), PDF o FatturaPA XML per estrarre fornitore e righe, poi scegli il magazzino.';
+  $('#em-scan-docdate').value = new Date().toISOString().slice(0, 10);
+  const tbody = $('#em-scan-rows-tbody');
+  if (tbody && tbody.children.length === 0) tbody.appendChild(renderEmScanRow({}));
+  modal.classList.remove('hidden');
+}
+
+$('#cop-pipe-new-em-btn')?.addEventListener('click', openEmScanModal);
+$('#em-scan-close')?.addEventListener('click', () => $('#em-scan-modal')?.classList.add('hidden'));
+$('#em-scan-cancel')?.addEventListener('click', () => $('#em-scan-modal')?.classList.add('hidden'));
+$('#em-scan-add-row')?.addEventListener('click', () => {
+  $('#em-scan-rows-tbody')?.appendChild(renderEmScanRow({}));
+});
+$('#em-scan-storage')?.addEventListener('change', () => {
+  const val = $('#em-scan-storage').value;
+  document.querySelectorAll('#em-scan-rows-tbody .em-row-storage').forEach(sel => { sel.value = val; });
+});
+
+$('#em-scan-parse-btn')?.addEventListener('click', async () => {
+  const fileInp = $('#em-scan-file');
+  const file = fileInp?.files?.[0];
+  if (!file) {
+    alert('Seleziona prima un file (scansione immagine, PDF o XML).');
+    return;
+  }
+  const btn = $('#em-scan-parse-btn');
+  const statusEl = $('#em-scan-status');
+  btn.disabled = true;
+  btn.textContent = 'Analisi in corso...';
+  statusEl.textContent = `Lettura di ${file.name}...`;
+  try {
+    const base64Data = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Errore lettura file'));
+      reader.readAsDataURL(file);
+    });
+    const res = await api('/api/hub/giobby/em/parse-scan', {
+      method: 'POST',
+      body: JSON.stringify({ fileName: file.name, mimeType: file.type, base64Data })
+    });
+    $('#em-scan-supplier').value = res.matched_supplier?.name || res.supplier_name || '';
+    $('#em-scan-contact-id').value = res.matched_supplier?.id || '';
+    $('#em-scan-docnum').value = res.doc_number || '';
+    $('#em-scan-docdate').value = res.doc_date || new Date().toISOString().slice(0, 10);
+    $('#em-scan-ref').value = [res.reference, res.of_number ? `ODA ${res.of_number}` : ''].filter(Boolean).join(' · ');
+    const tbody = $('#em-scan-rows-tbody');
+    tbody.innerHTML = '';
+    for (const r of (res.rows || [])) {
+      tbody.appendChild(renderEmScanRow(r));
+    }
+    if ((res.rows || []).length === 0) tbody.appendChild(renderEmScanRow({}));
+    statusEl.innerHTML = `✅ Estratte <strong>${(res.rows || []).length}</strong> righe (${escapeHtml(res.parser || '')}). ${res.matched_supplier ? `Fornitore Giobby abbinato: <strong>${escapeHtml(res.matched_supplier.name)}</strong> (#${res.matched_supplier.id})` : 'Verifica fornitore e magazzino prima di creare l EM.'}`;
+  } catch (err) {
+    statusEl.innerHTML = `<span style="color:#f87171">Errore analisi: ${escapeHtml(err.message)}</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔍 Analizza Scansione / PDF / XML';
+  }
+});
+
+$('#em-scan-create-btn')?.addEventListener('click', async () => {
+  const btn = $('#em-scan-create-btn');
+  const statusEl = $('#em-scan-status');
+  const rows = Array.from(document.querySelectorAll('#em-scan-rows-tbody tr')).map(tr => ({
+    idMaterial: tr.querySelector('.em-row-code')?.value.trim() || null,
+    description: tr.querySelector('.em-row-desc')?.value.trim() || '',
+    qty: Number(tr.querySelector('.em-row-qty')?.value) || 1,
+    price: Number(tr.querySelector('.em-row-price')?.value) || 0,
+    idStorage: tr.querySelector('.em-row-storage')?.value || $('#em-scan-storage')?.value || 'G26'
+  })).filter(r => r.description || r.idMaterial);
+
+  if (rows.length === 0) {
+    alert('Inserisci almeno una riga valida.');
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Creazione su Giobby...';
+  try {
+    const res = await api('/api/hub/giobby/em/create', {
+      method: 'POST',
+      body: JSON.stringify({
+        supplierName: $('#em-scan-supplier')?.value.trim() || '',
+        idContact: Number($('#em-scan-contact-id')?.value) || null,
+        idStorage: $('#em-scan-storage')?.value || 'G26',
+        docNumber: $('#em-scan-docnum')?.value.trim() || '',
+        docDate: $('#em-scan-docdate')?.value || '',
+        reference: $('#em-scan-ref')?.value.trim() || '',
+        note: $('#em-scan-note')?.value.trim() || '',
+        rows
+      })
+    });
+    const linkHtml = res.giobby_url
+      ? ` <a href="${escapeHtml(res.giobby_url)}" target="_blank" rel="noopener">Apri EM su Giobby ↗</a>`
+      : '';
+    statusEl.innerHTML = `<span style="color:#4ade80">✅ Entrata Merci creata su Giobby (Magazzino <strong>${escapeHtml(res.storage)}</strong>${res.doc_number ? ` · N° ${escapeHtml(res.doc_number)}` : ''})!</span>${linkHtml}`;
+    await loadCopPipeline();
+  } catch (err) {
+    statusEl.innerHTML = `<span style="color:#f87171">Errore creazione EM: ${escapeHtml(err.message)}</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✅ Crea Entrata Merci su Giobby';
+  }
+});
+
 async function loadCruscottoOperativo() {
   if (copActiveMode === 'pipeline') {
     return loadCopPipeline();

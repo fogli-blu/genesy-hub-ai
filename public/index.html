@@ -805,6 +805,7 @@
             <option value="all">📅 Tutti gli anni</option>
           </select>
           <button id="cop-pipe-refresh" class="btn-ghost" type="button">🔍 Aggiorna</button>
+          <button id="cop-pipe-new-em-btn" class="btn-primary" type="button">📥 Crea EM da DDT/Fattura</button>
         </div>
         <div id="cop-pipe-summary" class="summary-cards"></div>
         <div class="card">
@@ -825,6 +826,60 @@
               </thead>
               <tbody id="cop-pipe-tbody"></tbody>
             </table>
+          </div>
+        </div>
+      </div>
+      <!-- MODAL CREA ENTRATA MERCI DA SCANSIONE DDT / FATTURA -->
+      <div id="em-scan-modal" class="modal hidden">
+        <div class="modal-card" style="max-width:920px;width:96vw;max-height:90vh;overflow-y:auto">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <h3 style="margin:0">📥 Crea Entrata Merci su Giobby da DDT / Fattura</h3>
+            <button id="em-scan-close" class="btn-ghost" type="button">✕</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;border:1px dashed var(--border,#475569);border-radius:8px;margin-bottom:12px">
+            <input id="em-scan-file" type="file" accept=".pdf,.xml,.png,.jpg,.jpeg,.webp,image/*" style="flex:1;min-width:220px" />
+            <button id="em-scan-parse-btn" class="btn-primary" type="button">🔍 Analizza Scansione / PDF / XML</button>
+          </div>
+          <div id="em-scan-status" class="muted-small" style="margin-bottom:10px"></div>
+
+          <div class="form-stack" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px">
+            <label>Fornitore <input id="em-scan-supplier" type="text" placeholder="Ragione sociale fornitore" /></label>
+            <label>ID Contatto Giobby <input id="em-scan-contact-id" type="number" min="1" placeholder="Auto da fornitore" /></label>
+            <label>Magazzino Destinazione
+              <select id="em-scan-storage">
+                <option value="G26">G26 — GIACENZA 26</option>
+                <option value="CCIW">CCIW — CV ITALWOOD</option>
+                <option value="MB">MB — MAGAZZINO BASE PR</option>
+              </select>
+            </label>
+            <label>N° DDT / Fattura <input id="em-scan-docnum" type="text" placeholder="Es. 1234" /></label>
+            <label>Data Documento <input id="em-scan-docdate" type="date" /></label>
+            <label>Riferimento / Commessa <input id="em-scan-ref" type="text" placeholder="Es. ROSSI - U11S" /></label>
+          </div>
+          <label style="display:block;margin-bottom:12px">Note <input id="em-scan-note" type="text" placeholder="Note aggiuntive..." style="width:100%" /></label>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <strong>Righe Prodotti da Caricare in Entrata Merci</strong>
+            <button id="em-scan-add-row" class="btn-ghost" type="button" style="padding:3px 8px;font-size:12px">+ Aggiungi Riga</button>
+          </div>
+          <div class="table-wrap" style="margin-bottom:12px">
+            <table class="data-table" style="font-size:12px">
+              <thead>
+                <tr>
+                  <th>Codice Articolo Giobby</th>
+                  <th>Descrizione</th>
+                  <th style="width:80px">Q.tà</th>
+                  <th style="width:90px">Prezzo €</th>
+                  <th style="width:140px">Magazzino</th>
+                  <th style="width:45px"></th>
+                </tr>
+              </thead>
+              <tbody id="em-scan-rows-tbody"></tbody>
+            </table>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
+            <button id="em-scan-cancel" class="btn-ghost" type="button">Chiudi</button>
+            <button id="em-scan-create-btn" class="btn-primary" type="button">✅ Crea Entrata Merci su Giobby</button>
           </div>
         </div>
       </div>

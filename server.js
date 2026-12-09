@@ -31,7 +31,9 @@ import {
   saveInventarioRettifica,
   deleteInventarioRettifica,
   warmGiobbyCache,
-  syncGiobbyFtaRowRefs
+  syncGiobbyFtaRowRefs,
+  parseDdtOrInvoiceForEm,
+  createGiobbyGoodsReceipt
 } from './lib/connectors/giobby-live.js';
 import { getDriveAppsStatus } from './lib/connectors/drive-apps.js';
 import {
@@ -1067,6 +1069,18 @@ const server = http.createServer(async (req, res) => {
       if (urlPath === '/api/hub/cruscotto-operativo/material-override' && req.method === 'POST') {
         const body = await readJsonBody(req);
         const out = saveRegiaMaterialOverride(body, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/giobby/em/parse-scan' && req.method === 'POST') {
+        const body = await readJsonBody(req, 20 * 1024 * 1024);
+        const out = await parseDdtOrInvoiceForEm(body, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/giobby/em/create' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = await createGiobbyGoodsReceipt(body, user, config);
         return sendJson(res, out.ok ? 200 : 400, out);
       }
 
