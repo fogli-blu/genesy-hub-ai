@@ -5229,6 +5229,9 @@ async function loadCopPipeline() {
   const tbody = $('#cop-pipe-tbody');
   const sumEl = $('#cop-pipe-summary');
   if (!tbody) return;
+  const openDetIds = new Set(
+    Array.from(tbody.querySelectorAll('tr[id^="cop-pipe-det-"]:not(.hidden)')).map(el => el.id)
+  );
   tbody.innerHTML = '<tr><td colspan="8">Caricamento ciclo magazzino...</td></tr>';
   try {
     const data = await api(`/api/hub/cruscotto-operativo?q=${encodeURIComponent(q)}&section=regia_pose&year=${encodeURIComponent(year)}&limit=1000`);
@@ -5236,12 +5239,23 @@ async function loadCopPipeline() {
     const activeSupplyRows = allRows.filter(r => r.pipeline_stage !== 'ripristini_senza_forniture');
     const s = data.summary || {};
 
+    let ofDatalist = document.getElementById('cop-pipe-of-datalist');
+    if (!ofDatalist) {
+      ofDatalist = document.createElement('datalist');
+      ofDatalist.id = 'cop-pipe-of-datalist';
+      document.body.appendChild(ofDatalist);
+    }
+    ofDatalist.innerHTML = (data.available_ofs || []).map(o =>
+      `<option value="${escapeHtml(o.doc_number)}" label="OF ${escapeHtml(o.doc_number)}${o.fornitore ? ' · ' + escapeHtml(o.fornitore) : ''}${o.reference ? ' (' + escapeHtml(o.reference) + ')' : ''}"></option>`
+    ).join('');
+
     if (sumEl) {
       const cardStyle = (st) => copPipeStageFilter === st ? 'cursor:pointer;outline:2px solid #2563eb;' : 'cursor:pointer;';
       sumEl.innerHTML = `
         <div class="summary-card" data-pstage="all" style="${cardStyle('all')}"><div class="label">Tutte Attive</div><div class="value">${activeSupplyRows.length}</div></div>
         <div class="summary-card" data-pstage="da_verificare" style="${cardStyle('da_verificare')}"><div class="label">🔍 Da Verificare</div><div class="value">${s.pipeline_da_verificare ?? 0}</div></div>
         <div class="summary-card warn" data-pstage="da_ordinare" style="${cardStyle('da_ordinare')}"><div class="label">🛒 Da Ordinare (No OF)</div><div class="value">${s.pipeline_da_ordinare ?? 0}</div></div>
+        <div class="summary-card warn" data-pstage="da_completare" style="${cardStyle('da_completare')}"><div class="label">🟠 Da Completare</div><div class="value">${s.pipeline_da_completare ?? 0}</div></div>
         <div class="summary-card neg" data-pstage="of_ritardo" style="${cardStyle('of_ritardo')}"><div class="label">🔴 OF in Ritardo</div><div class="value">${s.pipeline_of_ritardo ?? 0}</div></div>
         <div class="summary-card" data-pstage="of_in_arrivo" style="${cardStyle('of_in_arrivo')}"><div class="label">🟡 OF in Arrivo</div><div class="value">${s.pipeline_of_in_arrivo ?? 0}</div></div>
         <div class="summary-card pos" data-pstage="in_magazzino_em" style="${cardStyle('in_magazzino_em')}"><div class="label">📦 In Magazzino (EM / Pronte DDT)</div><div class="value">${s.pipeline_in_magazzino_em ?? 0}</div></div>
@@ -5259,8 +5273,8 @@ async function loadCopPipeline() {
       ? activeSupplyRows
       : allRows.filter(r => r.pipeline_stage === copPipeStageFilter);
 
-    // Ordina per priorità operativa: Nuove da esaminare in cima -> OF in ritardo -> Da ordinare -> OF in arrivo -> In magazzino -> Da verificare
-    const stageOrder = { of_ritardo: 0, da_ordinare: 1, of_in_arrivo: 2, in_magazzino_em: 3, da_verificare: 4, ripristini_senza_forniture: 5 };
+    // Ordina per priorità operativa: Nuove da esaminare in cima -> OF in ritardo -> Da ordinare -> Da completare -> OF in arrivo -> In magazzino -> Da verificare
+    const stageOrder = { of_ritardo: 0, da_ordinare: 1, da_completare: 2, of_in_arrivo: 3, in_magazzino_em: 4, da_verificare: 5, ripristini_senza_forniture: 6 };
     rows.sort((a, b) => {
       const na = a.is_new ? 1 : 0;
       const nb = b.is_new ? 1 : 0;
@@ -5340,7 +5354,9 @@ async function loadCopPipeline() {
             ? '<span class="badge pos">🚚 Pronta per DDT</span>'
             : (r.pipeline_stage === 'of_ritardo'
                 ? '<span class="badge neg">⛔ Bloccata (OF ritardo)</span>'
-                : '<span class="muted-small">⏳ In attesa merce</span>'));
+                : (r.pipeline_stage === 'da_completare'
+                    ? `<span class="badge warn">🟠 Da completare (${r.da_ordinare} da ord.)</span>`
+                    : '<span class="muted-small">⏳ In attesa merce</span>')));
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
@@ -5357,7 +5373,7 @@ async function loadCopPipeline() {
 
       const detTr = document.createElement('tr');
       detTr.id = `cop-pipe-det-${r.commessa_key}`;
-      detTr.className = 'hidden';
+      if (!openDetIds.has(detTr.id)) detTr.className = 'hidden';
       const matsRows = (r.materiali || []).map(m => {
         const stMap = {
           pronto: '✅ Pronto / EM',
@@ -5368,20 +5384,55 @@ async function loadCopPipeline() {
           da_verificare: '🔍 Da Verificare',
           non_da_ordinare: '— Escluso/Servizio'
         };
+        let statoHtml = escapeHtml(stMap[m.stato] || m.stato);
+        if (m.etichetta === 'servizio') {
+          statoHtml = '<span class="badge pos">✅ Pronto (Servizio)</span>';
+        } else if (m.etichetta === 'lavorazione_interna') {
+          statoHtml = '<span class="badge pos">✅ Pronto (Lav. Interna)</span>';
+        } else if (m.stato === 'da_ordinare') {
+          statoHtml = `<button type="button" class="btn-ghost cop-pipe-da-ord-btn" data-key="${escapeHtml(m.mat_key)}" style="padding:2px 8px;font-size:12px;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.12);color:#fbbf24;cursor:pointer" title="Clicca per indicare il fornitore e aggiungere in Da Ordinare">🛒 Da Ordinare</button>`;
+        } else if (m.stato === 'non_da_ordinare') {
+          statoHtml = `<span>— Escluso/Servizio</span> <button type="button" class="btn-ghost cop-pipe-da-ord-btn" data-key="${escapeHtml(m.mat_key)}" style="padding:1px 6px;font-size:11px;margin-left:4px" title="Aggiungi in Da Ordinare">+ 🛒</button>`;
+        }
+        const labelVal = m.etichetta || '';
+        const labelHtml = `
+          <select class="cop-pipe-mat-label" data-key="${escapeHtml(m.mat_key)}" style="padding:2px 6px;font-size:11px;max-width:165px">
+            <option value="" ${labelVal === '' ? 'selected' : ''}>Materiale</option>
+            <option value="servizio" ${labelVal === 'servizio' ? 'selected' : ''}>🔧 Servizio (Pronto)</option>
+            <option value="lavorazione_interna" ${labelVal === 'lavorazione_interna' ? 'selected' : ''}>🛠️ Lav. Interna (Pronto)</option>
+          </select>
+        `;
+        const fornHtml = `
+          <div class="cop-pipe-forn-view" data-key="${escapeHtml(m.mat_key)}">${escapeHtml(m.fornitore || '-')}</div>
+          <div class="cop-pipe-forn-editor hidden" data-key="${escapeHtml(m.mat_key)}" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:4px">
+            <input type="text" class="cop-pipe-forn-inp" data-key="${escapeHtml(m.mat_key)}" placeholder="Indica fornitore..." value="${escapeHtml(m.fornitore || '')}" style="width:140px;padding:3px 6px;font-size:12px" />
+            <input type="text" class="cop-pipe-of-inp" data-key="${escapeHtml(m.mat_key)}" list="cop-pipe-of-datalist" placeholder="N° ODA Giobby (se ordinato)..." value="${escapeHtml(m.of_num || '')}" style="width:160px;padding:3px 6px;font-size:12px" />
+            <button type="button" class="btn-primary cop-pipe-forn-save" data-key="${escapeHtml(m.mat_key)}" style="padding:3px 8px;font-size:11px">✓ Salva</button>
+            <button type="button" class="btn-ghost cop-pipe-forn-cancel" data-key="${escapeHtml(m.mat_key)}" style="padding:3px 6px;font-size:11px">✕</button>
+          </div>
+        `;
+        const odaHtml = m.of_num
+          ? (m.of_url
+              ? `<a href="${escapeHtml(m.of_url)}" target="_blank" rel="noopener" class="badge" style="background:rgba(245,158,11,0.16);color:#fbbf24;text-decoration:none">OF ${escapeHtml(m.of_num)} ↗</a>`
+              : `<span class="badge" style="background:rgba(245,158,11,0.16);color:#fbbf24">OF ${escapeHtml(m.of_num)}</span>`)
+          : '<span class="muted-small">-</span>';
+        const arrivoMat = m.arrivo_previsto || m.expected_date;
         return `<tr>
           <td><code>${escapeHtml(m.codice || '-')}</code></td>
           <td>${escapeHtml(m.descrizione)}</td>
           <td>${m.qty ?? '-'} ${escapeHtml(m.um || '')}</td>
-          <td>${escapeHtml(stMap[m.stato] || m.stato)}</td>
-          <td>${escapeHtml(m.fornitore || '-')}</td>
-          <td>${m.expected_date ? escapeHtml(fmtDateIt(m.expected_date)) : '-'}</td>
+          <td>${statoHtml}</td>
+          <td>${labelHtml}</td>
+          <td>${fornHtml}</td>
+          <td>${odaHtml}</td>
+          <td>${arrivoMat ? escapeHtml(fmtDateIt(arrivoMat)) : '-'}</td>
         </tr>`;
       }).join('');
       detTr.innerHTML = `
         <td colspan="8" style="background:rgba(15,23,42,0.03);padding:10px 14px">
           <table class="data-table" style="font-size:12px">
-            <thead><tr><th>Codice</th><th>Articolo</th><th>Q.tà</th><th>Stato Magazzino</th><th>Fornitore</th><th>Arrivo Previsto</th></tr></thead>
-            <tbody>${matsRows || '<tr><td colspan="6" class="muted">Nessun materiale associato.</td></tr>'}</tbody>
+            <thead><tr><th>Codice</th><th>Articolo</th><th>Q.tà</th><th>Stato Magazzino</th><th>Etichetta</th><th>Fornitore</th><th>ODA Giobby</th><th>Arrivo Previsto</th></tr></thead>
+            <tbody>${matsRows || '<tr><td colspan="8" class="muted">Nessun materiale associato.</td></tr>'}</tbody>
           </table>
         </td>
       `;
@@ -5392,6 +5443,84 @@ async function loadCopPipeline() {
       btn.addEventListener('click', () => {
         const det = document.getElementById(`cop-pipe-det-${btn.dataset.key}`);
         if (det) det.classList.toggle('hidden');
+      });
+    });
+    tbody.querySelectorAll('.cop-pipe-da-ord-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.key;
+        const editor = tbody.querySelector(`.cop-pipe-forn-editor[data-key="${CSS.escape(key)}"]`);
+        if (!editor) return;
+        editor.classList.remove('hidden');
+        const inp = editor.querySelector('.cop-pipe-forn-inp');
+        if (inp) {
+          inp.focus();
+          inp.select();
+        }
+      });
+    });
+    tbody.querySelectorAll('.cop-pipe-forn-cancel').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.key;
+        const editor = tbody.querySelector(`.cop-pipe-forn-editor[data-key="${CSS.escape(key)}"]`);
+        if (editor) editor.classList.add('hidden');
+      });
+    });
+    const saveDaOrdinareWithForn = async (key) => {
+      const editor = tbody.querySelector(`.cop-pipe-forn-editor[data-key="${CSS.escape(key)}"]`);
+      const inp = editor?.querySelector('.cop-pipe-forn-inp');
+      const ofInp = editor?.querySelector('.cop-pipe-of-inp');
+      const saveBtn = editor?.querySelector('.cop-pipe-forn-save');
+      const fornitore = inp?.value.trim() || '';
+      const ofNum = ofInp?.value.trim() || '';
+      if (saveBtn) saveBtn.disabled = true;
+      try {
+        await api('/api/hub/cruscotto-operativo/material-override', {
+          method: 'POST',
+          body: JSON.stringify({
+            mat_key: key,
+            da_ordinare: !ofNum,
+            fornitore,
+            of_num: ofNum,
+            etichetta: ''
+          })
+        });
+        await loadCopPipeline();
+      } catch (err) {
+        if (saveBtn) saveBtn.disabled = false;
+        alert(`Errore salvataggio: ${err.message}`);
+      }
+    };
+    tbody.querySelectorAll('.cop-pipe-forn-save').forEach(btn => {
+      btn.addEventListener('click', () => saveDaOrdinareWithForn(btn.dataset.key));
+    });
+    tbody.querySelectorAll('.cop-pipe-forn-inp, .cop-pipe-of-inp').forEach(inp => {
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saveDaOrdinareWithForn(inp.dataset.key);
+        } else if (e.key === 'Escape') {
+          const editor = tbody.querySelector(`.cop-pipe-forn-editor[data-key="${CSS.escape(inp.dataset.key)}"]`);
+          if (editor) editor.classList.add('hidden');
+        }
+      });
+    });
+    tbody.querySelectorAll('.cop-pipe-mat-label').forEach(sel => {
+      sel.addEventListener('change', async () => {
+        const key = sel.dataset.key;
+        const val = sel.value;
+        sel.disabled = true;
+        try {
+          const payload = { mat_key: key, etichetta: val };
+          if (val) payload.da_ordinare = false;
+          await api('/api/hub/cruscotto-operativo/material-override', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          await loadCopPipeline();
+        } catch (err) {
+          sel.disabled = false;
+          alert(`Errore salvataggio etichetta: ${err.message}`);
+        }
       });
     });
     tbody.querySelectorAll('.cop-pipe-storico').forEach(btn => {
