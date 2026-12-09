@@ -122,6 +122,9 @@ function appendMessage(role, text, meta = {}) {
   const body = document.createElement('div');
   body.className = 'msg-body';
   body.innerHTML = role === 'user' ? `<p>${escapeHtml(text)}</p>` : renderMarkdown(text);
+  if (role === 'assistant') {
+    wireTableRowStoricoButtons(body);
+  }
   wrap.appendChild(body);
 
   if (meta.suggestions && meta.suggestions.length > 0) {
@@ -163,17 +166,90 @@ function appendMessage(role, text, meta = {}) {
   box.scrollTop = box.scrollHeight;
 }
 
+function wireTableRowStoricoButtons(bodyEl) {
+  const tables = Array.from(bodyEl.querySelectorAll('table'));
+  for (const tbl of tables) {
+    const headRow = tbl.querySelector('thead tr');
+    const tbody = tbl.querySelector('tbody');
+    if (!headRow || !tbody) continue;
+    const ths = Array.from(headRow.querySelectorAll('th'));
+    const headersLow = ths.map(th => th.textContent.trim().toLowerCase());
+    const commIdx = headersLow.findIndex(h => h === 'commessa' || h === 'codice' || h === 'codice commessa');
+    if (commIdx < 0) continue;
+
+    const clientIdx = headersLow.findIndex(h => h === 'cliente' || h === 'cliente genesy' || h === 'cliente giobby');
+    const sedeIdx = headersLow.findIndex(h => h === 'sede' || h === 'zona');
+
+    const actionTh = document.createElement('th');
+    actionTh.textContent = 'Storico';
+    actionTh.className = 'no-excel-col';
+    headRow.appendChild(actionTh);
+
+    for (const tr of Array.from(tbody.querySelectorAll('tr'))) {
+      const tds = Array.from(tr.querySelectorAll('td'));
+      const rawCode = (tds[commIdx]?.textContent || '').trim();
+      const validCode = /^[A-Z0-9-]{3,16}$/i.test(rawCode) && rawCode !== '-' ? rawCode : '';
+      const clientName = clientIdx >= 0 ? (tds[clientIdx]?.textContent || '').trim() : '';
+      const sedeVal = sedeIdx >= 0 ? (tds[sedeIdx]?.textContent || '').trim() : '';
+
+      const actionTd = document.createElement('td');
+      actionTd.className = 'no-excel-col';
+      actionTd.style.whiteSpace = 'nowrap';
+
+      if (validCode) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-ghost';
+        btn.style.cssText = 'font-size:11px;padding:2px 7px';
+        btn.textContent = '🗄️ Storico';
+        btn.title = `Sposta ${validCode} in Storico AI`;
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          btn.textContent = 'Sposto...';
+          try {
+            await api('/api/hub/commessa/move-to-storico', {
+              method: 'POST',
+              body: JSON.stringify({
+                quote_code: validCode,
+                id: validCode,
+                client_name: clientName && clientName !== '-' ? clientName : '',
+                sede: sedeVal && sedeVal !== '-' ? sedeVal : ''
+              })
+            });
+            btn.textContent = '✅ In Storico';
+            tr.style.opacity = '0.45';
+            loadExplorer().catch(() => {});
+            if (state.activeView === 'storico-ai') loadStoricoAiView().catch(() => {});
+          } catch (err) {
+            btn.disabled = false;
+            btn.textContent = '🗄️ Storico';
+            alert(`Errore spostamento in Storico: ${err.message}`);
+          }
+        });
+        actionTd.appendChild(btn);
+      } else {
+        actionTd.textContent = '-';
+      }
+      tr.appendChild(actionTd);
+    }
+  }
+}
+
 async function exportAssistantMessageToExcel(bodyEl) {
   const tables = Array.from(bodyEl.querySelectorAll('table'));
   let headers = [];
   let rows = [];
   if (tables.length > 0) {
     const first = tables[0];
-    headers = Array.from(first.querySelectorAll('thead th')).map(th => th.textContent.trim());
+    headers = Array.from(first.querySelectorAll('thead th'))
+      .filter(th => !th.classList.contains('no-excel-col'))
+      .map(th => th.textContent.trim());
     for (const tbl of tables) {
       const trs = Array.from(tbl.querySelectorAll('tbody tr'));
       for (const tr of trs) {
-        const cols = Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim());
+        const cols = Array.from(tr.querySelectorAll('td'))
+          .filter(td => !td.classList.contains('no-excel-col'))
+          .map(td => td.textContent.trim());
         if (cols.length > 0) rows.push(cols);
       }
     }
@@ -484,11 +560,10 @@ const DEFAULT_SAVED_QUERIES = [
   { id: 'def-ftv', label: '🧾 FTV non pagate', query: 'Mostrami tutti i clienti con fatture FTV non pagate o parziali ordinati per importo da incassare.' },
   { id: 'def-pag-live', label: '💶 Pagamenti Live Cliente', query: 'Mostrami da Giobby live lo stato pagamenti e acconti di <CLIENTE> con data invio, importo e data pagamento per ogni fattura.' },
   { id: 'def-costi-4', label: '🧱 Costi 4 voci', query: 'Analizza i costi della commessa <COMMESSA> suddivisi in costo materiale, prodotti da magazzino, lavorazioni esterne e altro.' },
-  { id: 'def-match', label: '🔗 Abbina Giobby liberi', query: 'Trova e abbina i documenti Giobby non ancora associati alle commesse senza associazione.' },
-  { id: 'def-of-no-em', label: '📦 OF senza Entrata Merci', query: "Mostrami gli ordini a fornitore senza relativa entrata merci con fornitore e agente dell'OC della commessa." },
-  { id: 'def-odv-discrep', label: '⚖️ Discrepanze ODV Giobby/Genesy', query: 'Verifica discrepanze tra ODV di Giobby e ODV di Genesy.' },
-  { id: 'def-giacenze-comm', label: '🏭 Giacenze Commesse (EM/DDT)', query: 'Mostrami le giacenze commesse in magazzino suddividendo EM e DDT per magazzino e commesse.' }
+  { id: 'def-match', label: '🔗 Abbina Giobby liberi', query: 'Trova e abbina i documenti Giobby non ancora associati alle commesse senza associazione.' }
 ];
+
+const REMOVED_DEFAULT_QUERY_IDS = new Set(['def-of-no-em', 'def-odv-discrep', 'def-giacenze-comm']);
 
 function loadSavedQueries() {
   try {
@@ -499,14 +574,11 @@ function loadSavedQueries() {
     }
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    const existingIds = new Set(parsed.map(x => x && x.id));
-    const missing = DEFAULT_SAVED_QUERIES.filter(d => (d.id === 'def-of-no-em' || d.id === 'def-odv-discrep' || d.id === 'def-giacenze-comm') && !existingIds.has(d.id));
-    if (missing.length > 0) {
-      const merged = [...parsed, ...missing];
-      localStorage.setItem(SAVED_QUERIES_KEY, JSON.stringify(merged));
-      return merged;
+    const cleaned = parsed.filter(x => x && !REMOVED_DEFAULT_QUERY_IDS.has(x.id));
+    if (cleaned.length !== parsed.length) {
+      localStorage.setItem(SAVED_QUERIES_KEY, JSON.stringify(cleaned));
     }
-    return parsed;
+    return cleaned;
   } catch {
     return DEFAULT_SAVED_QUERIES.slice();
   }
