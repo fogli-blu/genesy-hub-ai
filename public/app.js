@@ -179,6 +179,8 @@ function wireTableRowStoricoButtons(bodyEl) {
 
     const clientIdx = headersLow.findIndex(h => h === 'cliente' || h === 'cliente genesy' || h === 'cliente giobby');
     const sedeIdx = headersLow.findIndex(h => h === 'sede' || h === 'zona');
+    const docIdx = headersLow.findIndex(h => h === 'n° doc.' || h === 'odv giobby');
+    const tipoIdx = headersLow.findIndex(h => h === 'tipo');
 
     const actionTh = document.createElement('th');
     actionTh.textContent = 'Storico';
@@ -191,18 +193,25 @@ function wireTableRowStoricoButtons(bodyEl) {
       const validCode = /^[A-Z0-9-]{3,16}$/i.test(rawCode) && rawCode !== '-' ? rawCode : '';
       const clientName = clientIdx >= 0 ? (tds[clientIdx]?.textContent || '').trim() : '';
       const sedeVal = sedeIdx >= 0 ? (tds[sedeIdx]?.textContent || '').trim() : '';
+      const docVal = docIdx >= 0 ? (tds[docIdx]?.textContent || '').trim() : '';
+      const tipoVal = tipoIdx >= 0 ? (tds[tipoIdx]?.textContent || '').trim().toUpperCase() : '';
+      const docPrefix = (tipoVal === 'ODA' || tipoVal === 'OF') ? 'ODA' : (headersLow[docIdx] === 'odv giobby' ? 'ODV' : 'DOC');
+      const fallbackKey = !validCode && docVal && docVal !== '-'
+        ? `${docPrefix}-${docVal}`
+        : (!validCode && clientName && clientName !== '-' && !/nessun/i.test(clientName) ? clientName.slice(0, 40) : '');
+      const targetKey = validCode || fallbackKey;
 
       const actionTd = document.createElement('td');
       actionTd.className = 'no-excel-col';
       actionTd.style.whiteSpace = 'nowrap';
 
-      if (validCode) {
+      if (targetKey) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn-ghost';
         btn.style.cssText = 'font-size:11px;padding:2px 7px';
         btn.textContent = '🗄️ Storico';
-        btn.title = `Sposta ${validCode} in Storico AI`;
+        btn.title = `Sposta ${targetKey} in Storico AI`;
         btn.addEventListener('click', async () => {
           btn.disabled = true;
           btn.textContent = 'Sposto...';
@@ -210,8 +219,8 @@ function wireTableRowStoricoButtons(bodyEl) {
             await api('/api/hub/commessa/move-to-storico', {
               method: 'POST',
               body: JSON.stringify({
-                quote_code: validCode,
-                id: validCode,
+                quote_code: targetKey,
+                id: targetKey,
                 client_name: clientName && clientName !== '-' ? clientName : '',
                 sede: sedeVal && sedeVal !== '-' ? sedeVal : ''
               })

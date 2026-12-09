@@ -28387,7 +28387,7 @@
       "genesy_quote_id": "Q-1784200461283",
       "genesy_quote_number": 14079,
       "genesy_reference": "GEMMA MAZZOTTI - Q2IZ",
-      "genesy_giobby_doc_id": null,
+      "genesy_giobby_doc_id": "2056",
       "genesy_owner_id": "e42458e2-946c-4bbe-8389-ea54ba19af7f",
       "agent_name": "Russo Francesco",
       "client_name": "GEMMA MAZZOTTI",
@@ -30564,6 +30564,12 @@
           "link_source": "auto_ref",
           "link_status": "active",
           "match_confidence": 100
+        },
+        {
+          "doc_id": "DOC-OF-1949",
+          "link_source": "auto_ref",
+          "link_status": "active",
+          "match_confidence": 100
         }
       ],
       "materials": [
@@ -30591,12 +30597,12 @@
           "item_code": "COPERNICUS 2",
           "description": "PARQUET COPERNICUS 14X180/200X1000/2200 ROVERE NATURALIZZATO RAW WOOD SPAZZ VERN SC. T NATURA",
           "qty_oc": 57.21,
-          "qty_of": null,
+          "qty_of": 57.21,
           "qty_em": null,
           "uom": "NR",
           "source_type": "purchase",
-          "receipt_status": "da_ordinare",
-          "linked_of_id": null,
+          "receipt_status": "in_attesa",
+          "linked_of_id": "DOC-OF-1949",
           "linked_em_id": null,
           "physical_verified": false,
           "is_ready": false,
@@ -30763,6 +30769,12 @@
           "link_source": "auto_ref",
           "link_status": "active",
           "match_confidence": 100
+        },
+        {
+          "doc_id": "DOC-OF-1948",
+          "link_source": "auto_ref",
+          "link_status": "active",
+          "match_confidence": 100
         }
       ],
       "materials": [
@@ -30790,12 +30802,12 @@
           "item_code": "COPERNICUS 2",
           "description": "PARQUET COPERNICUS 14X180/200X1000/2200 ROVERE NATURALIZZATO RAW WOOD SPAZZ VERN SC. T NATURA",
           "qty_oc": 65.29,
-          "qty_of": null,
+          "qty_of": 65.29,
           "qty_em": null,
           "uom": "NR",
-          "source_type": "to_order",
-          "receipt_status": "da_ordinare",
-          "linked_of_id": null,
+          "source_type": "purchase",
+          "receipt_status": "in_attesa",
+          "linked_of_id": "DOC-OF-1948",
           "linked_em_id": null,
           "physical_verified": false,
           "is_ready": false,
@@ -66605,6 +66617,26 @@
   "memos": [],
   "auditLog": [
     {
+      "at": "14:23",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4851 doc. Giobby (Parquet Romagna) · Abbinati 245 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "14:21",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "13:33",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4849 doc. Giobby (Parquet Romagna) · Abbinati 243 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "13:32",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
       "at": "13:01",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4849 doc. Giobby (Parquet Romagna) · Abbinati 243 · Bloccati ambigui: 8"
@@ -67083,29 +67115,9 @@
       "at": "14:13",
       "user": "Sync Automatica Genesy (Sola Lettura)",
       "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "14:09",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "14:09",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "13:58",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "13:57",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
     }
   ],
-  "lastSyncAt": "2026-12-09T13:00:07.516Z",
+  "lastSyncAt": "2026-12-09T14:21:44.282Z",
   "stats": {
     "total_closed_genesy": 503,
     "created": 0,
@@ -110266,6 +110278,74 @@
       ],
       "doc_status": "GOOD_DELIVERY",
       "evasion_confirmed": true
+    },
+    {
+      "id": "DOC-OF-1949",
+      "sede_code": "romagna",
+      "doc_type": "OF",
+      "giobby_id": "1949",
+      "doc_number": "385",
+      "doc_date": "2026-12-09",
+      "expected_date": "2027-01-18",
+      "actual_receipt_date": null,
+      "contact_name": "ITALWOOD TRADING SRL",
+      "reference": "FLAMIGNI MARINA - U8Q5",
+      "dest_address": "VIA A. SANTINI 66/68",
+      "dest_city": "Roma",
+      "dest_company": "",
+      "total_amount": 0,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "",
+          "description": "Riferimento a ODV N. 389 del 28/09/26",
+          "qty": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "PARQUET COPERNICUS 14X180/200X1000/2200 ROVERE NATURALIZZATO RAW WOOD SPAZZ VERN SC. T NATURA",
+          "qty": 57.21,
+          "um": "NR"
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
+    },
+    {
+      "id": "DOC-OF-1948",
+      "sede_code": "romagna",
+      "doc_type": "OF",
+      "giobby_id": "1948",
+      "doc_number": "384",
+      "doc_date": "2026-12-09",
+      "expected_date": "2027-01-18",
+      "actual_receipt_date": null,
+      "contact_name": "ITALWOOD TRADING SRL",
+      "reference": "IRENE MINGOZZI - U621",
+      "dest_address": "VIA A. SANTINI 66/68",
+      "dest_city": "Roma",
+      "dest_company": "",
+      "total_amount": 0,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "",
+          "description": "Riferimento a ODV N. 391 del 28/09/26",
+          "qty": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "PARQUET COPERNICUS 14X180/200X1000/2200 ROVERE NATURALIZZATO RAW WOOD SPAZZ VERN SC. T NATURA",
+          "qty": 65.29,
+          "um": "NR"
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
     },
     {
       "id": "DOC-OF-1947",
@@ -252003,7 +252083,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-09T13:01:38.757Z",
+  "lastGiobbySyncAt": "2026-12-09T14:23:07.823Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",
