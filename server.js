@@ -1793,7 +1793,7 @@ const cfg = loadConfig();
 const PORT = Number(process.env.PORT || cfg.PORT) || 4180;
 const HOST = cfg.HOST || (process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
 server.listen(PORT, HOST, () => {
-  console.log(`🚀 Hub AI Commesse & Cantieri avviato su http://${HOST}:${PORT}`);
+  console.log(`🚀 Nexus — Parquet Romagna avviato su http://${HOST}:${PORT}`);
   hydrateHubAssociationsFromDb(cfg).catch(() => {});
   setTimeout(() => {
     enqueueMaintenance(async () => {

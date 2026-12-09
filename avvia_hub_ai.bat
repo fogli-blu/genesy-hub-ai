@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Hub AI - Commesse, Cantieri e Giobby
+title Nexus - Parquet Romagna
 
 echo Cartella: %CD%
 echo Controllo eventuale server attivo sulla porta 4180...
@@ -12,7 +12,7 @@ for /f "tokens=5" %%a in ('"%SystemRoot%\System32\netstat.exe" -ano ^| "%SystemR
     )
 )
 
-echo Avvio Hub AI su http://127.0.0.1:4180 ...
+echo Avvio Nexus su http://127.0.0.1:4180 ...
 start "" "http://127.0.0.1:4180"
 "C:\Program Files\nodejs\node.exe" server.js
 echo.

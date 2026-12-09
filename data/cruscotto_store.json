@@ -845,237 +845,6 @@
       "quote_date": "2026-10-21"
     },
     {
-      "id": "GEN-Q-1772012975416",
-      "sede_code": "romagna",
-      "quote_code": "F9VZ",
-      "genesy_quote_id": "Q-1772012975416",
-      "genesy_quote_number": 7107,
-      "genesy_reference": "Roberto e Roberta - F9VZ",
-      "genesy_giobby_doc_id": null,
-      "genesy_owner_id": "5c6619b8-127c-4c17-95b8-9edf3f338372",
-      "agent_name": "Lolla Beatrice",
-      "client_name": "Roberta Brandolini",
-      "client_aliases": [
-        "roberta brandolini",
-        "brandolini roberta"
-      ],
-      "deadline_date": "2026-04-15",
-      "purchase_type": "external",
-      "operational_status": "history",
-      "association_status": "auto_ok",
-      "queue_reason": null,
-      "materials_verified_none": false,
-      "genesy_notes": "Il presente preventivo ha una validita' di gg. 30\nIl preventivo si intende valido salvo sopraluogo · lago pontini",
-      "operational_notes": "",
-      "reminders": [],
-      "version": 2,
-      "docs": [],
-      "materials": [
-        {
-          "id": "Q-1772012975416-M-1",
-          "item_code": "MINI PLANK 13",
-          "description": "Parquet MiniPlank 10x148/150x0/1900 Rovere termotrattato piallato spazz vern sc. Q",
-          "qty_oc": 42,
-          "qty_of": null,
-          "qty_em": 42,
-          "uom": "mq",
-          "source_type": "purchase",
-          "receipt_status": "da_ordinare",
-          "linked_of_id": null,
-          "linked_em_id": null,
-          "physical_verified": true,
-          "is_ready": true,
-          "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
-        },
-        {
-          "id": "Q-1772012975416-M-2",
-          "item_code": "BATT. 4",
-          "description": "Battiscopa 50x10 Rovere coordinato a campione",
-          "qty_oc": 43,
-          "qty_of": null,
-          "qty_em": 43,
-          "uom": "ml",
-          "source_type": "purchase",
-          "receipt_status": "da_ordinare",
-          "linked_of_id": null,
-          "linked_em_id": null,
-          "physical_verified": true,
-          "is_ready": true,
-          "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
-        },
-        {
-          "id": "Q-1772012975416-M-3",
-          "item_code": "SRV-689",
-          "description": "graffiatura pavimento esistente + taglio cornici",
-          "qty_oc": 1,
-          "qty_of": null,
-          "qty_em": 1,
-          "uom": "-",
-          "source_type": "purchase",
-          "receipt_status": "da_ordinare",
-          "linked_of_id": null,
-          "linked_em_id": null,
-          "physical_verified": true,
-          "is_ready": true,
-          "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
-        },
-        {
-          "id": "Q-1772012975416-M-4",
-          "item_code": "SRV-352",
-          "description": "consegna al piano",
-          "qty_oc": 1,
-          "qty_of": null,
-          "qty_em": 1,
-          "uom": "-",
-          "source_type": "purchase",
-          "receipt_status": "da_ordinare",
-          "linked_of_id": null,
-          "linked_em_id": null,
-          "physical_verified": true,
-          "is_ready": true,
-          "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
-        },
-        {
-          "id": "Q-1772012975416-M-5",
-          "item_code": "",
-          "description": "primer antiumidità",
-          "qty_oc": 1,
-          "qty_of": null,
-          "qty_em": 1,
-          "uom": "pz",
-          "source_type": "purchase",
-          "receipt_status": "da_ordinare",
-          "linked_of_id": null,
-          "linked_em_id": null,
-          "physical_verified": true,
-          "is_ready": true,
-          "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
-        },
-        {
-          "id": "Q-1772012975416-M-6",
-          "item_code": "",
-          "description": "sconto",
-          "qty_oc": 1,
-          "qty_of": null,
-          "qty_em": 1,
-          "uom": "pz",
-          "source_type": "purchase",
-          "receipt_status": "da_ordinare",
-          "linked_of_id": null,
-          "linked_em_id": null,
-          "physical_verified": true,
-          "is_ready": true,
-          "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
-        }
-      ],
-      "workings": [
-        {
-          "code": "graffiatura",
-          "is_required": true,
-          "status": "pending",
-          "detected_auto": true
-        },
-        {
-          "code": "primer",
-          "is_required": true,
-          "status": "pending",
-          "detected_auto": true
-        },
-        {
-          "code": "colore_campione",
-          "is_required": true,
-          "status": "pending",
-          "detected_auto": true
-        },
-        {
-          "code": "battiscopa_ord",
-          "is_required": true,
-          "status": "pending",
-          "detected_auto": true
-        }
-      ],
-      "suggested_docs": [],
-      "client_address": "",
-      "site_address": "",
-      "city": "Bagno di Romagna",
-      "zip": "47021",
-      "quote_date": "2026-02-25",
-      "manual_operational_status": "history"
-    },
-    {
-      "id": "GEN-Q-1782458992051",
-      "sede_code": "romagna",
-      "quote_code": "V2ZF",
-      "genesy_quote_id": "Q-1782458992051",
-      "genesy_quote_number": 13140,
-      "genesy_reference": "Sammarini - V2ZF",
-      "genesy_giobby_doc_id": null,
-      "genesy_owner_id": "5c4171b0-05b6-48ff-876d-b0eb85dcaebc",
-      "agent_name": "Monti Giacomo",
-      "client_name": "Sammarini",
-      "client_aliases": [
-        "sammarini"
-      ],
-      "deadline_date": "2026-07-30",
-      "purchase_type": "external",
-      "operational_status": "history",
-      "association_status": "auto_ok",
-      "queue_reason": null,
-      "materials_verified_none": false,
-      "genesy_notes": "Il presente preventivo ha una validita' di gg. 30\nIl preventivo si intende valido salvo sopraluogo · E' il caso di richiamare",
-      "operational_notes": "",
-      "reminders": [],
-      "version": 2,
-      "docs": [],
-      "materials": [
-        {
-          "id": "Q-1782458992051-M-1",
-          "item_code": "",
-          "description": "Posa in opera rivestimento in decking di imbotto terrazzo con vs materiale c/o v.s. contiere.",
-          "qty_oc": 45,
-          "qty_of": null,
-          "qty_em": null,
-          "uom": "mq",
-          "source_type": "to_order",
-          "receipt_status": "da_ordinare",
-          "linked_of_id": null,
-          "linked_em_id": null,
-          "physical_verified": false,
-          "is_ready": false,
-          "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
-        }
-      ],
-      "workings": [],
-      "suggested_docs": [],
-      "client_address": "Via Larga, 9",
-      "site_address": "",
-      "city": "Misano Adriatico",
-      "zip": "47843",
-      "quote_date": "2026-06-26",
-      "manual_operational_status": "history"
-    },
-    {
       "id": "GEN-Q-1785398201384",
       "sede_code": "romagna",
       "quote_code": "W0QN",
@@ -1166,6 +935,61 @@
       "city": "Forlì",
       "zip": "47100",
       "quote_date": "2026-07-29",
+      "manual_operational_status": "history"
+    },
+    {
+      "id": "GEN-Q-1782458992051",
+      "sede_code": "romagna",
+      "quote_code": "V2ZF",
+      "genesy_quote_id": "Q-1782458992051",
+      "genesy_quote_number": 13140,
+      "genesy_reference": "Sammarini - V2ZF",
+      "genesy_giobby_doc_id": null,
+      "genesy_owner_id": "5c4171b0-05b6-48ff-876d-b0eb85dcaebc",
+      "agent_name": "Monti Giacomo",
+      "client_name": "Sammarini",
+      "client_aliases": [
+        "sammarini"
+      ],
+      "deadline_date": "2026-07-30",
+      "purchase_type": "external",
+      "operational_status": "history",
+      "association_status": "auto_ok",
+      "queue_reason": null,
+      "materials_verified_none": false,
+      "genesy_notes": "Il presente preventivo ha una validita' di gg. 30\nIl preventivo si intende valido salvo sopraluogo · E' il caso di richiamare",
+      "operational_notes": "",
+      "reminders": [],
+      "version": 2,
+      "docs": [],
+      "materials": [
+        {
+          "id": "Q-1782458992051-M-1",
+          "item_code": "",
+          "description": "Posa in opera rivestimento in decking di imbotto terrazzo con vs materiale c/o v.s. contiere.",
+          "qty_oc": 45,
+          "qty_of": null,
+          "qty_em": null,
+          "uom": "mq",
+          "source_type": "to_order",
+          "receipt_status": "da_ordinare",
+          "linked_of_id": null,
+          "linked_em_id": null,
+          "physical_verified": false,
+          "is_ready": false,
+          "is_excluded": false,
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
+        }
+      ],
+      "workings": [],
+      "suggested_docs": [],
+      "client_address": "Via Larga, 9",
+      "site_address": "",
+      "city": "Misano Adriatico",
+      "zip": "47843",
+      "quote_date": "2026-06-26",
       "manual_operational_status": "history"
     },
     {
@@ -1463,6 +1287,182 @@
       "manual_operational_status": "history"
     },
     {
+      "id": "GEN-Q-1772012975416",
+      "sede_code": "romagna",
+      "quote_code": "F9VZ",
+      "genesy_quote_id": "Q-1772012975416",
+      "genesy_quote_number": 7107,
+      "genesy_reference": "Roberto e Roberta - F9VZ",
+      "genesy_giobby_doc_id": null,
+      "genesy_owner_id": "5c6619b8-127c-4c17-95b8-9edf3f338372",
+      "agent_name": "Lolla Beatrice",
+      "client_name": "Roberta Brandolini",
+      "client_aliases": [
+        "roberta brandolini",
+        "brandolini roberta"
+      ],
+      "deadline_date": "2026-04-15",
+      "purchase_type": "external",
+      "operational_status": "history",
+      "association_status": "auto_ok",
+      "queue_reason": null,
+      "materials_verified_none": false,
+      "genesy_notes": "Il presente preventivo ha una validita' di gg. 30\nIl preventivo si intende valido salvo sopraluogo · lago pontini",
+      "operational_notes": "",
+      "reminders": [],
+      "version": 2,
+      "docs": [],
+      "materials": [
+        {
+          "id": "Q-1772012975416-M-1",
+          "item_code": "MINI PLANK 13",
+          "description": "Parquet MiniPlank 10x148/150x0/1900 Rovere termotrattato piallato spazz vern sc. Q",
+          "qty_oc": 42,
+          "qty_of": null,
+          "qty_em": 42,
+          "uom": "mq",
+          "source_type": "purchase",
+          "receipt_status": "da_ordinare",
+          "linked_of_id": null,
+          "linked_em_id": null,
+          "physical_verified": true,
+          "is_ready": true,
+          "is_excluded": false,
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
+        },
+        {
+          "id": "Q-1772012975416-M-2",
+          "item_code": "BATT. 4",
+          "description": "Battiscopa 50x10 Rovere coordinato a campione",
+          "qty_oc": 43,
+          "qty_of": null,
+          "qty_em": 43,
+          "uom": "ml",
+          "source_type": "purchase",
+          "receipt_status": "da_ordinare",
+          "linked_of_id": null,
+          "linked_em_id": null,
+          "physical_verified": true,
+          "is_ready": true,
+          "is_excluded": false,
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
+        },
+        {
+          "id": "Q-1772012975416-M-3",
+          "item_code": "SRV-689",
+          "description": "graffiatura pavimento esistente + taglio cornici",
+          "qty_oc": 1,
+          "qty_of": null,
+          "qty_em": 1,
+          "uom": "-",
+          "source_type": "purchase",
+          "receipt_status": "da_ordinare",
+          "linked_of_id": null,
+          "linked_em_id": null,
+          "physical_verified": true,
+          "is_ready": true,
+          "is_excluded": false,
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
+        },
+        {
+          "id": "Q-1772012975416-M-4",
+          "item_code": "SRV-352",
+          "description": "consegna al piano",
+          "qty_oc": 1,
+          "qty_of": null,
+          "qty_em": 1,
+          "uom": "-",
+          "source_type": "purchase",
+          "receipt_status": "da_ordinare",
+          "linked_of_id": null,
+          "linked_em_id": null,
+          "physical_verified": true,
+          "is_ready": true,
+          "is_excluded": false,
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
+        },
+        {
+          "id": "Q-1772012975416-M-5",
+          "item_code": "",
+          "description": "primer antiumidità",
+          "qty_oc": 1,
+          "qty_of": null,
+          "qty_em": 1,
+          "uom": "pz",
+          "source_type": "purchase",
+          "receipt_status": "da_ordinare",
+          "linked_of_id": null,
+          "linked_em_id": null,
+          "physical_verified": true,
+          "is_ready": true,
+          "is_excluded": false,
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
+        },
+        {
+          "id": "Q-1772012975416-M-6",
+          "item_code": "",
+          "description": "sconto",
+          "qty_oc": 1,
+          "qty_of": null,
+          "qty_em": 1,
+          "uom": "pz",
+          "source_type": "purchase",
+          "receipt_status": "da_ordinare",
+          "linked_of_id": null,
+          "linked_em_id": null,
+          "physical_verified": true,
+          "is_ready": true,
+          "is_excluded": false,
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
+        }
+      ],
+      "workings": [
+        {
+          "code": "graffiatura",
+          "is_required": true,
+          "status": "pending",
+          "detected_auto": true
+        },
+        {
+          "code": "primer",
+          "is_required": true,
+          "status": "pending",
+          "detected_auto": true
+        },
+        {
+          "code": "colore_campione",
+          "is_required": true,
+          "status": "pending",
+          "detected_auto": true
+        },
+        {
+          "code": "battiscopa_ord",
+          "is_required": true,
+          "status": "pending",
+          "detected_auto": true
+        }
+      ],
+      "suggested_docs": [],
+      "client_address": "",
+      "site_address": "",
+      "city": "Bagno di Romagna",
+      "zip": "47021",
+      "quote_date": "2026-02-25",
+      "manual_operational_status": "history"
+    },
+    {
       "id": "GEN-Q-1771223272956",
       "sede_code": "romagna",
       "quote_code": "C7QE",
@@ -1730,9 +1730,7 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
+          "needs_verification": false
         }
       ],
       "workings": [],
@@ -13167,9 +13165,7 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
+          "needs_verification": false
         },
         {
           "id": "Q-1791372026810-M-2",
@@ -13186,9 +13182,7 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
+          "needs_verification": false
         },
         {
           "id": "Q-1791372026810-M-3",
@@ -13205,9 +13199,7 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
+          "needs_verification": false
         }
       ],
       "workings": [],
@@ -17005,9 +16997,7 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
+          "needs_verification": false
         },
         {
           "id": "Q-1790571370405-M-2",
@@ -34688,9 +34678,7 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
+          "needs_verification": false
         }
       ],
       "workings": [],
@@ -39374,9 +39362,7 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
+          "needs_verification": false
         }
       ],
       "workings": [
@@ -66796,199 +66782,14 @@
   "memos": [],
   "auditLog": [
     {
-      "at": "18:26",
+      "at": "20:08",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
     },
     {
-      "at": "18:25",
+      "at": "20:07",
       "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 497 preventivi chiusi (0 nuovi, 497 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "18:11",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
-    },
-    {
-      "at": "18:10",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 497 preventivi chiusi (0 nuovi, 497 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "17:38",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
-    },
-    {
-      "at": "17:37",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "17:33",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 244 · Bloccati ambigui: 9"
-    },
-    {
-      "at": "17:32",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (1 nuovi, 502 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "17:01",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 253 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "17:00",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "16:38",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 253 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "16:37",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "16:33",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 245 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "16:32",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "15:33",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 245 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "15:32",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "15:29",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 245 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "15:28",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "15:01",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 245 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "15:00",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "14:51",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 245 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "14:50",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "14:33",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4851 doc. Giobby (Parquet Romagna) · Abbinati 245 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "14:32",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "14:23",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4851 doc. Giobby (Parquet Romagna) · Abbinati 245 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "14:21",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "13:33",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4849 doc. Giobby (Parquet Romagna) · Abbinati 243 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "13:32",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "13:01",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4849 doc. Giobby (Parquet Romagna) · Abbinati 243 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "13:00",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "12:59",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4849 doc. Giobby (Parquet Romagna) · Abbinati 243 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "12:58",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "12:46",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4849 doc. Giobby (Parquet Romagna) · Abbinati 243 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "12:44",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "12:34",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4849 doc. Giobby (Parquet Romagna) · Abbinati 243 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "12:32",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "12:32",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "11:57",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4845 doc. Giobby (Parquet Romagna) · Abbinati 243 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "11:56",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 503 preventivi chiusi (1 nuovi, 502 aggiornati) · Sedi: Romagna & Bologna distinte"
+      "action": "Importati 497 preventivi chiusi (2 nuovi, 495 aggiornati) · Sedi: Romagna & Bologna distinte"
     },
     {
       "at": "13:34",
@@ -67294,18 +67095,203 @@
       "at": "19:48",
       "user": "Sync Automatica Genesy (Sola Lettura)",
       "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "18:59",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "18:58",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "10:56",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "10:56",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "10:54",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "10:54",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "08:53",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "08:52",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "08:40",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "08:40",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "08:02",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "08:01",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "07:57",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "07:57",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "07:22",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "07:22",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "07:09",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "07:09",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "07:07",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "07:06",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "06:14",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "06:13",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "14:14",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "14:13",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "14:09",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "14:09",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "13:58",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "13:57",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "13:51",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "13:51",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "13:39",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "13:38",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "13:08",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "13:08",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "06:30",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "06:30",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "05:31",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
     }
   ],
-  "lastSyncAt": "2026-12-09T18:25:27.181Z",
+  "lastSyncAt": "2026-12-09T20:07:39.983Z",
   "stats": {
     "total_closed_genesy": 497,
-    "created": 0,
-    "updated": 497,
+    "created": 2,
+    "updated": 495,
     "duplicate_codes": 28,
     "romagna": {
       "total_closed_genesy": 497,
-      "created": 0,
-      "updated": 497,
+      "created": 2,
+      "updated": 495,
       "duplicate_codes": 28
     },
     "bologna": {
@@ -252344,7 +252330,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-09T18:26:48.454Z",
+  "lastGiobbySyncAt": "2026-12-09T20:08:05.330Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",
