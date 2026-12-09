@@ -60,20 +60,6 @@
     "cantiere-ord-genesy-Q-1775821306459": [],
     "cantiere-ord-genesy-Q-1770801160597": [
       {
-        "id": "MAN-2ff5b6dd",
-        "cantiere_id": "cantiere-ord-genesy-Q-1770801160597",
-        "side": "acquisto",
-        "tipo": "Materiale Manuale",
-        "doc_number": "DDT 399",
-        "doc_date": "2026-09-14",
-        "partner": "Magazzino Interno",
-        "description": "PRCOL ULTRABOND P913 2K CHIARA COLLANTE BICOMPONENTE (150 KG)",
-        "amount": 352,
-        "note": "",
-        "updated_by": "Fulvio",
-        "updated_at": "2026-12-04T18:10:29.899Z"
-      },
-      {
         "id": "MAN-b56a41e9",
         "cantiere_id": "cantiere-ord-genesy-Q-1770801160597",
         "side": "acquisto",
@@ -5873,5 +5859,81 @@
         }
       ]
     }
-  ]
+  ],
+  "hub_doc_associations": [
+    {
+      "id": "assoc-359cf307",
+      "cantiere_id": "TEST-CONC-1",
+      "doc_id": "DOC-FTA-CONC-9999",
+      "giobby_id": "999998",
+      "doc_type": "FTA",
+      "doc_number": "C999",
+      "doc_date": "",
+      "partner": "",
+      "reference": "",
+      "sede_code": "romagna",
+      "taxable_amount": 100,
+      "total_amount": 100,
+      "attributed_amount": 70,
+      "status": "revoked",
+      "source": "manual_hub",
+      "reason": "Concurrent Test 1 | [RIGHE: 0:70.00@10]",
+      "author": "Tester",
+      "created_at": "2026-12-08T11:35:35.486038+00:00",
+      "updated_at": "2026-12-08T11:35:35.674573+00:00",
+      "revoked_by": "Tester",
+      "revoked_at": "2026-12-08T11:35:35.674573+00:00",
+      "revoke_reason": "Cleanup concurrent test"
+    },
+    {
+      "id": "assoc-0d9ec73c",
+      "cantiere_id": "cantiere-ord-genesy-Q-1779376244104",
+      "doc_id": "DOC-DDT-5273",
+      "giobby_id": "5273",
+      "doc_type": "DDT",
+      "doc_number": "",
+      "doc_date": "",
+      "partner": "",
+      "reference": "",
+      "sede_code": "romagna",
+      "taxable_amount": null,
+      "total_amount": 9.42,
+      "attributed_amount": 1,
+      "status": "revoked",
+      "source": "manual_hub",
+      "reason": "INT-06B redeploy persistence check",
+      "author": "Cinzia",
+      "created_at": "2026-12-08T07:16:52.97081+00:00",
+      "updated_at": "2026-12-08T07:19:53.524313+00:00",
+      "revoked_by": "Cinzia",
+      "revoked_at": "2026-12-08T07:19:53.524313+00:00",
+      "revoke_reason": "Cleanup post INT-06B redeploy verification"
+    },
+    {
+      "id": "assoc-7e6f8e66",
+      "cantiere_id": "TEST-C2",
+      "doc_id": "DOC-TEST-INT06B-1796713747849",
+      "giobby_id": "999991",
+      "doc_type": "FTV",
+      "doc_number": "T-01",
+      "doc_date": "2026-12-08",
+      "partner": "Test Srl",
+      "reference": "",
+      "sede_code": "romagna",
+      "taxable_amount": null,
+      "total_amount": 1000,
+      "attributed_amount": 500,
+      "status": "revoked",
+      "source": "manual_hub",
+      "reason": "Test concorrente quota 50%",
+      "author": "ADMIN_TEST",
+      "created_at": "2026-12-08T07:09:07.582518+00:00",
+      "updated_at": "2026-12-08T07:09:07.777132+00:00",
+      "revoked_by": "ADMIN_TEST",
+      "revoked_at": "2026-12-08T07:09:07.777132+00:00",
+      "revoke_reason": "Test revoca INT-06B"
+    }
+  ],
+  "commessa_suppliers": {},
+  "warehouse_material_links": {}
 }
