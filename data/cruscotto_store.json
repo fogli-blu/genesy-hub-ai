@@ -66796,6 +66796,16 @@
   "memos": [],
   "auditLog": [
     {
+      "at": "18:26",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
+    },
+    {
+      "at": "18:25",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 497 preventivi chiusi (0 nuovi, 497 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
       "at": "18:11",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
@@ -67284,19 +67294,9 @@
       "at": "19:48",
       "user": "Sync Automatica Genesy (Sola Lettura)",
       "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "18:59",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "18:58",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
     }
   ],
-  "lastSyncAt": "2026-12-09T18:10:19.020Z",
+  "lastSyncAt": "2026-12-09T18:25:27.181Z",
   "stats": {
     "total_closed_genesy": 497,
     "created": 0,
@@ -252344,7 +252344,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-09T18:11:56.090Z",
+  "lastGiobbySyncAt": "2026-12-09T18:26:48.454Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",

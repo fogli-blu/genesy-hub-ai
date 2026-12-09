@@ -841,6 +841,7 @@
             <button id="em-scan-parse-btn" class="btn-primary" type="button">🔍 Analizza Scansione / PDF / XML</button>
           </div>
           <div id="em-scan-status" class="muted-small" style="margin-bottom:10px"></div>
+          <div id="em-scan-verify-box" class="hidden" style="margin-bottom:12px"></div>
 
           <div class="form-stack" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px">
             <label>Fornitore <input id="em-scan-supplier" type="text" placeholder="Ragione sociale fornitore" /></label>
@@ -864,12 +865,13 @@
           </div>
           <div class="table-wrap" style="margin-bottom:12px">
             <table class="data-table" style="font-size:12px">
-              <thead>
+                <thead>
                 <tr>
                   <th>Codice Articolo Giobby</th>
                   <th>Descrizione</th>
                   <th style="width:80px">Q.tà</th>
                   <th style="width:90px">Prezzo €</th>
+                  <th style="width:165px">Verifica Prezzo Acq.</th>
                   <th style="width:140px">Magazzino</th>
                   <th style="width:45px"></th>
                 </tr>

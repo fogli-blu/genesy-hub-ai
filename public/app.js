@@ -5556,12 +5556,30 @@ $('#cop-pipe-search')?.addEventListener('keydown', (e) => { if (e.key === 'Enter
 function renderEmScanRow(row = {}) {
   const defaultStorage = $('#em-scan-storage')?.value || 'G26';
   const rowStorage = row.idStorage || defaultStorage;
+  let priceCheckHtml = '<span class="muted-small">—</span>';
+  const exp = Number(row.expected_price) || 0;
+  const docP = Number(row.price) || 0;
+  if (exp > 0) {
+    const refTxt = `Rif. ${fmtEur(exp)}`;
+    if (row.price_status === 'higher') {
+      priceCheckHtml = `<span class="badge neg" title="${escapeHtml(row.expected_price_source || '')}">🔴 +${row.price_diff_pct}% (${refTxt})</span>`;
+    } else if (row.price_status === 'lower') {
+      priceCheckHtml = `<span class="badge pos" title="${escapeHtml(row.expected_price_source || '')}">🟢 ${row.price_diff_pct}% (${refTxt})</span>`;
+    } else if (row.price_status === 'ok' && docP > 0) {
+      priceCheckHtml = `<span class="badge pos" title="${escapeHtml(row.expected_price_source || '')}">✅ OK (${refTxt})</span>`;
+    } else {
+      priceCheckHtml = `<span class="muted-small" title="${escapeHtml(row.expected_price_source || '')}">${refTxt}</span>`;
+    }
+  } else if (docP > 0) {
+    priceCheckHtml = '<span class="muted-small">Nessun rif.</span>';
+  }
   const tr = document.createElement('tr');
   tr.innerHTML = `
     <td><input type="text" class="em-row-code" value="${escapeHtml(row.idMaterial || row.code || '')}" placeholder="(vuoto = non codificato)" style="width:100%;padding:3px 6px;font-size:12px" /></td>
     <td><input type="text" class="em-row-desc" value="${escapeHtml(row.description || '')}" placeholder="Descrizione articolo" style="width:100%;padding:3px 6px;font-size:12px" /></td>
     <td><input type="number" class="em-row-qty" step="0.01" min="0.01" value="${escapeHtml(String(row.qty ?? 1))}" style="width:100%;padding:3px 6px;font-size:12px" /></td>
     <td><input type="number" class="em-row-price" step="0.0001" min="0" value="${escapeHtml(String(row.price ?? 0))}" style="width:100%;padding:3px 6px;font-size:12px" /></td>
+    <td>${priceCheckHtml}</td>
     <td>
       <select class="em-row-storage" style="width:100%;padding:3px 6px;font-size:12px">
         <option value="G26" ${rowStorage === 'G26' ? 'selected' : ''}>G26 — GIACENZA 26</option>
@@ -5578,7 +5596,9 @@ function renderEmScanRow(row = {}) {
 function openEmScanModal() {
   const modal = $('#em-scan-modal');
   if (!modal) return;
-  $('#em-scan-status').textContent = 'Carica una scansione (PNG/JPG), PDF o FatturaPA XML per estrarre fornitore e righe, poi scegli il magazzino.';
+  $('#em-scan-status').textContent = 'Carica una scansione (PNG/JPG), PDF o FatturaPA XML per estrarre fornitore e righe, verificare se la EM esiste già, controllare i prezzi di acquisto e scegliere il magazzino.';
+  const vbox = $('#em-scan-verify-box');
+  if (vbox) { vbox.innerHTML = ''; vbox.classList.add('hidden'); }
   $('#em-scan-docdate').value = new Date().toISOString().slice(0, 10);
   const tbody = $('#em-scan-rows-tbody');
   if (tbody && tbody.children.length === 0) tbody.appendChild(renderEmScanRow({}));
@@ -5631,6 +5651,22 @@ $('#em-scan-parse-btn')?.addEventListener('click', async () => {
     }
     if ((res.rows || []).length === 0) tbody.appendChild(renderEmScanRow({}));
     statusEl.innerHTML = `✅ Estratte <strong>${(res.rows || []).length}</strong> righe (${escapeHtml(res.parser || '')}). ${res.matched_supplier ? `Fornitore Giobby abbinato: <strong>${escapeHtml(res.matched_supplier.name)}</strong> (#${res.matched_supplier.id})` : 'Verifica fornitore e magazzino prima di creare l EM.'}`;
+    const vbox = $('#em-scan-verify-box');
+    if (vbox) {
+      const emMatches = res.existing_em_matches || [];
+      const ps = res.price_check_summary || {};
+      const emBanner = emMatches.length > 0
+        ? `<div style="padding:8px 10px;border-radius:8px;border:1px solid rgba(245,158,11,0.5);background:rgba(245,158,11,0.12);margin-bottom:8px">
+            <strong>⚠️ ${res.em_already_exists ? 'ATTENZIONE: EM probabilmente già presente su Giobby!' : 'Possibili EM correlate su Giobby:'}</strong>
+            <ul style="margin:6px 0 0 18px;padding:0;font-size:12px">
+              ${emMatches.map(m => `<li><strong>EM ${escapeHtml(m.doc_number)}</strong> (${escapeHtml(fmtDateIt(m.doc_date))}) · ${escapeHtml(m.supplier)} · <em>${escapeHtml((m.match_reasons || []).join(' + '))}</em>${m.giobby_url ? ` <a href="${escapeHtml(m.giobby_url)}" target="_blank" rel="noopener">Apri EM ↗</a>` : ''}</li>`).join('')}
+            </ul>
+          </div>`
+        : `<div style="padding:6px 10px;border-radius:8px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.08);margin-bottom:8px;font-size:12px">✅ Nessuna EM duplicata trovata su Giobby per questo fornitore / numero / quantitativi.</div>`;
+      const priceBanner = `<div style="font-size:12px">💶 <strong>Verifica Prezzi di Acquisto:</strong> ${ps.with_doc_price || 0}/${ps.total_rows || 0} righe con prezzo · <span style="color:#4ade80">OK: ${ps.matches_ok || 0}</span> · <span style="color:#f87171">Più alti: ${ps.alerts_higher || 0}</span> · <span style="color:#38bdf8">Più bassi: ${ps.savings_lower || 0}</span></div>`;
+      vbox.innerHTML = emBanner + priceBanner;
+      vbox.classList.remove('hidden');
+    }
   } catch (err) {
     statusEl.innerHTML = `<span style="color:#f87171">Errore analisi: ${escapeHtml(err.message)}</span>`;
   } finally {
