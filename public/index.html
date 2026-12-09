@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Hub AI — Commesse, Cantieri &amp; Giobby</title>
+  <title>Nexus — Parquet Romagna</title>
   <link rel="icon" type="image/jpeg" href="/icon-parquet-romagna.jpg" />
   <link rel="apple-touch-icon" href="/icon-parquet-romagna.jpg" />
   <link rel="manifest" href="/manifest.webmanifest" />
@@ -11,14 +11,14 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Hub AI" />
-  <link rel="stylesheet" href="/styles.css?v=20261208c" />
+  <meta name="apple-mobile-web-app-title" content="Nexus" />
+  <link rel="stylesheet" href="/styles.css?v=20261209a" />
 </head>
 <body>
   <!-- LOGIN SCREEN -->
   <div id="login-screen" class="login-overlay">
     <div class="login-card">
-      <div class="brand-badge">HUB AI AZIENDALE</div>
+      <div class="brand-badge">NEXUS · PARQUET ROMAGNA</div>
       <h1>Commesse, Cantieri &amp; Giobby</h1>
       <p class="subtitle">Accedi con il tuo PIN Admin o Agente per interrogare commesse, cantieri, Giobby e le app del Drive.</p>
       <form id="login-form">
@@ -36,7 +36,7 @@
       <div class="topbar-left">
         <span class="logo-dot"></span>
         <div>
-          <strong>Hub AI Commesse &amp; Cantieri</strong>
+          <strong>Nexus — Parquet Romagna</strong>
           <span class="muted-small">Genesy · Cruscotto · Giobby · Drive Apps</span>
         </div>
         <select id="nav-dept-dropdown" class="nav-dept-dropdown" title="Seleziona Reparto / Vista"></select>
@@ -45,7 +45,7 @@
       <div class="topbar-right">
         <span id="user-badge" class="pill pill-user"></span>
         <span id="ai-mode-badge" class="pill"></span>
-        <button id="btn-install-app" class="btn-ghost hidden" type="button" title="Installa Hub AI su smartphone o PC">📲 Installa App</button>
+        <button id="btn-install-app" class="btn-ghost hidden" type="button" title="Installa Nexus su smartphone o PC">📲 Installa App</button>
         <button id="btn-enable-notifs" class="btn-ghost hidden" type="button" title="Attiva avvisi popup per nuovi ticket">🔔 Attiva Notifiche</button>
         <button id="btn-compact-ui" class="btn-ghost" type="button" title="Comprimi/espandi intestazione e barra KPI per avere massimo spazio per i dati">🗜️ Compatta</button>
         <button id="btn-mobile-preview" class="btn-ghost" type="button" title="Attiva/disattiva anteprima layout smartphone">📱 Vista Mobile</button>
@@ -725,7 +725,7 @@
       <div id="ml-summary" class="summary-cards"></div>
       <div class="card">
         <div class="card-header-row">
-          <h3 style="margin:0">Magazzini G26 + CCIW: Listino Unico Hub AI vs Giobby</h3>
+          <h3 style="margin:0">Magazzini G26 + CCIW: Listino Unico Nexus vs Giobby</h3>
           <div class="view-mode-switch" role="group" aria-label="Modalità visualizzazione magazzino">
             <button id="ml-mode-table" class="btn-ghost view-mode-btn active" type="button">📋 Tabella</button>
             <button id="ml-mode-grid" class="btn-ghost view-mode-btn" type="button">🗂️ Griglia</button>
@@ -831,7 +831,7 @@
       </div>
       <!-- MODAL CREA ENTRATA MERCI DA SCANSIONE DDT / FATTURA -->
       <div id="em-scan-modal" class="modal hidden">
-        <div class="modal-card" style="max-width:920px;width:96vw;max-height:90vh;overflow-y:auto">
+        <div class="modal-card" style="max-width:1380px;width:96vw;max-height:90vh;overflow-y:auto">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
             <h3 style="margin:0">📥 Crea Entrata Merci su Giobby da DDT / Fattura</h3>
             <button id="em-scan-close" class="btn-ghost" type="button">✕</button>
@@ -844,8 +844,11 @@
           <div id="em-scan-verify-box" class="hidden" style="margin-bottom:12px"></div>
 
           <div class="form-stack" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px">
-            <label>Fornitore <input id="em-scan-supplier" type="text" placeholder="Ragione sociale fornitore" /></label>
-            <label>ID Contatto Giobby <input id="em-scan-contact-id" type="number" min="1" placeholder="Auto da fornitore" /></label>
+            <label>Fornitore <input id="em-scan-supplier" list="em-scan-supplier-datalist" type="text" placeholder="Ragione sociale fornitore" /></label>
+            <label>ID Contatto Giobby
+              <input id="em-scan-contact-id" type="number" min="1" placeholder="Auto da fornitore" />
+              <select id="em-scan-supplier-suggest" class="hidden" style="margin-top:4px;font-size:11.5px;width:100%"></select>
+            </label>
             <label>Magazzino Destinazione
               <select id="em-scan-storage">
                 <option value="G26">G26 — GIACENZA 26</option>
@@ -861,28 +864,29 @@
           <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;font-size:12px">
             <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input id="em-scan-create-supplier" type="checkbox" checked style="width:auto" /> Crea fornitore su Giobby se nuovo</label>
             <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input id="em-scan-create-products" type="checkbox" checked style="width:auto" /> Crea prodotti nuovi (codice auto)</label>
-            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input id="em-scan-update-pricelist" type="checkbox" checked style="width:auto" /> Aggiorna Listino (Giobby + Hub AI)</label>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input id="em-scan-update-pricelist" type="checkbox" checked style="width:auto" /> Aggiorna Listino (Giobby + Nexus)</label>
           </div>
           <datalist id="em-scan-cat-datalist"></datalist>
+          <datalist id="em-scan-supplier-datalist"></datalist>
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
             <strong>Righe Prodotti da Caricare in Entrata Merci</strong>
             <button id="em-scan-add-row" class="btn-ghost" type="button" style="padding:3px 8px;font-size:12px">+ Aggiungi Riga</button>
           </div>
-          <div class="table-wrap" style="margin-bottom:12px">
-            <table class="data-table" style="font-size:12px">
+          <div class="table-wrap" style="margin-bottom:12px;overflow-x:auto">
+            <table class="data-table" style="font-size:12px;min-width:1280px">
               <thead>
                 <tr>
-                  <th style="width:125px">Codice Articolo</th>
-                  <th style="width:105px">Cod. Secondario</th>
-                  <th style="width:115px">Categoria</th>
-                  <th>Descrizione</th>
-                  <th style="width:60px">UM</th>
-                  <th style="width:70px">Q.tà</th>
-                  <th style="width:85px">Prezzo €</th>
-                  <th style="width:155px">Verifica Prezzo Acq.</th>
-                  <th style="width:130px">Magazzino</th>
-                  <th style="width:40px"></th>
+                  <th style="min-width:210px">Codice Articolo</th>
+                  <th style="min-width:160px">Tipo (Cod. Forn.)</th>
+                  <th style="min-width:135px">Categoria</th>
+                  <th style="min-width:290px">Descrizione</th>
+                  <th style="min-width:58px">UM</th>
+                  <th style="min-width:85px">Q.tà</th>
+                  <th style="min-width:92px">Prezzo €</th>
+                  <th style="min-width:140px">Verifica Prezzo Acq.</th>
+                  <th style="min-width:160px">Magazzino</th>
+                  <th style="min-width:38px"></th>
                 </tr>
               </thead>
               <tbody id="em-scan-rows-tbody"></tbody>

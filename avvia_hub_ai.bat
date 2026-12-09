@@ -1,18 +1,14 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Hub AI - Commesse, Cantieri e Giobby
+title Nexus - Parquet Romagna
 
 echo Cartella: %CD%
 echo Controllo eventuale server attivo sulla porta 4180...
-for /f "tokens=5" %%a in ('"%SystemRoot%\System32\netstat.exe" -ano ^| "%SystemRoot%\System32\findstr.exe" ":4180 "') do (
-    if not "%%a"=="0" (
-        echo Chiudo processo precedente PID %%a...
-        "%SystemRoot%\System32\taskkill.exe" /F /PID %%a >nul 2>&1
-    )
-)
+powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 4180 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 0 } | ForEach-Object { Write-Host ('Chiudo processo precedente PID ' + $_ + '...'); Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }"
+timeout /t 1 /nobreak >nul
 
-echo Avvio Hub AI su http://127.0.0.1:4180 ...
+echo Avvio Nexus su http://127.0.0.1:4180 ...
 start "" "http://127.0.0.1:4180"
 "C:\Program Files\nodejs\node.exe" server.js
 echo.

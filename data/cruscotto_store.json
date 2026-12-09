@@ -66796,6 +66796,16 @@
   "memos": [],
   "auditLog": [
     {
+      "at": "23:08",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4855 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
+    },
+    {
+      "at": "23:06",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 497 preventivi chiusi (0 nuovi, 497 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
       "at": "18:40",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
@@ -67284,19 +67294,9 @@
       "at": "21:48",
       "user": "Sync Automatica Genesy (Sola Lettura)",
       "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "20:48",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "20:48",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
     }
   ],
-  "lastSyncAt": "2026-12-09T18:39:19.099Z",
+  "lastSyncAt": "2026-12-09T23:06:30.391Z",
   "stats": {
     "total_closed_genesy": 497,
     "created": 0,
@@ -112760,7 +112760,7 @@
       "doc_number": "321",
       "doc_date": "2026-10-28",
       "expected_date": "2026-12-09",
-      "actual_receipt_date": null,
+      "actual_receipt_date": "2026-10-28",
       "contact_name": "ITALWOOD TRADING SRL",
       "reference": "MARGO ANTONINI - E6DT",
       "dest_address": "VIA A. SANTINI 66/68",
@@ -112783,7 +112783,7 @@
           "um": "MQ"
         }
       ],
-      "doc_status": "B2B_SEND_STATUS",
+      "doc_status": "GOOD_RECEIVED",
       "evasion_confirmed": false
     },
     {
@@ -135765,6 +135765,49 @@
       "evasion_confirmed": false
     },
     {
+      "id": "DOC-EM-5278",
+      "sede_code": "romagna",
+      "doc_type": "EM",
+      "giobby_id": "5278",
+      "doc_number": "260007173 / 2026",
+      "doc_date": "2026-12-02",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "ITALWOOD TRADING SRL",
+      "reference": "MARGO ANTONINI - E6DT",
+      "dest_address": "",
+      "dest_city": "",
+      "dest_company": "",
+      "total_amount": 0,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "",
+          "description": "Riferimento a ODA N. 321 del 28/10/26",
+          "qty": 0,
+          "price": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "Riferimento a ODV N. 452 del 27/10/26",
+          "qty": 0,
+          "price": null,
+          "um": ""
+        },
+        {
+          "code": "MARGO ANTONINI PAR",
+          "description": "LUIS MINI PLKANK IM ROVERE Q 10/3.X150X1900 TERMO PIALLATO",
+          "qty": 59.85,
+          "price": null,
+          "um": "MQ"
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
+    },
+    {
       "id": "DOC-EM-5264",
       "sede_code": "romagna",
       "doc_type": "EM",
@@ -137730,6 +137773,56 @@
           "description": "FOGLIO DI POLIETILENE MQ 10 BARRIERA A VAP",
           "qty": 80,
           "um": "MQ"
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
+    },
+    {
+      "id": "DOC-EM-5280",
+      "sede_code": "romagna",
+      "doc_type": "EM",
+      "giobby_id": "5280",
+      "doc_number": "170/2026",
+      "doc_date": "2026-10-22",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "Montecuccoli Rappresentanze",
+      "reference": "magazzino",
+      "dest_address": "",
+      "dest_city": "",
+      "dest_company": "",
+      "total_amount": 242.33,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "MON-SACC-POLV",
+          "description": "Sacco polvere levigatrice",
+          "qty": 1,
+          "price": null,
+          "um": "PZ"
+        },
+        {
+          "code": "MON-DETE-NEUT",
+          "description": "Detergente neutro",
+          "qty": 12,
+          "price": null,
+          "um": "LITRI"
+        },
+        {
+          "code": "MON-ANTI-CLEA",
+          "description": "Antislip cleaner da 1 lt.",
+          "qty": 4,
+          "price": null,
+          "um": "LITRI"
+        },
+        {
+          "code": "MON-ANTI-CLEA-2",
+          "description": "Antislip cleaner da 5 lt.",
+          "qty": 5,
+          "price": null,
+          "um": "LITRI"
         }
       ],
       "doc_status": "CREATED",
@@ -140232,6 +140325,98 @@
           "qty": 73.568,
           "price": null,
           "um": "MQ"
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
+    },
+    {
+      "id": "DOC-EM-5279",
+      "sede_code": "romagna",
+      "doc_type": "EM",
+      "giobby_id": "5279",
+      "doc_number": "2806",
+      "doc_date": "2026-07-30",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "ABRASIVI ALPE s.r.l.",
+      "reference": "ODA 193",
+      "dest_address": "",
+      "dest_city": "",
+      "dest_company": "",
+      "total_amount": 1670.42,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "Y946Z",
+          "description": "NASTRI TELA 750X203 TT",
+          "qty": 30,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "DRA",
+          "description": "DISCHI RETE ABRASIVA D.407",
+          "qty": 40,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "ZV",
+          "description": "DISCHI VELCRATI D.140 F.30",
+          "qty": 300,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "ZV P R822",
+          "description": "DISCHI VELCRATI D.140 F.30",
+          "qty": 300,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "ZV",
+          "description": "DISCHI VELCRATI D.140 F.30",
+          "qty": 300,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "ZV",
+          "description": "DISCHI VELCRATI D.140 F.30",
+          "qty": 300,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "950U",
+          "description": "DISCHI VELCRATI D.140 F.30",
+          "qty": 100,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "950U",
+          "description": "DISCHI VELCRATI D.140 F.30",
+          "qty": 100,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "DFN NERO",
+          "description": "DISCHI FIBRANYLON D.430",
+          "qty": 5,
+          "price": null,
+          "um": "N."
+        },
+        {
+          "code": "DFN BIANCO",
+          "description": "DISCHI FIBRANYLON D.430",
+          "qty": 10,
+          "price": null,
+          "um": "N."
         }
       ],
       "doc_status": "CREATED",
@@ -252344,7 +252529,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-09T18:40:40.610Z",
+  "lastGiobbySyncAt": "2026-12-09T23:08:10.252Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",

@@ -5935,5 +5935,106 @@
     }
   ],
   "commessa_suppliers": {},
-  "warehouse_material_links": {}
+  "warehouse_material_links": {},
+  "conciliazione_prezzi": {
+    "Y946Z": {
+      "code": "Y946Z",
+      "description": "NASTRI TELA 750X203 TT",
+      "prezzo_acquisto": 4.4,
+      "prezzo_vendita": 7.04,
+      "nota": "EM 2806 (ABRASIVI ALPE s.r.l.)",
+      "updated_by": "Fulvio",
+      "updated_at": "2026-12-09T22:43:38.758Z"
+    },
+    "DRA": {
+      "code": "DRA",
+      "description": "DISCHI RETE ABRASIVA D.407",
+      "prezzo_acquisto": 2.74,
+      "prezzo_vendita": 4.38,
+      "nota": "EM 2806 (ABRASIVI ALPE s.r.l.)",
+      "updated_by": "Fulvio",
+      "updated_at": "2026-12-09T22:43:38.758Z"
+    },
+    "ZV": {
+      "code": "ZV",
+      "description": "DISCHI VELCRATI D.140 F.30",
+      "prezzo_acquisto": 0.66,
+      "prezzo_vendita": 1.06,
+      "nota": "EM 2806 (ABRASIVI ALPE s.r.l.)",
+      "updated_by": "Fulvio",
+      "updated_at": "2026-12-09T22:43:38.758Z"
+    },
+    "ZV P R822": {
+      "code": "ZV P R822",
+      "description": "DISCHI VELCRATI D.140 F.30",
+      "prezzo_acquisto": 0.7,
+      "prezzo_vendita": 1.12,
+      "nota": "EM 2806 (ABRASIVI ALPE s.r.l.)",
+      "updated_by": "Fulvio",
+      "updated_at": "2026-12-09T22:43:38.758Z"
+    },
+    "950U": {
+      "code": "950U",
+      "description": "DISCHI VELCRATI D.140 F.30",
+      "prezzo_acquisto": 0.68,
+      "prezzo_vendita": 1.09,
+      "nota": "EM 2806 (ABRASIVI ALPE s.r.l.)",
+      "updated_by": "Fulvio",
+      "updated_at": "2026-12-09T22:43:38.758Z"
+    },
+    "DFN NERO": {
+      "code": "DFN NERO",
+      "description": "DISCHI FIBRANYLON D.430",
+      "prezzo_acquisto": 6.44,
+      "prezzo_vendita": 10.3,
+      "nota": "EM 2806 (ABRASIVI ALPE s.r.l.)",
+      "updated_by": "Fulvio",
+      "updated_at": "2026-12-09T22:43:38.758Z"
+    },
+    "DFN BIANCO": {
+      "code": "DFN BIANCO",
+      "description": "DISCHI FIBRANYLON D.430",
+      "prezzo_acquisto": 6.44,
+      "prezzo_vendita": 10.3,
+      "nota": "EM 2806 (ABRASIVI ALPE s.r.l.)",
+      "updated_by": "Fulvio",
+      "updated_at": "2026-12-09T22:43:38.758Z"
+    },
+    "MON-SACC-POLV": {
+      "code": "MON-SACC-POLV",
+      "description": "Sacco polvere levigatrice",
+      "prezzo_acquisto": 49.5,
+      "prezzo_vendita": 79.2,
+      "nota": "EM 170/2026 (Montecuccoli Rappresentanze)",
+      "updated_by": "Fulvio",
+      "updated_at": "2026-12-09T22:49:27.729Z"
+    },
+    "MON-DETE-NEUT": {
+      "code": "MON-DETE-NEUT",
+      "description": "Detergente neutro",
+      "prezzo_acquisto": 6.51,
+      "prezzo_vendita": 10.42,
+      "nota": "EM 170/2026 (Montecuccoli Rappresentanze)",
+      "updated_by": "Fulvio",
+      "updated_at": "2026-12-09T22:49:27.729Z"
+    },
+    "MON-ANTI-CLEA": {
+      "code": "MON-ANTI-CLEA",
+      "description": "Antislip cleaner da 1 lt.",
+      "prezzo_acquisto": 8.765,
+      "prezzo_vendita": 14.02,
+      "nota": "EM 170/2026 (Montecuccoli Rappresentanze)",
+      "updated_by": "Fulvio",
+      "updated_at": "2026-12-09T22:49:27.729Z"
+    },
+    "MON-ANTI-CLEA-2": {
+      "code": "MON-ANTI-CLEA-2",
+      "description": "Antislip cleaner da 5 lt.",
+      "prezzo_acquisto": 7.19,
+      "prezzo_vendita": 11.5,
+      "nota": "EM 170/2026 (Montecuccoli Rappresentanze)",
+      "updated_by": "Fulvio",
+      "updated_at": "2026-12-09T22:49:27.729Z"
+    }
+  }
 }
