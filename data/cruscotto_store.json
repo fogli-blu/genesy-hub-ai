@@ -1730,7 +1730,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -13165,7 +13167,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1791372026810-M-2",
@@ -13182,7 +13186,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1791372026810-M-3",
@@ -13199,7 +13205,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -16997,7 +17005,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1790571370405-M-2",
@@ -34678,7 +34688,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -39362,7 +39374,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -66782,6 +66796,46 @@
   "memos": [],
   "auditLog": [
     {
+      "at": "22:07",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4853 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
+    },
+    {
+      "at": "22:06",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 497 preventivi chiusi (0 nuovi, 497 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "22:02",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
+    },
+    {
+      "at": "22:01",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 497 preventivi chiusi (0 nuovi, 497 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "21:21",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
+    },
+    {
+      "at": "21:21",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 497 preventivi chiusi (0 nuovi, 497 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "20:49",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
+    },
+    {
+      "at": "20:48",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 497 preventivi chiusi (0 nuovi, 497 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
       "at": "20:08",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 252 · Bloccati ambigui: 9"
@@ -67240,58 +67294,18 @@
       "at": "13:51",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "13:51",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "13:39",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "13:38",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "13:08",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "13:08",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "06:30",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "06:30",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "05:31",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
     }
   ],
-  "lastSyncAt": "2026-12-09T20:07:39.983Z",
+  "lastSyncAt": "2026-12-09T22:06:44.138Z",
   "stats": {
     "total_closed_genesy": 497,
-    "created": 2,
-    "updated": 495,
+    "created": 0,
+    "updated": 497,
     "duplicate_codes": 28,
     "romagna": {
       "total_closed_genesy": 497,
-      "created": 2,
-      "updated": 495,
+      "created": 0,
+      "updated": 497,
       "duplicate_codes": 28
     },
     "bologna": {
@@ -112746,7 +112760,7 @@
       "doc_number": "321",
       "doc_date": "2026-10-28",
       "expected_date": "2026-12-09",
-      "actual_receipt_date": null,
+      "actual_receipt_date": "2026-10-28",
       "contact_name": "ITALWOOD TRADING SRL",
       "reference": "MARGO ANTONINI - E6DT",
       "dest_address": "VIA A. SANTINI 66/68",
@@ -112769,7 +112783,7 @@
           "um": "MQ"
         }
       ],
-      "doc_status": "B2B_SEND_STATUS",
+      "doc_status": "GOOD_RECEIVED",
       "evasion_confirmed": false
     },
     {
@@ -135745,6 +135759,49 @@
           "qty": 17.5,
           "price": null,
           "um": "ML"
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
+    },
+    {
+      "id": "DOC-EM-5278",
+      "sede_code": "romagna",
+      "doc_type": "EM",
+      "giobby_id": "5278",
+      "doc_number": "260007173 / 2026",
+      "doc_date": "2026-12-02",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "ITALWOOD TRADING SRL",
+      "reference": "MARGO ANTONINI - E6DT",
+      "dest_address": "",
+      "dest_city": "",
+      "dest_company": "",
+      "total_amount": 0,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "",
+          "description": "Riferimento a ODA N. 321 del 28/10/26",
+          "qty": 0,
+          "price": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "Riferimento a ODV N. 452 del 27/10/26",
+          "qty": 0,
+          "price": null,
+          "um": ""
+        },
+        {
+          "code": "MARGO ANTONINI PAR",
+          "description": "LUIS MINI PLKANK IM ROVERE Q 10/3.X150X1900 TERMO PIALLATO",
+          "qty": 59.85,
+          "price": null,
+          "um": "MQ"
         }
       ],
       "doc_status": "CREATED",
@@ -252330,7 +252387,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-09T20:08:05.330Z",
+  "lastGiobbySyncAt": "2026-12-09T22:07:10.729Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",

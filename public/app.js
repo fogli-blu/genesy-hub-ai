@@ -5575,16 +5575,16 @@ function renderEmScanRow(row = {}) {
   }
   const tr = document.createElement('tr');
   tr.innerHTML = `
-    <td><input type="text" class="em-row-code" value="${escapeHtml(row.idMaterial || row.code || '')}" placeholder="Auto" style="width:100%;padding:3px 6px;font-size:12px" /></td>
-    <td><input type="text" class="em-row-sec-code" value="${escapeHtml(row.secondary_code || '')}" placeholder="Cod. forn." style="width:100%;padding:3px 6px;font-size:12px" /></td>
-    <td><input type="text" class="em-row-cat" list="em-scan-cat-datalist" value="${escapeHtml(row.category || '')}" placeholder="Categoria..." style="width:100%;padding:3px 6px;font-size:12px" /></td>
-    <td><input type="text" class="em-row-desc" value="${escapeHtml(row.description || '')}" placeholder="Descrizione articolo" style="width:100%;padding:3px 6px;font-size:12px" /></td>
-    <td><input type="text" class="em-row-um" value="${escapeHtml(row.uom || 'PZ')}" placeholder="UM" style="width:100%;padding:3px 6px;font-size:12px;text-transform:uppercase" /></td>
-    <td><input type="number" class="em-row-qty" step="0.01" min="0.01" value="${escapeHtml(String(row.qty ?? 1))}" style="width:100%;padding:3px 6px;font-size:12px" /></td>
-    <td><input type="number" class="em-row-price" step="0.0001" min="0" value="${escapeHtml(String(row.price ?? 0))}" style="width:100%;padding:3px 6px;font-size:12px" /></td>
+    <td><input type="text" class="em-row-code" value="${escapeHtml(row.idMaterial || row.code || '')}" title="${escapeHtml(row.idMaterial || row.code || '')}" placeholder="Auto" style="width:100%;padding:4px 7px;font-size:12px" /></td>
+    <td><input type="text" class="em-row-type" value="${escapeHtml(row.product_type || '')}" title="${escapeHtml(row.product_type || '')}" placeholder="Tipo / Cod. forn." style="width:100%;padding:4px 7px;font-size:12px" /></td>
+    <td><input type="text" class="em-row-cat" list="em-scan-cat-datalist" value="${escapeHtml(row.category || '')}" title="${escapeHtml(row.category || '')}" placeholder="Categoria..." style="width:100%;padding:4px 7px;font-size:12px" /></td>
+    <td><input type="text" class="em-row-desc" value="${escapeHtml(row.description || '')}" title="${escapeHtml(row.description || '')}" placeholder="Descrizione articolo" style="width:100%;padding:4px 7px;font-size:12px" /></td>
+    <td><input type="text" class="em-row-um" value="${escapeHtml(row.uom || 'PZ')}" placeholder="UM" style="width:100%;padding:4px 7px;font-size:12px;text-transform:uppercase" /></td>
+    <td><input type="number" class="em-row-qty" step="0.01" min="0.01" value="${escapeHtml(String(row.qty ?? 1))}" style="width:100%;padding:4px 7px;font-size:12px" /></td>
+    <td><input type="number" class="em-row-price" step="0.0001" min="0" value="${escapeHtml(String(row.price ?? 0))}" style="width:100%;padding:4px 7px;font-size:12px" /></td>
     <td>${priceCheckHtml}</td>
     <td>
-      <select class="em-row-storage" style="width:100%;padding:3px 6px;font-size:12px">
+      <select class="em-row-storage" style="width:100%;padding:4px 7px;font-size:12px">
         <option value="G26" ${rowStorage === 'G26' ? 'selected' : ''}>G26 — GIACENZA 26</option>
         <option value="CCIW" ${rowStorage === 'CCIW' ? 'selected' : ''}>CCIW — CV ITALWOOD</option>
         <option value="MB" ${rowStorage === 'MB' ? 'selected' : ''}>MB — MAGAZZINO BASE PR</option>
@@ -5596,23 +5596,162 @@ function renderEmScanRow(row = {}) {
   return tr;
 }
 
+function refreshEmScanHighlights() {
+  const modal = $('#em-scan-modal');
+  if (!modal) return;
+  const topIds = ['#em-scan-supplier', '#em-scan-contact-id', '#em-scan-docnum', '#em-scan-docdate', '#em-scan-ref'];
+  for (const sel of topIds) {
+    const el = $(sel);
+    if (!el) continue;
+    el.classList.toggle('em-field-missing', !String(el.value || '').trim());
+  }
+  modal.querySelectorAll('#em-scan-rows-tbody tr').forEach(tr => {
+    ['.em-row-code', '.em-row-type', '.em-row-cat', '.em-row-desc', '.em-row-um'].forEach(sel => {
+      const el = tr.querySelector(sel);
+      if (el) el.classList.toggle('em-field-missing', !String(el.value || '').trim());
+    });
+    ['.em-row-qty', '.em-row-price'].forEach(sel => {
+      const el = tr.querySelector(sel);
+      if (el) {
+        const raw = String(el.value || '').trim();
+        el.classList.toggle('em-field-missing', !raw || Number(raw) <= 0);
+      }
+    });
+  });
+}
+
 function openEmScanModal() {
   const modal = $('#em-scan-modal');
   if (!modal) return;
+  emMatchedOfId = '';
   $('#em-scan-status').textContent = 'Carica una scansione (PNG/JPG), PDF o FatturaPA XML per estrarre fornitore e righe, verificare se la EM esiste già, controllare i prezzi di acquisto e scegliere il magazzino.';
   const vbox = $('#em-scan-verify-box');
   if (vbox) { vbox.innerHTML = ''; vbox.classList.add('hidden'); }
   $('#em-scan-docdate').value = new Date().toISOString().slice(0, 10);
   const tbody = $('#em-scan-rows-tbody');
   if (tbody && tbody.children.length === 0) tbody.appendChild(renderEmScanRow({}));
+  refreshEmScanHighlights();
   modal.classList.remove('hidden');
 }
+
+$('#em-scan-modal')?.addEventListener('input', (e) => {
+  if (e.target && e.target.matches('input, select')) refreshEmScanHighlights();
+});
+$('#em-scan-modal')?.addEventListener('change', (e) => {
+  if (e.target && e.target.matches('input, select')) refreshEmScanHighlights();
+});
+
+const EM_SUPPLIER_MAP_KEY = 'em_scan_supplier_map_v1';
+let emAvailableSuppliers = [];
+let emLastScannedSupplierName = '';
+let emMatchedOfId = '';
+
+function normalizeEmSupplierKey(name) {
+  return String(name || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+}
+function loadEmSupplierMap() {
+  try {
+    return JSON.parse(localStorage.getItem(EM_SUPPLIER_MAP_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+function rememberEmSupplierMapping(rawName, id, giobbyName = '') {
+  const numId = Number(id) || 0;
+  if (!numId) return;
+  const map = loadEmSupplierMap();
+  const entry = { id: numId, name: String(giobbyName || rawName || '').trim() };
+  const k1 = normalizeEmSupplierKey(rawName);
+  const k2 = normalizeEmSupplierKey(giobbyName);
+  if (k1) map[k1] = entry;
+  if (k2) map[k2] = entry;
+  try { localStorage.setItem(EM_SUPPLIER_MAP_KEY, JSON.stringify(map)); } catch {}
+}
+function getRememberedEmSupplier(rawName) {
+  const k = normalizeEmSupplierKey(rawName);
+  if (!k) return null;
+  const map = loadEmSupplierMap();
+  return map[k] || null;
+}
+
+function populateEmSupplierSuggestions(suppliers = [], queryName = '') {
+  emAvailableSuppliers = Array.isArray(suppliers) ? suppliers : [];
+  const dl = $('#em-scan-supplier-datalist');
+  if (dl) {
+    dl.innerHTML = emAvailableSuppliers
+      .map(s => `<option value="${escapeHtml(s.name)}" label="ID #${escapeHtml(String(s.id))}"></option>`)
+      .join('');
+  }
+  const sel = $('#em-scan-supplier-suggest');
+  if (!sel) return;
+  const currentId = Number($('#em-scan-contact-id')?.value || 0);
+  if (currentId > 0 || emAvailableSuppliers.length === 0) {
+    sel.classList.add('hidden');
+    sel.innerHTML = '';
+    return;
+  }
+  const qTokens = normalizeEmSupplierKey(queryName).split(' ').filter(t => t.length >= 3 && !['srl', 'spa', 'snc', 'sas', 'srls'].includes(t));
+  const ranked = emAvailableSuppliers
+    .map(s => {
+      const nLow = normalizeEmSupplierKey(s.name);
+      const hits = qTokens.filter(t => nLow.includes(t)).length;
+      return { ...s, hits };
+    })
+    .sort((a, b) => b.hits - a.hits || a.name.localeCompare(b.name, 'it'));
+  const topList = ranked.slice(0, 120);
+  sel.innerHTML = `<option value="">-- Proponi da anagrafica Giobby (${emAvailableSuppliers.length} contatti) --</option>` +
+    topList.map(s => `<option value="${escapeHtml(String(s.id))}" data-name="${escapeHtml(s.name)}">${s.hits > 0 ? '★ ' : ''}${s.idVendor ? `${escapeHtml(s.idVendor)} | ` : ''}${escapeHtml(s.name)} (ID #${escapeHtml(String(s.id))})</option>`).join('');
+  sel.classList.remove('hidden');
+}
+
+$('#em-scan-supplier-suggest')?.addEventListener('change', () => {
+  const sel = $('#em-scan-supplier-suggest');
+  const opt = sel?.selectedOptions?.[0];
+  const id = Number(sel?.value || 0);
+  if (!id || !opt) return;
+  const gName = opt.getAttribute('data-name') || '';
+  $('#em-scan-contact-id').value = String(id);
+  if (gName) $('#em-scan-supplier').value = gName;
+  rememberEmSupplierMapping(emLastScannedSupplierName || gName, id, gName);
+  sel.classList.add('hidden');
+  refreshEmScanHighlights();
+});
+
+$('#em-scan-supplier')?.addEventListener('input', () => {
+  const val = String($('#em-scan-supplier')?.value || '').trim();
+  if (!val) return;
+  const key = normalizeEmSupplierKey(val);
+  const exact = emAvailableSuppliers.find(s => normalizeEmSupplierKey(s.name) === key);
+  if (exact) {
+    $('#em-scan-contact-id').value = String(exact.id);
+    rememberEmSupplierMapping(emLastScannedSupplierName || exact.name, exact.id, exact.name);
+    $('#em-scan-supplier-suggest')?.classList.add('hidden');
+    refreshEmScanHighlights();
+    return;
+  }
+  const rem = getRememberedEmSupplier(val);
+  if (rem?.id) {
+    $('#em-scan-contact-id').value = String(rem.id);
+    $('#em-scan-supplier-suggest')?.classList.add('hidden');
+    refreshEmScanHighlights();
+  }
+});
+
+$('#em-scan-contact-id')?.addEventListener('change', () => {
+  const id = Number($('#em-scan-contact-id')?.value || 0);
+  const supName = String($('#em-scan-supplier')?.value || '').trim();
+  if (id > 0 && supName) {
+    rememberEmSupplierMapping(emLastScannedSupplierName || supName, id, supName);
+    $('#em-scan-supplier-suggest')?.classList.add('hidden');
+  }
+});
 
 $('#cop-pipe-new-em-btn')?.addEventListener('click', openEmScanModal);
 $('#em-scan-close')?.addEventListener('click', () => $('#em-scan-modal')?.classList.add('hidden'));
 $('#em-scan-cancel')?.addEventListener('click', () => $('#em-scan-modal')?.classList.add('hidden'));
 $('#em-scan-add-row')?.addEventListener('click', () => {
   $('#em-scan-rows-tbody')?.appendChild(renderEmScanRow({}));
+  refreshEmScanHighlights();
 });
 $('#em-scan-storage')?.addEventListener('change', () => {
   const val = $('#em-scan-storage').value;
@@ -5642,8 +5781,16 @@ $('#em-scan-parse-btn')?.addEventListener('click', async () => {
       method: 'POST',
       body: JSON.stringify({ fileName: file.name, mimeType: file.type, base64Data })
     });
-    $('#em-scan-supplier').value = res.matched_supplier?.name || res.supplier_name || '';
-    $('#em-scan-contact-id').value = res.matched_supplier?.id || '';
+    emLastScannedSupplierName = String(res.supplier_name || '').trim();
+    emMatchedOfId = String(res.matched_of_id || (res.rows || []).find(r => r.matched_of_id)?.matched_of_id || '').trim();
+    const rememberedSup = !res.matched_supplier?.id ? getRememberedEmSupplier(emLastScannedSupplierName) : null;
+    const resolvedSup = res.matched_supplier?.id ? res.matched_supplier : rememberedSup;
+    if (resolvedSup?.id) {
+      rememberEmSupplierMapping(emLastScannedSupplierName, resolvedSup.id, resolvedSup.name);
+    }
+    $('#em-scan-supplier').value = resolvedSup?.name || res.supplier_name || '';
+    $('#em-scan-contact-id').value = resolvedSup?.id || '';
+    populateEmSupplierSuggestions(res.available_suppliers || [], emLastScannedSupplierName);
     $('#em-scan-docnum').value = res.doc_number || '';
     $('#em-scan-docdate').value = res.doc_date || new Date().toISOString().slice(0, 10);
     $('#em-scan-ref').value = [res.reference, res.of_number ? `ODA ${res.of_number}` : ''].filter(Boolean).join(' · ');
@@ -5657,7 +5804,10 @@ $('#em-scan-parse-btn')?.addEventListener('click', async () => {
       tbody.appendChild(renderEmScanRow(r));
     }
     if ((res.rows || []).length === 0) tbody.appendChild(renderEmScanRow({}));
-    statusEl.innerHTML = `✅ Estratte <strong>${(res.rows || []).length}</strong> righe (${escapeHtml(res.parser || '')}). ${res.matched_supplier ? `Fornitore Giobby abbinato: <strong>${escapeHtml(res.matched_supplier.name)}</strong> (#${res.matched_supplier.id})` : 'Verifica fornitore e magazzino prima di creare l EM.'}`;
+    refreshEmScanHighlights();
+    const ofMatchedNums = [...new Set((res.rows || []).map(r => r.matched_of_number).filter(Boolean))];
+    const ofBadge = ofMatchedNums.length > 0 ? ` · Abbinato codice interno da <strong>OF ${escapeHtml(ofMatchedNums.join(', '))}</strong>` : '';
+    statusEl.innerHTML = `✅ Estratte <strong>${(res.rows || []).length}</strong> righe (${escapeHtml(res.parser || '')}). ${resolvedSup ? `Fornitore Giobby abbinato: <strong>${escapeHtml(resolvedSup.name)}</strong> (#${resolvedSup.id})` : 'Fornitore non abbinato automaticamente: scegli dall\'anagrafica Giobby sotto ID Contatto.'}${ofBadge}`;
     const vbox = $('#em-scan-verify-box');
     if (vbox) {
       const emMatches = res.existing_em_matches || [];
@@ -5666,7 +5816,13 @@ $('#em-scan-parse-btn')?.addEventListener('click', async () => {
         ? `<div style="padding:8px 10px;border-radius:8px;border:1px solid rgba(245,158,11,0.5);background:rgba(245,158,11,0.12);margin-bottom:8px">
             <strong>⚠️ ${res.em_already_exists ? 'ATTENZIONE: EM probabilmente già presente su Giobby!' : 'Possibili EM correlate su Giobby:'}</strong>
             <ul style="margin:6px 0 0 18px;padding:0;font-size:12px">
-              ${emMatches.map(m => `<li><strong>EM ${escapeHtml(m.doc_number)}</strong> (${escapeHtml(fmtDateIt(m.doc_date))}) · ${escapeHtml(m.supplier)} · <em>${escapeHtml((m.match_reasons || []).join(' + '))}</em>${m.giobby_url ? ` <a href="${escapeHtml(m.giobby_url)}" target="_blank" rel="noopener">Apri EM ↗</a>` : ''}</li>`).join('')}
+              ${emMatches.map(m => {
+                const refText = [m.reference, m.commessa_code && !String(m.reference || '').includes(m.commessa_code) ? m.commessa_code : ''].filter(Boolean).join(' · ') || m.note || '';
+                const emCodes = [...new Set((m.matched_rows || []).map(r => r.em_code).filter(Boolean))];
+                const refHtml = refText ? ` · Rif: <strong>${escapeHtml(refText)}</strong>` : '';
+                const codesHtml = emCodes.length > 0 ? ` · Cod: <code>${escapeHtml(emCodes.join(', '))}</code>` : '';
+                return `<li><strong>EM ${escapeHtml(m.doc_number)}</strong> (${escapeHtml(fmtDateIt(m.doc_date))}) · ${escapeHtml(m.supplier)}${refHtml}${codesHtml} · <em>${escapeHtml((m.match_reasons || []).join(' + '))}</em>${m.giobby_url ? ` <a href="${escapeHtml(m.giobby_url)}" target="_blank" rel="noopener">Apri EM ↗</a>` : ''}</li>`;
+              }).join('')}
             </ul>
           </div>`
         : `<div style="padding:6px 10px;border-radius:8px;border:1px solid rgba(34,197,94,0.35);background:rgba(34,197,94,0.08);margin-bottom:8px;font-size:12px">✅ Nessuna EM duplicata trovata su Giobby per questo fornitore / numero / quantitativi.</div>`;
@@ -5687,7 +5843,7 @@ $('#em-scan-create-btn')?.addEventListener('click', async () => {
   const statusEl = $('#em-scan-status');
   const rows = Array.from(document.querySelectorAll('#em-scan-rows-tbody tr')).map(tr => ({
     idMaterial: tr.querySelector('.em-row-code')?.value.trim() || '',
-    secondary_code: tr.querySelector('.em-row-sec-code')?.value.trim() || '',
+    product_type: tr.querySelector('.em-row-type')?.value.trim() || '',
     category: tr.querySelector('.em-row-cat')?.value.trim() || '',
     description: tr.querySelector('.em-row-desc')?.value.trim() || '',
     uom: tr.querySelector('.em-row-um')?.value.trim().toUpperCase() || 'PZ',
@@ -5716,12 +5872,12 @@ $('#em-scan-create-btn')?.addEventListener('click', async () => {
         createSupplierIfMissing: Boolean($('#em-scan-create-supplier')?.checked),
         createNewProducts: Boolean($('#em-scan-create-products')?.checked),
         updatePricelist: Boolean($('#em-scan-update-pricelist')?.checked),
+        matchedOfId: emMatchedOfId,
         rows
       })
     });
-    const linkHtml = res.giobby_url
-      ? ` <a href="${escapeHtml(res.giobby_url)}" target="_blank" rel="noopener">Apri EM su Giobby ↗</a>`
-      : '';
+    const targetUrl = res.giobby_url || 'https://app.giobby.com/Giobby00554/company/GoodsReceiptIssue.xhtml?ftrID=g_receipt_v';
+    const linkHtml = ` <a href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener" class="btn-primary" style="display:inline-block;padding:3px 10px;font-size:12px;margin-left:8px;text-decoration:none">Apri EM su Giobby ↗</a>`;
     const extraInfo = [
       res.created_supplier_id ? `Fornitore creato (#${res.created_supplier_id})` : '',
       res.created_products_count ? `${res.created_products_count} prodotti creati` : '',
