@@ -1533,6 +1533,49 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
+      if (urlPath === '/api/hub/commessa/fix-giobby-doc-code' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const commessaCode = String(body.commessa_code || '').toUpperCase().trim();
+        const docType = String(body.doc_type || '').toUpperCase().trim();
+        const rawDocId = String(body.doc_id || '').trim();
+        const wrongCode = String(body.wrong_code || '').toUpperCase().trim();
+        if (!commessaCode || !docType || !rawDocId) {
+          return sendJson(res, 400, { ok: false, error: 'Parametri mancanti (commessa_code, doc_type, doc_id).' });
+        }
+        const hubStorePath = path.join(DATA_DIR, 'cruscotto_store.json');
+        if (!fs.existsSync(hubStorePath)) {
+          return sendJson(res, 404, { ok: false, error: 'cruscotto_store.json non trovato.' });
+        }
+        const store = JSON.parse(fs.readFileSync(hubStorePath, 'utf8'));
+        const cm = (store.commesse || []).find(c => String(c.quote_code || '').toUpperCase().trim() === commessaCode);
+        if (!cm) {
+          return sendJson(res, 404, { ok: false, error: `Commessa ${commessaCode} non trovata.` });
+        }
+        const fullDocId = `DOC-${docType}-${rawDocId}`;
+        const gDoc = (store.giobbyDocs || []).find(d => d.id === fullDocId || String(d.giobby_id) === rawDocId);
+        if (gDoc && wrongCode) {
+          gDoc.reference = String(gDoc.reference || '').replace(new RegExp(`\\b${wrongCode}\\b`, 'gi'), commessaCode);
+        }
+        cm.docs = Array.isArray(cm.docs) ? cm.docs : [];
+        const existing = cm.docs.find(ld => ld.doc_id === fullDocId || ld.id === fullDocId);
+        if (existing) {
+          existing.link_status = 'active';
+          existing.link_source = 'manual';
+          existing.match_confidence = 100;
+        } else {
+          cm.docs.push({
+            doc_id: fullDocId,
+            link_source: 'manual',
+            link_status: 'active',
+            match_confidence: 100
+          });
+        }
+        fs.writeFileSync(hubStorePath, JSON.stringify(store, null, 2), 'utf8');
+        const { invalidateJsonCache } = await import('./lib/safe-json.js');
+        invalidateJsonCache();
+        return sendJson(res, 200, { ok: true, commessa_code: commessaCode, doc_id: fullDocId, wrong_code: wrongCode });
+      }
+
       if (urlPath === '/api/hub/commessa/move-to-rimanenza' && req.method === 'POST') {
         const body = await readJsonBody(req);
         const quoteCode = String(body.quote_code || body.commessa || '').trim();

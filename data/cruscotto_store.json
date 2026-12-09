@@ -12622,10 +12622,10 @@
           "id": "Q-1790178042530-M-1",
           "item_code": "PLANK 3",
           "description": "PARQUET 3STR. PLANK 14X180/190X700/1900 ROVERE NATURALE VERN SPAZZ  SC.T  NATURA",
-          "qty_oc": 106.7,
-          "qty_of": 106.7,
+          "qty_oc": 107.008,
+          "qty_of": 107.008,
           "qty_em": null,
-          "uom": "NR",
+          "uom": "MQ",
           "source_type": "purchase",
           "receipt_status": "in_attesa",
           "linked_of_id": "DOC-OF-1943",
@@ -58471,10 +58471,10 @@
           "id": "Q-1772575430773-M-1",
           "item_code": "PLANK 12",
           "description": "Parquet 3str. Plank 14x180/190x700/1900 Rovere termotrattato spazz piallato vern sc. Q con nodo stuccato di nero",
-          "qty_oc": 140.03,
-          "qty_of": 140.03,
+          "qty_oc": 141.512,
+          "qty_of": 141.512,
           "qty_em": null,
-          "uom": "NR",
+          "uom": "MQ",
           "source_type": "purchase",
           "receipt_status": "in_attesa",
           "linked_of_id": "DOC-OF-1946",
@@ -66617,6 +66617,16 @@
   "memos": [],
   "auditLog": [
     {
+      "at": "15:29",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 245 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "15:28",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
       "at": "15:01",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 245 · Bloccati ambigui: 8"
@@ -67105,19 +67115,9 @@
       "at": "07:22",
       "user": "Sync Automatica Genesy (Sola Lettura)",
       "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "07:09",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "07:09",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
     }
   ],
-  "lastSyncAt": "2026-12-09T15:00:06.424Z",
+  "lastSyncAt": "2026-12-09T15:28:05.652Z",
   "stats": {
     "total_closed_genesy": 503,
     "created": 0,
@@ -67295,7 +67295,7 @@
       "dest_address": "strada provinciale 125 n.16",
       "dest_city": "Predappio",
       "dest_company": "",
-      "total_amount": 20179.22,
+      "total_amount": 0,
       "has_intsal": false,
       "intsal_desc": "",
       "rows": [
@@ -67304,12 +67304,6 @@
           "description": "Riferimento a PDV N. 933 del 03/03/26",
           "qty": null,
           "um": ""
-        },
-        {
-          "code": "",
-          "description": "Parquet 3str. Plank 14x180/190x700/1900 Rovere termotrattato spazz piallato vern sc. Q con nodo stuccato di nero",
-          "qty": 140.03,
-          "um": "NR"
         },
         {
           "code": "COLBICULTP9132KCHKG010MAP",
@@ -67322,6 +67316,24 @@
           "description": "trasporto e facchinaggio incluso",
           "qty": 1,
           "um": "NR"
+        },
+        {
+          "code": "",
+          "description": "Riferimento a ODA N. 382 del 09/12/26",
+          "qty": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "Riferimento a ODV N. 514 del 09/12/26",
+          "qty": null,
+          "um": ""
+        },
+        {
+          "code": "VENTURA PARQ",
+          "description": "LUIS PLANK ROVERE  CH Q 14/3X190X1900 TERMOPIAL SPAZZ",
+          "qty": 141.512,
+          "um": "MQ"
         }
       ],
       "doc_status": "B2B_SEND_STATUS",
@@ -67543,7 +67555,7 @@
       "dest_address": "via Baracca",
       "dest_city": "Riccione",
       "dest_company": "",
-      "total_amount": 14136.32,
+      "total_amount": 1695.1,
       "has_intsal": false,
       "intsal_desc": "",
       "rows": [
@@ -67552,12 +67564,6 @@
           "description": "Riferimento a PDV N. 928 del 07/10/26",
           "qty": null,
           "um": ""
-        },
-        {
-          "code": "",
-          "description": "PARQUET 3STR. PLANK 14X180/190X700/1900 ROVERE NATURALE VERN SPAZZ  SC.T  NATURA",
-          "qty": 106.7,
-          "um": "NR"
         },
         {
           "code": "COLBICULTP9132KCHKG010MAP",
@@ -67576,6 +67582,24 @@
           "description": "Graffiatura",
           "qty": 97,
           "um": "NR"
+        },
+        {
+          "code": "",
+          "description": "Riferimento a ODA N. 379 del 02/12/26",
+          "qty": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "Riferimento a ODV N. 509 del 02/12/26",
+          "qty": null,
+          "um": ""
+        },
+        {
+          "code": "CAZZOLI PARQ",
+          "description": "LUIS PLANK ROVERE  C 148/3X190X2200 SPAZ VERN",
+          "qty": 107.008,
+          "um": "MQ"
         }
       ],
       "doc_status": "B2B_SEND_STATUS",
@@ -110452,7 +110476,7 @@
       "giobby_id": "1946",
       "doc_number": "382",
       "doc_date": "2026-12-09",
-      "expected_date": "2027-01-18",
+      "expected_date": "2027-01-31",
       "actual_receipt_date": null,
       "contact_name": "ITALWOOD TRADING SRL",
       "reference": "VENTURA SRL - Y7EP",
@@ -110470,13 +110494,13 @@
           "um": ""
         },
         {
-          "code": "",
-          "description": "Parquet 3str. Plank 14x180/190x700/1900 Rovere termotrattato spazz piallato vern sc. Q con nodo stuccato di nero",
-          "qty": 140.03,
-          "um": "NR"
+          "code": "VENTURA PARQ",
+          "description": "LUIS PLANK ROVERE  CH Q 14/3X190X1900 TERMOPIAL SPAZZ",
+          "qty": 141.512,
+          "um": "MQ"
         }
       ],
-      "doc_status": "CREATED",
+      "doc_status": "B2B_SEND_STATUS",
       "evasion_confirmed": false
     },
     {
@@ -110572,13 +110596,13 @@
           "um": ""
         },
         {
-          "code": "",
-          "description": "PARQUET 3STR. PLANK 14X180/190X700/1900 ROVERE NATURALE VERN SPAZZ  SC.T  NATURA",
-          "qty": 106.7,
-          "um": "NR"
+          "code": "CAZZOLI PARQ",
+          "description": "LUIS PLANK ROVERE  C 148/3X190X2200 SPAZ VERN",
+          "qty": 107.008,
+          "um": "MQ"
         }
       ],
-      "doc_status": "CREATED",
+      "doc_status": "B2B_SEND_STATUS",
       "evasion_confirmed": false
     },
     {
@@ -252141,7 +252165,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-09T15:01:30.376Z",
+  "lastGiobbySyncAt": "2026-12-09T15:29:26.334Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",

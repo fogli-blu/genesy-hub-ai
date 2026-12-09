@@ -189,7 +189,17 @@ function wireTableRowStoricoButtons(bodyEl) {
 
     for (const tr of Array.from(tbody.querySelectorAll('tr'))) {
       const tds = Array.from(tr.querySelectorAll('td'));
-      const rawCode = (tds[commIdx]?.textContent || '').trim();
+      for (let i = 0; i < headersLow.length; i++) {
+        const h = headersLow[i];
+        if (
+          tds[i] &&
+          (h === 'commessa' || h === 'codice' || h === 'codice commessa' ||
+            h === 'cliente' || h === 'cliente genesy' || h === 'cliente giobby' || h === 'cantiere / cliente')
+        ) {
+          tds[i].style.textTransform = 'uppercase';
+        }
+      }
+      const rawCode = (tds[commIdx]?.textContent || '').trim().toUpperCase();
       const validCode = /^[A-Z0-9-]{3,16}$/i.test(rawCode) && rawCode !== '-' ? rawCode : '';
       const clientName = clientIdx >= 0 ? (tds[clientIdx]?.textContent || '').trim() : '';
       const sedeVal = sedeIdx >= 0 ? (tds[sedeIdx]?.textContent || '').trim() : '';
@@ -240,6 +250,42 @@ function wireTableRowStoricoButtons(bodyEl) {
         actionTd.textContent = '-';
       }
       tr.appendChild(actionTd);
+    }
+
+    for (const a of Array.from(tbody.querySelectorAll('a[href^="#fix-giobby-code:"]'))) {
+      const href = a.getAttribute('href') || '';
+      const parts = href.replace('#fix-giobby-code:', '').split(':');
+      if (parts.length < 4) continue;
+      const [docType, docId, wrongCode, rightCode] = parts;
+      const fixBtn = document.createElement('button');
+      fixBtn.type = 'button';
+      fixBtn.className = 'btn-ghost';
+      fixBtn.style.cssText = 'font-size:11px;padding:2px 7px;margin-left:6px;border-color:#22c55e;color:#4ade80';
+      fixBtn.textContent = a.textContent || `🔧 Correggi ${wrongCode} → ${rightCode}`;
+      fixBtn.addEventListener('click', async () => {
+        fixBtn.disabled = true;
+        fixBtn.textContent = 'Correggo...';
+        try {
+          await api('/api/hub/commessa/fix-giobby-doc-code', {
+            method: 'POST',
+            body: JSON.stringify({
+              commessa_code: rightCode,
+              doc_type: docType,
+              doc_id: docId,
+              wrong_code: wrongCode
+            })
+          });
+          fixBtn.textContent = `✅ Collegato a ${rightCode}`;
+          const row = fixBtn.closest('tr');
+          if (row) row.style.opacity = '0.5';
+          loadExplorer().catch(() => {});
+        } catch (err) {
+          fixBtn.disabled = false;
+          fixBtn.textContent = `🔧 Correggi ${wrongCode} → ${rightCode}`;
+          alert(`Errore correzione: ${err.message}`);
+        }
+      });
+      a.replaceWith(fixBtn);
     }
   }
 }
@@ -440,7 +486,7 @@ async function loadExplorer() {
       const quoteDateTxt = item.quote_date ? ` · ${fmtDateIt(item.quote_date)}` : '';
       const newBadgeHtml = item.is_new ? '<button type="button" class="exp-new-badge" title="Apri in Gestione Commesse e Magazzino">✨ Nuovo</button>' : '';
       const primaryLeft = hasCommessa
-        ? `${item.quote_code || item.id}${quoteDateTxt}`
+        ? `${String(item.quote_code || item.id).toUpperCase()}${quoteDateTxt}`
         : (item.cantiere_indirizzo || '');
       const primaryRight = item.kind !== 'cantiere'
         ? `${item.operational_status || '-'} · ${item.materials_count || 0} mat`
@@ -451,7 +497,7 @@ async function loadExplorer() {
 
       card.innerHTML = `
         <div class="exp-title">
-          <span>${escapeHtml(item.client_name || 'Cliente N/D')}</span>
+          <span>${escapeHtml(String(item.client_name || 'CLIENTE N/D').toUpperCase())}</span>
           <span style="display:flex;gap:4px;align-items:center;flex-shrink:0;">${newBadgeHtml}${kindLabels[item.kind] || ''}</span>
         </div>
         <div class="exp-sub">
@@ -5292,14 +5338,14 @@ async function loadCopPipeline() {
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><strong>${escapeHtml(r.commessa)}</strong>${r.is_new ? ' <span class="badge" style="background:#dbeafe;color:#1d4ed8;font-size:10px">✨ Nuova</span>' : ''}<br><span class="muted-small">${escapeHtml(r.cliente)} · ${escapeHtml(r.agente)}</span>${r.data_posa ? `<br><span class="muted-small">📅 Posa: ${escapeHtml(fmtDateIt(r.data_posa))}</span>` : ''}</td>
+        <td><strong>${escapeHtml(String(r.commessa || '').toUpperCase())}</strong>${r.is_new ? ' <span class="badge" style="background:#dbeafe;color:#1d4ed8;font-size:10px">✨ Nuova</span>' : ''}<br><span class="muted-small">${escapeHtml(String(r.cliente || '').toUpperCase())} · ${escapeHtml(r.agente)}</span>${r.data_posa ? `<br><span class="muted-small">📅 Posa: ${escapeHtml(fmtDateIt(r.data_posa))}</span>` : ''}</td>
         <td>${ocHtml}</td>
         <td>${magHtml}</td>
         <td>${ofHtml}</td>
         <td>${arrivoHtml}</td>
         <td>${emHtml}</td>
         <td>${ddtHtml}</td>
-        <td><button class="btn-ghost cop-pipe-det" data-key="${escapeHtml(r.commessa_key)}" type="button" style="padding:4px 8px;font-size:12px">📋 Prodotti (${r.tot_materiali})</button></td>
+        <td style="white-space:nowrap"><button class="btn-ghost cop-pipe-det" data-key="${escapeHtml(r.commessa_key)}" type="button" style="padding:4px 8px;font-size:12px">📋 Prodotti (${r.tot_materiali})</button><button class="btn-ghost cop-pipe-storico" data-code="${escapeHtml(r.commessa)}" data-client="${escapeHtml(r.cliente || '')}" type="button" style="padding:4px 8px;font-size:12px;margin-left:4px" title="Sposta in Storico AI">🗄️ Storico</button></td>
       `;
       tbody.appendChild(tr);
 
@@ -5340,6 +5386,26 @@ async function loadCopPipeline() {
       btn.addEventListener('click', () => {
         const det = document.getElementById(`cop-pipe-det-${btn.dataset.key}`);
         if (det) det.classList.toggle('hidden');
+      });
+    });
+    tbody.querySelectorAll('.cop-pipe-storico').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const code = btn.dataset.code || '';
+        const client = btn.dataset.client || '';
+        if (!code) return;
+        btn.disabled = true;
+        btn.textContent = 'Sposto...';
+        try {
+          await api('/api/hub/commessa/move-to-storico', {
+            method: 'POST',
+            body: JSON.stringify({ quote_code: code, id: code, client_name: client })
+          });
+          await Promise.all([loadCopPipeline(), loadExplorer().catch(() => {})]);
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = '🗄️ Storico';
+          alert(`Errore spostamento in Storico: ${err.message}`);
+        }
       });
     });
   } catch (err) {
@@ -5440,8 +5506,8 @@ async function loadCruscottoOperativo() {
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${semBadge}</td>
-          <td><strong>${escapeHtml(r.commessa)}</strong>${ocBadge}</td>
-          <td>${escapeHtml(r.cliente)}</td>
+          <td><strong>${escapeHtml(String(r.commessa || '').toUpperCase())}</strong>${ocBadge}</td>
+          <td>${escapeHtml(String(r.cliente || '').toUpperCase())}</td>
           <td><strong>${escapeHtml(fmtDateIt(r.data_posa))}</strong>${daysTxt}</td>
           <td>${escapeHtml(r.posatore || '-')}</td>
           <td>${r.magazzino_count > 0 ? `${r.magazzino_count} in casa` : '-'}</td>
