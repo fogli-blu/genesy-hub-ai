@@ -66617,6 +66617,26 @@
   "memos": [],
   "auditLog": [
     {
+      "at": "14:51",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4852 doc. Giobby (Parquet Romagna) · Abbinati 245 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "14:50",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "14:33",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4851 doc. Giobby (Parquet Romagna) · Abbinati 245 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "14:32",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
       "at": "14:23",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4851 doc. Giobby (Parquet Romagna) · Abbinati 245 · Bloccati ambigui: 8"
@@ -67095,29 +67115,9 @@
       "at": "07:06",
       "user": "Sync Automatica Genesy (Sola Lettura)",
       "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "06:14",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "06:13",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "14:14",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "14:13",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
     }
   ],
-  "lastSyncAt": "2026-12-09T14:21:44.282Z",
+  "lastSyncAt": "2026-12-09T14:50:30.943Z",
   "stats": {
     "total_closed_genesy": 503,
     "created": 0,
@@ -67137,6 +67137,64 @@
     }
   },
   "giobbyDocs": [
+    {
+      "id": "DOC-OC-1916",
+      "sede_code": "romagna",
+      "doc_type": "OC",
+      "giobby_id": "1916",
+      "doc_number": "517",
+      "doc_date": "2026-12-09",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "GEMMA MAZZOTTI",
+      "reference": "GEMMA MAZZOTTI - Q2IZ",
+      "dest_address": "VIA XXV APRILE N.17",
+      "dest_city": "Castrocaro Terme e Terra del Sole",
+      "dest_company": "",
+      "total_amount": 4320.8,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "",
+          "description": "Riferimento a PDV N. 939 del 16/07/26",
+          "qty": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "Ripristino parquet comprensivo di rimozione graffi , rimozione vecchia verniciatura / ceratura due mani di vernice con finitura opaca di circa 41 mq",
+          "qty": 1,
+          "um": "NR"
+        },
+        {
+          "code": "",
+          "description": "Descrizione:\nfornitura e posa in opera di battiscopa comprensivo di:\n- materiale\n- sfrido\n- siliconatura e puntaspilli\n- stuccatura",
+          "qty": 1,
+          "um": "NR"
+        },
+        {
+          "code": "97BTSM",
+          "description": "PRBAT SM BATTISCOPA 50X10 TANG 9010",
+          "qty": 110,
+          "um": "ML"
+        },
+        {
+          "code": "",
+          "description": "Ripristino scala solo pedata",
+          "qty": 1,
+          "um": "NR"
+        },
+        {
+          "code": "",
+          "description": "scn. netto",
+          "qty": 1,
+          "um": "NR"
+        }
+      ],
+      "doc_status": "B2B_SEND_STATUS",
+      "evasion_confirmed": false
+    },
     {
       "id": "DOC-OC-1915",
       "sede_code": "romagna",
@@ -73986,7 +74044,7 @@
           "um": "ML"
         }
       ],
-      "doc_status": "CREATED",
+      "doc_status": "B2B_SEND_STATUS",
       "evasion_confirmed": false
     },
     {
@@ -74102,7 +74160,7 @@
           "um": "ML"
         }
       ],
-      "doc_status": "CREATED",
+      "doc_status": "B2B_SEND_STATUS",
       "evasion_confirmed": false
     },
     {
@@ -252083,7 +252141,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-09T14:23:07.823Z",
+  "lastGiobbySyncAt": "2026-12-09T14:51:52.950Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",
