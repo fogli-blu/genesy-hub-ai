@@ -3097,8 +3097,6 @@
           "is_ready": false,
           "is_excluded": false,
           "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null,
           "qty_genesy": 13
         },
         {
@@ -3408,9 +3406,7 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
+          "needs_verification": false
         },
         {
           "id": "Q-1794835866002-M-6",
@@ -3737,8 +3733,6 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null,
           "qty_genesy": 1
         }
       ],
@@ -4288,9 +4282,7 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
+          "needs_verification": false
         },
         {
           "id": "Q-1794502966825-M-2",
@@ -8964,8 +8956,6 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null,
           "qty_genesy": 50.4
         },
         {
@@ -18918,9 +18908,7 @@
           "physical_verified": true,
           "is_ready": true,
           "is_excluded": false,
-          "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null
+          "needs_verification": false
         },
         {
           "id": "Q-1790002095992-M-2",
@@ -18938,8 +18926,6 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null,
           "qty_genesy": 160
         },
         {
@@ -22784,8 +22770,6 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null,
           "qty_genesy": 42
         },
         {
@@ -43602,8 +43586,6 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null,
           "qty_genesy": 79.5
         },
         {
@@ -43641,8 +43623,6 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null,
           "qty_genesy": 80.89
         },
         {
@@ -43661,8 +43641,6 @@
           "is_ready": false,
           "is_excluded": false,
           "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null,
           "qty_genesy": 74.91
         },
         {
@@ -43681,8 +43659,6 @@
           "is_ready": false,
           "is_excluded": false,
           "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null,
           "qty_genesy": 79.13
         },
         {
@@ -44424,8 +44400,6 @@
           "is_ready": false,
           "is_excluded": false,
           "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null,
           "qty_genesy": 1
         },
         {
@@ -53657,8 +53631,6 @@
           "is_ready": true,
           "is_excluded": false,
           "needs_verification": false,
-          "supplier_name": "",
-          "manual_linked_of_id": null,
           "qty_genesy": 7
         },
         {
@@ -66633,6 +66605,16 @@
   "memos": [],
   "auditLog": [
     {
+      "at": "12:46",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4849 doc. Giobby (Parquet Romagna) · Abbinati 243 · Bloccati ambigui: 8"
+    },
+    {
+      "at": "12:44",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 503 preventivi chiusi (0 nuovi, 503 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
       "at": "12:34",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4849 doc. Giobby (Parquet Romagna) · Abbinati 243 · Bloccati ambigui: 8"
@@ -67121,19 +67103,9 @@
       "at": "13:38",
       "user": "Sync Automatica Genesy (Sola Lettura)",
       "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "13:08",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 242 · Bloccati ambigui: 8"
-    },
-    {
-      "at": "13:08",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
     }
   ],
-  "lastSyncAt": "2026-12-09T12:32:12.382Z",
+  "lastSyncAt": "2026-12-09T12:44:37.188Z",
   "stats": {
     "total_closed_genesy": 503,
     "created": 0,
@@ -252031,7 +252003,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-09T12:34:28.751Z",
+  "lastGiobbySyncAt": "2026-12-09T12:46:02.023Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",
