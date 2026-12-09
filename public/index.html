@@ -857,7 +857,13 @@
             <label>Data Documento <input id="em-scan-docdate" type="date" /></label>
             <label>Riferimento / Commessa <input id="em-scan-ref" type="text" placeholder="Es. ROSSI - U11S" /></label>
           </div>
-          <label style="display:block;margin-bottom:12px">Note <input id="em-scan-note" type="text" placeholder="Note aggiuntive..." style="width:100%" /></label>
+          <label style="display:block;margin-bottom:8px">Note <input id="em-scan-note" type="text" placeholder="Note aggiuntive..." style="width:100%" /></label>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;font-size:12px">
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input id="em-scan-create-supplier" type="checkbox" checked style="width:auto" /> Crea fornitore su Giobby se nuovo</label>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input id="em-scan-create-products" type="checkbox" checked style="width:auto" /> Crea prodotti nuovi (codice auto)</label>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input id="em-scan-update-pricelist" type="checkbox" checked style="width:auto" /> Aggiorna Listino (Giobby + Hub AI)</label>
+          </div>
+          <datalist id="em-scan-cat-datalist"></datalist>
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
             <strong>Righe Prodotti da Caricare in Entrata Merci</strong>
@@ -865,15 +871,18 @@
           </div>
           <div class="table-wrap" style="margin-bottom:12px">
             <table class="data-table" style="font-size:12px">
-                <thead>
+              <thead>
                 <tr>
-                  <th>Codice Articolo Giobby</th>
+                  <th style="width:125px">Codice Articolo</th>
+                  <th style="width:105px">Cod. Secondario</th>
+                  <th style="width:115px">Categoria</th>
                   <th>Descrizione</th>
-                  <th style="width:80px">Q.tà</th>
-                  <th style="width:90px">Prezzo €</th>
-                  <th style="width:165px">Verifica Prezzo Acq.</th>
-                  <th style="width:140px">Magazzino</th>
-                  <th style="width:45px"></th>
+                  <th style="width:60px">UM</th>
+                  <th style="width:70px">Q.tà</th>
+                  <th style="width:85px">Prezzo €</th>
+                  <th style="width:155px">Verifica Prezzo Acq.</th>
+                  <th style="width:130px">Magazzino</th>
+                  <th style="width:40px"></th>
                 </tr>
               </thead>
               <tbody id="em-scan-rows-tbody"></tbody>

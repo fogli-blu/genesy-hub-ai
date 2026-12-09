@@ -5575,8 +5575,11 @@ function renderEmScanRow(row = {}) {
   }
   const tr = document.createElement('tr');
   tr.innerHTML = `
-    <td><input type="text" class="em-row-code" value="${escapeHtml(row.idMaterial || row.code || '')}" placeholder="(vuoto = non codificato)" style="width:100%;padding:3px 6px;font-size:12px" /></td>
+    <td><input type="text" class="em-row-code" value="${escapeHtml(row.idMaterial || row.code || '')}" placeholder="Auto" style="width:100%;padding:3px 6px;font-size:12px" /></td>
+    <td><input type="text" class="em-row-sec-code" value="${escapeHtml(row.secondary_code || '')}" placeholder="Cod. forn." style="width:100%;padding:3px 6px;font-size:12px" /></td>
+    <td><input type="text" class="em-row-cat" list="em-scan-cat-datalist" value="${escapeHtml(row.category || '')}" placeholder="Categoria..." style="width:100%;padding:3px 6px;font-size:12px" /></td>
     <td><input type="text" class="em-row-desc" value="${escapeHtml(row.description || '')}" placeholder="Descrizione articolo" style="width:100%;padding:3px 6px;font-size:12px" /></td>
+    <td><input type="text" class="em-row-um" value="${escapeHtml(row.uom || 'PZ')}" placeholder="UM" style="width:100%;padding:3px 6px;font-size:12px;text-transform:uppercase" /></td>
     <td><input type="number" class="em-row-qty" step="0.01" min="0.01" value="${escapeHtml(String(row.qty ?? 1))}" style="width:100%;padding:3px 6px;font-size:12px" /></td>
     <td><input type="number" class="em-row-price" step="0.0001" min="0" value="${escapeHtml(String(row.price ?? 0))}" style="width:100%;padding:3px 6px;font-size:12px" /></td>
     <td>${priceCheckHtml}</td>
@@ -5644,6 +5647,10 @@ $('#em-scan-parse-btn')?.addEventListener('click', async () => {
     $('#em-scan-docnum').value = res.doc_number || '';
     $('#em-scan-docdate').value = res.doc_date || new Date().toISOString().slice(0, 10);
     $('#em-scan-ref').value = [res.reference, res.of_number ? `ODA ${res.of_number}` : ''].filter(Boolean).join(' · ');
+    const catDl = $('#em-scan-cat-datalist');
+    if (catDl && Array.isArray(res.available_categories)) {
+      catDl.innerHTML = res.available_categories.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+    }
     const tbody = $('#em-scan-rows-tbody');
     tbody.innerHTML = '';
     for (const r of (res.rows || [])) {
@@ -5679,8 +5686,11 @@ $('#em-scan-create-btn')?.addEventListener('click', async () => {
   const btn = $('#em-scan-create-btn');
   const statusEl = $('#em-scan-status');
   const rows = Array.from(document.querySelectorAll('#em-scan-rows-tbody tr')).map(tr => ({
-    idMaterial: tr.querySelector('.em-row-code')?.value.trim() || null,
+    idMaterial: tr.querySelector('.em-row-code')?.value.trim() || '',
+    secondary_code: tr.querySelector('.em-row-sec-code')?.value.trim() || '',
+    category: tr.querySelector('.em-row-cat')?.value.trim() || '',
     description: tr.querySelector('.em-row-desc')?.value.trim() || '',
+    uom: tr.querySelector('.em-row-um')?.value.trim().toUpperCase() || 'PZ',
     qty: Number(tr.querySelector('.em-row-qty')?.value) || 1,
     price: Number(tr.querySelector('.em-row-price')?.value) || 0,
     idStorage: tr.querySelector('.em-row-storage')?.value || $('#em-scan-storage')?.value || 'G26'
@@ -5703,13 +5713,21 @@ $('#em-scan-create-btn')?.addEventListener('click', async () => {
         docDate: $('#em-scan-docdate')?.value || '',
         reference: $('#em-scan-ref')?.value.trim() || '',
         note: $('#em-scan-note')?.value.trim() || '',
+        createSupplierIfMissing: Boolean($('#em-scan-create-supplier')?.checked),
+        createNewProducts: Boolean($('#em-scan-create-products')?.checked),
+        updatePricelist: Boolean($('#em-scan-update-pricelist')?.checked),
         rows
       })
     });
     const linkHtml = res.giobby_url
       ? ` <a href="${escapeHtml(res.giobby_url)}" target="_blank" rel="noopener">Apri EM su Giobby ↗</a>`
       : '';
-    statusEl.innerHTML = `<span style="color:#4ade80">✅ Entrata Merci creata su Giobby (Magazzino <strong>${escapeHtml(res.storage)}</strong>${res.doc_number ? ` · N° ${escapeHtml(res.doc_number)}` : ''})!</span>${linkHtml}`;
+    const extraInfo = [
+      res.created_supplier_id ? `Fornitore creato (#${res.created_supplier_id})` : '',
+      res.created_products_count ? `${res.created_products_count} prodotti creati` : '',
+      res.updated_pricelist_count ? `Listino aggiornato (${res.updated_pricelist_count})` : ''
+    ].filter(Boolean).join(' · ');
+    statusEl.innerHTML = `<span style="color:#4ade80">✅ Entrata Merci creata su Giobby (Magazzino <strong>${escapeHtml(res.storage)}</strong>${res.doc_number ? ` · N° ${escapeHtml(res.doc_number)}` : ''})${extraInfo ? ` — ${escapeHtml(extraInfo)}` : ''}!</span>${linkHtml}`;
     await loadCopPipeline();
   } catch (err) {
     statusEl.innerHTML = `<span style="color:#f87171">Errore creazione EM: ${escapeHtml(err.message)}</span>`;
