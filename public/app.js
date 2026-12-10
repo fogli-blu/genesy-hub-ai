@@ -3621,17 +3621,192 @@ $('#gstats-sede')?.addEventListener('change', loadGenesyStats);
 
 let gcRowsCache = [];
 let gcPopupCommessa = null;
+let gcPriceTarget = null;
+let gcForceExcelRefresh = false;
+
+async function loadGcConteggioPreview(commessaKey) {
+  const tbody = $('#gc-cx-costs-tbody');
+  const tfoot = $('#gc-cx-costs-tfoot');
+  const totBar = $('#gc-cx-totals-bar');
+  if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="muted-small">Caricamento anteprima costi...</td></tr>';
+  if (tfoot) tfoot.innerHTML = '';
+  if (totBar) totBar.textContent = '';
+  try {
+    const d = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(commessaKey)}/conteggio-x/preview`);
+    if (!d.ok) {
+      if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="error-msg">${escapeHtml(d.error || 'Errore')}</td></tr>`;
+      return;
+    }
+    const supSel = $('#gc-price-supplier');
+    if (supSel && Array.isArray(d.suppliers)) {
+      const prevSup = supSel.value || '';
+      supSel.innerHTML = '<option value="">Tutti i fornitori</option>';
+      d.suppliers.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = s;
+        supSel.appendChild(opt);
+      });
+      if (prevSup) supSel.value = prevSup;
+    }
+
+    const items = d.items || [];
+    const totRicavi = items.reduce((acc, it) => {
+      const q = Number(it.qty || 0);
+      const p = Number(it.unit_price || 0);
+      return acc + (Number.isFinite(q * p) ? q * p : 0);
+    }, 0);
+
+    const costs = d.material_costs || [];
+    if (!costs.length) {
+      if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="muted-small">Nessun costo materiale rilevato.</td></tr>';
+      if (totBar && totRicavi > 0) totBar.textContent = `Totale vendita (OC): ${totRicavi.toFixed(2)} €`;
+      return;
+    }
+    let totCosti = 0;
+    if (tbody) {
+      tbody.innerHTML = costs.map(c => {
+        const hasCost = c.unit_cost !== '' && c.unit_cost !== null && c.unit_cost !== undefined;
+        const qtyNum = Number(c.qty || 0);
+        const rowTot = hasCost ? qtyNum * Number(c.unit_cost) : 0;
+        if (hasCost && Number.isFinite(rowTot)) totCosti += rowTot;
+        return `
+          <tr>
+            <td>${escapeHtml(c.description)}</td>
+            <td>${escapeHtml(String(c.qty ?? '-'))}</td>
+            <td>${hasCost ? `<strong>${Number(c.unit_cost).toFixed(2)} €</strong>` : '<span class="badge-err">Mancante</span>'}</td>
+            <td>${hasCost ? `<strong>${rowTot.toFixed(2)} €</strong>` : '-'}</td>
+            <td class="muted-small">${escapeHtml(c.source || '-')}</td>
+            <td><button type="button" class="btn-ghost gc-btn-find-price" data-desc="${escapeHtml(c.description)}" data-code="${escapeHtml(c.code || '')}" style="font-size:11px;padding:2px 6px">🔍 Cerca</button></td>
+          </tr>
+        `;
+      }).join('');
+
+      if (tfoot) {
+        tfoot.innerHTML = `
+          <tr>
+            <td colspan="3" style="text-align:right"><strong>Totale Costi Materiali (escl. posa):</strong></td>
+            <td><strong>${totCosti.toFixed(2)} €</strong></td>
+            <td colspan="2"></td>
+          </tr>
+        `;
+      }
+      if (totBar) {
+        const marg = totRicavi - totCosti;
+        totBar.innerHTML = totRicavi > 0
+          ? `Vendita (OC): <strong>${totRicavi.toFixed(2)} €</strong> · Costi materiali: <strong>${totCosti.toFixed(2)} €</strong> · Differenza (escl. posa): <strong>${marg.toFixed(2)} €</strong>`
+          : `Totale costi materiali (escl. posa): <strong>${totCosti.toFixed(2)} €</strong>`;
+      }
+
+      tbody.querySelectorAll('.gc-btn-find-price').forEach(btn => {
+        btn.addEventListener('click', () => {
+          gcPriceTarget = { kind: 'cost', description: btn.dataset.desc, code: btn.dataset.code || '' };
+          if ($('#gc-price-query')) $('#gc-price-query').value = btn.dataset.desc;
+          if ($('#gc-price-target-label')) $('#gc-price-target-label').innerHTML = `Target: <strong>${escapeHtml(btn.dataset.desc)}</strong>`;
+          runGcPriceSearch();
+        });
+      });
+
+      const firstMissing = costs.find(c => c.unit_cost === '' || c.unit_cost === null || c.unit_cost === undefined);
+      if (firstMissing && !gcPriceTarget) {
+        gcPriceTarget = { kind: 'cost', description: firstMissing.description, code: firstMissing.code || '' };
+        if ($('#gc-price-query')) $('#gc-price-query').value = firstMissing.description;
+        if ($('#gc-price-target-label')) $('#gc-price-target-label').innerHTML = `Prezzo mancante per: <strong>${escapeHtml(firstMissing.description)}</strong>`;
+        runGcPriceSearch();
+      }
+    }
+  } catch (err) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function runGcPriceSearch() {
+  const q = $('#gc-price-query')?.value?.trim() || '';
+  const supplier = $('#gc-price-supplier')?.value || '';
+  const source = $('#gc-price-source')?.value || 'all';
+  const tbody = $('#gc-price-results-tbody');
+  const btn = $('#gc-price-search-btn');
+  if (!tbody) return;
+  if (!q && !gcPriceTarget?.code) {
+    tbody.innerHTML = '<tr><td colspan="6" class="muted-small">Inserisci una descrizione o seleziona un materiale sopra.</td></tr>';
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Cerco...'; }
+  tbody.innerHTML = '<tr><td colspan="6" class="muted-small">Ricerca su fatture Giobby, listino e indice acquisti...</td></tr>';
+  try {
+    const params = new URLSearchParams({
+      q,
+      code: gcPriceTarget?.code || '',
+      supplier,
+      source
+    });
+    const d = await api(`/api/commerciale/gestione-commesse/price-search?${params.toString()}`);
+    if (!d.ok) {
+      tbody.innerHTML = `<tr><td colspan="6" class="error-msg">${escapeHtml(d.error || 'Errore ricerca')}</td></tr>`;
+      return;
+    }
+    const res = d.results || [];
+    if (!res.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="muted-small">Nessun risultato trovato. Prova a rimuovere qualche parola o cambiare fornitore.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = res.map(r => `
+      <tr>
+        <td>${escapeHtml(r.supplier || '-')}</td>
+        <td>${escapeHtml(r.source || '')} ${r.doc_number ? `#${escapeHtml(r.doc_number)}` : ''}</td>
+        <td>${escapeHtml(r.doc_date || '-')}</td>
+        <td>${escapeHtml(r.description || '-')}</td>
+        <td><strong>${Number(r.price || 0).toFixed(2)} €</strong></td>
+        <td>${gcPriceTarget ? `<button type="button" class="btn-primary gc-btn-apply-price" data-price="${Number(r.price || 0)}" style="font-size:11px;padding:2px 6px">Usa</button>` : ''}</td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('.gc-btn-apply-price').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!gcPopupCommessa || !gcPriceTarget) return;
+        const priceVal = Number(btn.dataset.price || 0);
+        const saveRes = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(gcPopupCommessa.commessa_key)}/conteggio-x/set-price`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            kind: gcPriceTarget.kind || 'cost',
+            description: gcPriceTarget.description,
+            price: priceVal
+          })
+        });
+        if (saveRes.ok) {
+          gcForceExcelRefresh = true;
+          await loadGcConteggioPreview(gcPopupCommessa.commessa_key);
+        }
+      });
+    });
+    $('#gc-cx-search-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔍 Cerca'; }
+  }
+}
+
+$('#gc-price-search-btn')?.addEventListener('click', runGcPriceSearch);
+$('#gc-price-query')?.addEventListener('keydown', e => { if (e.key === 'Enter') runGcPriceSearch(); });
+$('#gc-price-supplier')?.addEventListener('change', runGcPriceSearch);
+$('#gc-price-source')?.addEventListener('change', runGcPriceSearch);
 
 function openGcPopup({ type = 'info', title = '', message = '', commessa_key = '', cliente = '', conteggio_x = null } = {}) {
   const modal = $('#gc-popup-modal');
   if (!modal) return;
   gcPopupCommessa = commessa_key ? { commessa_key, cliente } : null;
+  gcPriceTarget = null;
+  gcForceExcelRefresh = false;
   $('#gc-popup-title').textContent = title || 'Notifica Gestione Commesse';
   $('#gc-popup-msg').textContent = message || '';
   const isConteggio = type === 'conteggio_x';
   $('#gc-popup-conteggio-box')?.classList.toggle('hidden', !isConteggio);
   $('#gc-popup-send-amm')?.classList.toggle('hidden', !isConteggio);
   if ($('#gc-popup-note')) $('#gc-popup-note').value = conteggio_x?.note || '';
+  if ($('#gc-price-results-tbody')) $('#gc-price-results-tbody').innerHTML = '';
+  if ($('#gc-price-target-label')) $('#gc-price-target-label').textContent = '';
 
   if (isConteggio) {
     const alreadyOpened = Boolean(conteggio_x?.opened_at || conteggio_x?.file_name);
@@ -3645,6 +3820,7 @@ function openGcPopup({ type = 'info', title = '', message = '', commessa_key = '
           ? `📂 File <code>${escapeHtml(conteggio_x.file_name || 'Conteggio_X.ods')}</code> aperto: salvalo in Excel e clicca "Conferma salvataggio".`
           : '1) Apri il file precompilato in Excel, 2) salvalo, 3) poi invia ad Amministrazione.');
     }
+    if (commessa_key) loadGcConteggioPreview(commessa_key);
   }
   modal.classList.remove('hidden');
 }
@@ -3661,8 +3837,9 @@ $('#gc-popup-open-excel')?.addEventListener('click', async () => {
     const res = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(gcPopupCommessa.commessa_key)}/conteggio-x/open`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({})
+      body: JSON.stringify({ forceRefresh: true })
     });
+    gcForceExcelRefresh = false;
     if (!res.ok) {
       if (statusEl) statusEl.innerHTML = `<span class="badge-err">${escapeHtml(res.error || 'Errore apertura Excel')}</span>`;
       return;
@@ -3831,7 +4008,14 @@ function renderGestioneCommesseTable(rows) {
             <option value="" ${!r.sopralluogo_pietro?.status ? 'selected' : ''}>Da fare</option>
             <option value="eseguito" ${r.sopralluogo_pietro?.status === 'eseguito' ? 'selected' : ''}>Plaud eseguito</option>
           </select>
-          <input type="text" class="gc-input-plaud-note" data-code="${escapeHtml(r.commessa_key)}" value="${escapeHtml(r.sopralluogo_pietro?.note || '')}" placeholder="Link / nota Plaud..." style="margin-top:4px;width:140px" />
+          <div style="display:flex;gap:4px;align-items:center;margin-top:4px">
+            <input type="text" class="gc-input-plaud-note" data-code="${escapeHtml(r.commessa_key)}" value="${escapeHtml(r.sopralluogo_pietro?.note || '')}" placeholder="Nota / link..." style="width:110px" />
+            <label class="btn-ghost" style="font-size:11px;padding:2px 6px;cursor:pointer" title="Carica PDF Plaud">
+              📎 PDF
+              <input type="file" accept="application/pdf" class="gc-input-plaud-pdf hidden" data-code="${escapeHtml(r.commessa_key)}" />
+            </label>
+          </div>
+          ${r.sopralluogo_pietro?.pdf_url ? `<div style="margin-top:4px;font-size:11px"><a href="${escapeHtml(r.sopralluogo_pietro.pdf_url)}" target="_blank">📄 ${escapeHtml(r.sopralluogo_pietro.pdf_file || 'Apri PDF')}</a></div>` : ''}
         </td>
         <td>
           <select class="gc-select-avanzamento" data-code="${escapeHtml(r.commessa_key)}">
@@ -3902,6 +4086,24 @@ function renderGestioneCommesseTable(rows) {
       await saveGestioneCommessa(el.dataset.code, {
         sopralluogo_pietro_plaud: { note: el.value.trim() }
       });
+    });
+  });
+
+  tbody.querySelectorAll('.gc-input-plaud-pdf').forEach(inp => {
+    inp.addEventListener('change', async () => {
+      const file = inp.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const res = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(inp.dataset.code)}/plaud-pdf`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filename: file.name, base64: reader.result })
+        });
+        if (!res.ok) alert(res.error || 'Errore caricamento PDF Plaud');
+        else loadGestioneCommesse();
+      };
+      reader.readAsDataURL(file);
     });
   });
 

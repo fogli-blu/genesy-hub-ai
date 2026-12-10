@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 import zipfile
 import xml.etree.ElementTree as ET
@@ -10,12 +11,11 @@ NS_OFFICE = "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
 
 
 def register_all_namespaces(xml_bytes):
-    events = ("start-ns",)
-    for _, (prefix, uri) in ET.iterparse(
-        __import__("io").BytesIO(xml_bytes), events=events
-    ):
-        if prefix:
-            ET.register_namespace(prefix, uri)
+    # Registra tutti i namespace presenti nel tag root (inclusi quelli usati solo negli attributi come xmlns:of)
+    head = xml_bytes[:8192].decode("utf-8", errors="ignore")
+    for prefix, uri in re.findall(r'xmlns:([A-Za-z0-9_-]+)="([^"]+)"', head):
+        ET.register_namespace(prefix, uri)
+    ET.register_namespace("of", "urn:oasis:names:tc:opendocument:xmlns:of:1.2")
 
 
 def set_cell_value(cell, value, is_number=False):
@@ -45,9 +45,11 @@ def set_cell_value(cell, value, is_number=False):
 
 
 def get_or_create_cell_in_row(row, target_col_idx):
-    cells = list(row.findall(f"{{{NS_TABLE}}}table-cell"))
+    tag_cell = f"{{{NS_TABLE}}}table-cell"
+    tag_cov = f"{{{NS_TABLE}}}covered-table-cell"
+    cells = [el for el in list(row) if el.tag in (tag_cell, tag_cov)]
     cur_idx = 0
-    for pos, cell in enumerate(cells):
+    for cell in cells:
         rep = int(cell.attrib.get(f"{{{NS_TABLE}}}number-columns-repeated", "1"))
         if cur_idx <= target_col_idx < cur_idx + rep:
             if rep == 1:
@@ -56,22 +58,23 @@ def get_or_create_cell_in_row(row, target_col_idx):
             before = target_col_idx - cur_idx
             after = (cur_idx + rep) - target_col_idx - 1
             style = cell.attrib.get(f"{{{NS_TABLE}}}style-name")
+            pos = list(row).index(cell)
             row.remove(cell)
             insert_at = pos
             if before > 0:
-                c_before = ET.Element(f"{{{NS_TABLE}}}table-cell")
+                c_before = ET.Element(cell.tag)
                 if style:
                     c_before.set(f"{{{NS_TABLE}}}style-name", style)
                 c_before.set(f"{{{NS_TABLE}}}number-columns-repeated", str(before))
                 row.insert(insert_at, c_before)
                 insert_at += 1
-            c_target = ET.Element(f"{{{NS_TABLE}}}table-cell")
+            c_target = ET.Element(tag_cell)
             if style:
                 c_target.set(f"{{{NS_TABLE}}}style-name", style)
             row.insert(insert_at, c_target)
             insert_at += 1
             if after > 0:
-                c_after = ET.Element(f"{{{NS_TABLE}}}table-cell")
+                c_after = ET.Element(cell.tag)
                 if style:
                     c_after.set(f"{{{NS_TABLE}}}style-name", style)
                 c_after.set(f"{{{NS_TABLE}}}number-columns-repeated", str(after))
@@ -81,10 +84,10 @@ def get_or_create_cell_in_row(row, target_col_idx):
 
     # Append empty cell if row is shorter
     if target_col_idx > cur_idx:
-        pad = ET.Element(f"{{{NS_TABLE}}}table-cell")
+        pad = ET.Element(tag_cell)
         pad.set(f"{{{NS_TABLE}}}number-columns-repeated", str(target_col_idx - cur_idx))
         row.append(pad)
-    c_new = ET.Element(f"{{{NS_TABLE}}}table-cell")
+    c_new = ET.Element(tag_cell)
     row.append(c_new)
     return c_new
 
@@ -125,7 +128,7 @@ def main():
             write_rc(5, 4, data.get("agente"))              # E5 accanto a D5='commerciale'
         write_rc(22, 10, data.get("code", ""))              # K22 accanto a J22='RIF:'
 
-        # Materiali / lavorazioni in righe 24..41 (col A=0 desc, E=4 unità, F=5 qty)
+        # Materiali / lavorazioni al cliente in righe 24..41 (col A=0 desc, E=4 unità, F=5 qty, G=6 prezzo)
         items = data.get("items") or []
         for i, item in enumerate(items[:18]):
             r_num = 24 + i
@@ -138,8 +141,41 @@ def main():
                     write_rc(r_num, 5, float(qty), is_number=True)
                 except (ValueError, TypeError):
                     pass
+            price = item.get("unit_price")
+            if price is not None and price != "":
+                try:
+                    write_rc(r_num, 6, float(price), is_number=True)
+                except (ValueError, TypeError):
+                    pass
+
+        # Costi materiali (fatture acquisto / listino magazzino / DDT) in A6:B21 (sommati in B4 -> spese imp D19)
+        costs = data.get("material_costs") or []
+        for i, cost in enumerate(costs[:16]):
+            r_num = 6 + i
+            write_rc(r_num, 0, cost.get("description", ""))
+            tot_cost = cost.get("total_cost")
+            if tot_cost is None or tot_cost == "":
+                try:
+                    q_val = float(cost.get("qty") or 0)
+                    u_val = float(cost.get("unit_cost") or 0)
+                    if q_val > 0 and u_val > 0:
+                        tot_cost = round(q_val * u_val, 2)
+                except (ValueError, TypeError):
+                    tot_cost = ""
+            if tot_cost is not None and tot_cost != "":
+                try:
+                    write_rc(r_num, 1, round(float(tot_cost), 2), is_number=True)
+                except (ValueError, TypeError):
+                    pass
 
         new_content = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+        # Assicura che xmlns:of resti dichiarato sul tag root anche se usato solo in table:formula="of:=..."
+        if b'xmlns:of=' not in new_content[:4096]:
+            new_content = new_content.replace(
+                b'<office:document-content ',
+                b'<office:document-content xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2" ',
+                1
+            )
 
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zout:

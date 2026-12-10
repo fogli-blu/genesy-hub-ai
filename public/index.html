@@ -447,7 +447,7 @@
 
       <!-- POP-UP CONTEGGI X / NOTIFICA -->
       <div id="gc-popup-modal" class="modal hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:2000">
-        <div class="card" style="max-width:520px;width:92%;padding:18px;box-shadow:0 12px 32px rgba(0,0,0,0.35)">
+        <div class="card" style="max-width:780px;width:95%;max-height:88vh;overflow:auto;padding:18px;box-shadow:0 12px 32px rgba(0,0,0,0.35)">
           <h3 id="gc-popup-title" style="margin-top:0">Fine lavori — Conteggi X</h3>
           <p id="gc-popup-msg" class="muted-small"></p>
           <div id="gc-popup-conteggio-box" class="hidden" style="margin-top:10px">
@@ -456,9 +456,45 @@
               <button id="gc-popup-confirm-save" class="btn-ghost" type="button" disabled>💾 2. Conferma salvataggio</button>
             </div>
             <div id="gc-popup-file-status" class="muted-small" style="margin-bottom:8px">Apri il file precompilato in Excel, completalo e salvalo prima di poterlo inviare.</div>
+
+            <!-- PREVIEW COSTI & RICERCA PREZZI MANCANTI -->
+            <div id="gc-cx-preview-wrap" style="margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:8px">
+              <div style="font-weight:600;margin-bottom:6px">Costi materiali (clicca "🔍 Cerca" se un prezzo manca)</div>
+              <div class="table-wrap" style="max-height:190px;overflow:auto">
+                <table class="data-table" style="font-size:12px">
+                  <thead><tr><th>Materiale</th><th>Q.tà</th><th>Costo €</th><th>Totale €</th><th>Fonte</th><th></th></tr></thead>
+                  <tbody id="gc-cx-costs-tbody"></tbody>
+                  <tfoot id="gc-cx-costs-tfoot"></tfoot>
+                </table>
+              </div>
+              <div id="gc-cx-totals-bar" class="muted-small" style="margin-top:6px;font-weight:600"></div>
+              <div id="gc-cx-search-box" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px">
+                  <input id="gc-price-query" type="search" placeholder="Cerca prodotto su fatture Giobby / listino..." style="flex:1;min-width:180px" />
+                  <select id="gc-price-supplier" style="max-width:200px">
+                    <option value="">Tutti i fornitori</option>
+                  </select>
+                  <select id="gc-price-source" style="max-width:170px">
+                    <option value="all">Tutte le fonti</option>
+                    <option value="fatture">Fatture Giobby (FTA)</option>
+                    <option value="listino">Listino Inventario</option>
+                    <option value="indice">Indice Acquisti</option>
+                  </select>
+                  <button id="gc-price-search-btn" class="btn-primary" type="button">🔍 Cerca</button>
+                </div>
+                <div id="gc-price-target-label" class="muted-small" style="margin-bottom:6px"></div>
+                <div class="table-wrap" style="max-height:190px;overflow:auto">
+                  <table class="data-table" style="font-size:12px">
+                    <thead><tr><th>Fornitore</th><th>Fonte / Doc</th><th>Data</th><th>Descrizione</th><th>Prezzo €</th><th></th></tr></thead>
+                    <tbody id="gc-price-results-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
             <label style="display:block;margin-bottom:8px">
               Note / Riepilogo Conteggi X
-              <textarea id="gc-popup-note" rows="3" style="width:100%;margin-top:4px" placeholder="Inserisci dettagli o riferimento file Conteggi X..."></textarea>
+              <textarea id="gc-popup-note" rows="2" style="width:100%;margin-top:4px" placeholder="Inserisci dettagli o riferimento file Conteggi X..."></textarea>
             </label>
           </div>
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">

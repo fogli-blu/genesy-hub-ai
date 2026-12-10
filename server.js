@@ -125,7 +125,12 @@ import {
   updateGestioneCommessa,
   openConteggioXInExcel,
   confirmConteggioXSaved,
-  getConteggioXFilePath
+  getConteggioXFilePath,
+  getConteggioXPreview,
+  searchPricesForConteggioX,
+  setConteggioXRowPriceOverride,
+  savePlaudPdfForCommessa,
+  getPlaudPdfFilePath
 } from './lib/gestione-commesse.js';
 import { isSupabasePillarReady, sbSelect, sbInsert, sbDelete } from './lib/supabase-genesy-hub.js';
 import { writeJsonAtomic, readJsonRecover } from './lib/safe-json.js';
@@ -1671,9 +1676,31 @@ const server = http.createServer(async (req, res) => {
         const merce = parsedUrl.searchParams.get('merce') || '';
         const avanzamento = parsedUrl.searchParams.get('avanzamento') || '';
         const year = parsedUrl.searchParams.get('year') || '2026';
-        const limit = parsedUrl.searchParams.get('limit') || '200';
+        const limit = parsedUrl.searchParams.get('limit') || '500';
         const data = await getGestioneCommesse({ q, agente, merce, avanzamento, year, limit }, user, config);
         return sendJson(res, 200, data);
+      }
+
+      if (urlPath === '/api/commerciale/gestione-commesse/price-search' && req.method === 'GET') {
+        const query = parsedUrl.searchParams.get('q') || '';
+        const code = parsedUrl.searchParams.get('code') || '';
+        const supplier = parsedUrl.searchParams.get('supplier') || '';
+        const source = parsedUrl.searchParams.get('source') || 'all';
+        const limit = parsedUrl.searchParams.get('limit') || '25';
+        return sendJson(res, 200, searchPricesForConteggioX({ query, code, supplier, source, limit }, config));
+      }
+
+      if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/conteggio-x/preview') && req.method === 'GET') {
+        const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/conteggio-x/preview'.length)).trim();
+        const result = await getConteggioXPreview(code, user, config);
+        return sendJson(res, result.ok ? 200 : 400, result);
+      }
+
+      if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/conteggio-x/set-price') && req.method === 'POST') {
+        const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/conteggio-x/set-price'.length)).trim();
+        const body = await readJsonBody(req);
+        const result = setConteggioXRowPriceOverride(code, body || {}, user);
+        return sendJson(res, result.ok ? 200 : 400, result);
       }
 
       if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/conteggio-x/open') && req.method === 'POST') {
@@ -1697,6 +1724,24 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(200, {
           'Content-Type': 'application/vnd.oasis.opendocument.spreadsheet',
           'Content-Disposition': `attachment; filename="${path.basename(filePath)}"`
+        });
+        return fs.createReadStream(filePath).pipe(res);
+      }
+
+      if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/plaud-pdf') && req.method === 'POST') {
+        const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/plaud-pdf'.length)).trim();
+        const body = await readJsonBody(req);
+        const result = savePlaudPdfForCommessa(code, body || {}, user);
+        return sendJson(res, result.ok ? 200 : 400, result);
+      }
+
+      if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/plaud-pdf') && req.method === 'GET') {
+        const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/plaud-pdf'.length)).trim();
+        const filePath = getPlaudPdfFilePath(code, config);
+        if (!filePath) return sendJson(res, 404, { ok: false, error: 'PDF Plaud non trovato.' });
+        res.writeHead(200, {
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `inline; filename="${path.basename(filePath)}"`
         });
         return fs.createReadStream(filePath).pipe(res);
       }

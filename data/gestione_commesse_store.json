@@ -13,7 +13,51 @@
       "notifiche_inviate": {},
       "updatedBy": "Fulvio",
       "updatedAt": "2026-12-10T12:40:04.940Z"
+    },
+    "Z99T": {
+      "conteggio_x": {
+        "stato": "no",
+        "inviato_amm": false,
+        "file_path": "H:\\Il mio Drive\\drive\\Antigravity\\AI\\data\\conteggi_x\\Conteggio_X_Z99T.ods",
+        "file_name": "Conteggio_X_Z99T.ods",
+        "opened_at": "2026-12-10T13:26:14.188Z",
+        "initial_mtime": 1796909174144,
+        "saved_confirmed": false
+      },
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-10T13:26:14.189Z"
+    },
+    "Z29F": {
+      "avanzamento_override": "lavori_finiti",
+      "notifiche_inviate": {
+        "fine_lavori_conteggio_x": "2026-12-10T13:37:25.757Z"
+      },
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-10T13:46:38.025Z",
+      "conteggio_x": {
+        "stato": "no",
+        "inviato_amm": false,
+        "file_path": "H:\\Il mio Drive\\drive\\Antigravity\\AI\\data\\conteggi_x\\Conteggio_X_Z29F.ods",
+        "file_name": "Conteggio_X_Z29F.ods",
+        "opened_at": "2026-12-10T13:46:38.025Z",
+        "initial_mtime": 1796910319703,
+        "saved_confirmed": false
+      }
+    },
+    "80O4": {
+      "conteggio_x": {
+        "stato": "no",
+        "inviato_amm": false,
+        "file_path": "H:\\Il mio Drive\\drive\\Antigravity\\AI\\data\\conteggi_x\\Conteggio_X_80O4.ods",
+        "file_name": "Conteggio_X_80O4.ods",
+        "opened_at": "2026-12-10T14:57:37.345Z",
+        "initial_mtime": 1796914657312,
+        "saved_confirmed": false
+      },
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-10T14:57:37.345Z",
+      "avanzamento_override": "lavori_finiti"
     }
   },
-  "updatedAt": "2026-12-10T12:40:04.942Z"
+  "updatedAt": "2026-12-10T14:57:37.347Z"
 }
