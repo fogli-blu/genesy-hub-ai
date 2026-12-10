@@ -6,13 +6,13 @@
         "inviato_amm": true,
         "file_path": "H:\\Il mio Drive\\drive\\Antigravity\\AI\\data\\conteggi_x\\Conteggio_X_Z9VQ.ods",
         "file_name": "Conteggio_X_Z9VQ.ods",
-        "opened_at": "2026-12-10T12:40:04.940Z",
-        "initial_mtime": 1796906404890,
+        "opened_at": "2026-12-10T18:09:44.795Z",
+        "initial_mtime": 1796926184750,
         "saved_confirmed": false
       },
       "notifiche_inviate": {},
       "updatedBy": "Fulvio",
-      "updatedAt": "2026-12-10T12:40:04.940Z"
+      "updatedAt": "2026-12-10T18:09:44.795Z"
     },
     "Z99T": {
       "conteggio_x": {
@@ -33,14 +33,14 @@
         "fine_lavori_conteggio_x": "2026-12-10T13:37:25.757Z"
       },
       "updatedBy": "Fulvio",
-      "updatedAt": "2026-12-10T17:08:52.403Z",
+      "updatedAt": "2026-12-10T18:21:21.524Z",
       "conteggio_x": {
         "stato": "no",
         "inviato_amm": false,
         "file_path": "H:\\Il mio Drive\\drive\\Antigravity\\AI\\data\\conteggi_x\\Conteggio_X_Z29F.ods",
         "file_name": "Conteggio_X_Z29F.ods",
-        "opened_at": "2026-12-10T17:08:52.403Z",
-        "initial_mtime": 1796922532364,
+        "opened_at": "2026-12-10T18:21:21.524Z",
+        "initial_mtime": 1796926881483,
         "saved_confirmed": false
       }
     },
@@ -85,5 +85,5 @@
       "updatedAt": "2026-12-10T17:15:19.614Z"
     }
   },
-  "updatedAt": "2026-12-10T17:15:19.615Z"
+  "updatedAt": "2026-12-10T18:21:21.525Z"
 }

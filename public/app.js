@@ -3652,6 +3652,13 @@ async function loadGcConteggioPreview(commessaKey) {
       if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="error-msg">${escapeHtml(d.error || 'Errore')}</td></tr>`;
       return;
     }
+    const previewWrap = $('#gc-cx-preview-wrap');
+    if (previewWrap) {
+      previewWrap.classList.toggle('hidden', d.is_admin === false);
+    }
+    if (d.is_admin === false) {
+      return;
+    }
     const supSel = $('#gc-price-supplier');
     if (supSel && Array.isArray(d.suppliers)) {
       const prevSup = supSel.value || '';

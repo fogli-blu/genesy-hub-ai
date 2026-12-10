@@ -1727,7 +1727,7 @@ const server = http.createServer(async (req, res) => {
 
       if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/conteggio-x/download') && req.method === 'GET') {
         const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/conteggio-x/download'.length)).trim();
-        const filePath = getConteggioXFilePath(code);
+        const filePath = getConteggioXFilePath(code, user);
         if (!filePath) return sendJson(res, 404, { ok: false, error: 'File Conteggio X non trovato.' });
         res.writeHead(200, {
           'Content-Type': 'application/vnd.oasis.opendocument.spreadsheet',
