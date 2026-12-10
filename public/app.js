@@ -3628,9 +3628,11 @@ async function loadGcConteggioPreview(commessaKey) {
   const tbody = $('#gc-cx-costs-tbody');
   const tfoot = $('#gc-cx-costs-tfoot');
   const totBar = $('#gc-cx-totals-bar');
+  const conflictsBox = $('#gc-cx-conflicts-box');
   if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="muted-small">Caricamento anteprima costi...</td></tr>';
   if (tfoot) tfoot.innerHTML = '';
   if (totBar) totBar.textContent = '';
+  if (conflictsBox) { conflictsBox.classList.add('hidden'); conflictsBox.innerHTML = ''; }
   try {
     const d = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(commessaKey)}/conteggio-x/preview`);
     if (!d.ok) {
@@ -3657,6 +3659,37 @@ async function loadGcConteggioPreview(commessaKey) {
       return acc + (Number.isFinite(q * p) ? q * p : 0);
     }, 0);
 
+    const conflicts = d.cost_conflicts || [];
+    if (conflictsBox && conflicts.length > 0) {
+      conflictsBox.classList.remove('hidden');
+      conflictsBox.innerHTML = `
+        <div style="font-weight:600;margin-bottom:6px">⚠️ Possibile sovrapposizione tra DDT e Fattura/OF — Conferma quale usare:</div>
+        ${conflicts.map(cf => `
+          <div style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px dashed rgba(245,158,11,0.35)">
+            <div><strong>Categoria: ${escapeHtml(cf.family.toUpperCase())}</strong> (attualmente attivo: <code>${cf.choice === 'alt' ? 'Fattura / OF' : (cf.choice === 'both' ? 'Entrambi' : 'DDT')}</code>)</div>
+            <div class="muted-small">• <strong>DDT</strong>: ${cf.ddt_items.map(x => `${escapeHtml(x.description)} (${x.qty}) [${escapeHtml(x.doc_label)}]`).join('; ')}</div>
+            <div class="muted-small">• <strong>Fattura / OF</strong>: ${cf.alt_items.map(x => `${escapeHtml(x.description)} (${x.qty}) [${escapeHtml(x.doc_label)}]`).join('; ')}</div>
+            <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">
+              <button type="button" class="${cf.choice === 'ddt' ? 'btn-primary' : 'btn-ghost'} gc-btn-conflict" data-fam="${escapeHtml(cf.family)}" data-choice="ddt" style="font-size:11px;padding:2px 8px">Usa DDT</button>
+              <button type="button" class="${cf.choice === 'alt' ? 'btn-primary' : 'btn-ghost'} gc-btn-conflict" data-fam="${escapeHtml(cf.family)}" data-choice="alt" style="font-size:11px;padding:2px 8px">Usa Fattura / OF</button>
+              <button type="button" class="${cf.choice === 'both' ? 'btn-primary' : 'btn-ghost'} gc-btn-conflict" data-fam="${escapeHtml(cf.family)}" data-choice="both" style="font-size:11px;padding:2px 8px">Includi entrambi</button>
+            </div>
+          </div>
+        `).join('')}
+      `;
+      conflictsBox.querySelectorAll('.gc-btn-conflict').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(commessaKey)}/conteggio-x/set-conflict-choice`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ family: btn.dataset.fam, choice: btn.dataset.choice })
+          });
+          gcForceExcelRefresh = true;
+          await loadGcConteggioPreview(commessaKey);
+        });
+      });
+    }
+
     const costs = d.material_costs || [];
     if (!costs.length) {
       if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="muted-small">Nessun costo materiale rilevato.</td></tr>';
@@ -3670,9 +3703,12 @@ async function loadGcConteggioPreview(commessaKey) {
         const qtyNum = Number(c.qty || 0);
         const rowTot = hasCost ? qtyNum * Number(c.unit_cost) : 0;
         if (hasCost && Number.isFinite(rowTot)) totCosti += rowTot;
+        const originBadge = c.origin_kind
+          ? `<span class="${c.origin_kind === 'DDT' ? 'badge-ok' : 'badge-warn'}" style="font-size:10px;padding:1px 4px;border-radius:4px;margin-right:4px">${escapeHtml(c.origin_kind)}</span>`
+          : '';
         return `
           <tr>
-            <td>${escapeHtml(c.description)}</td>
+            <td>${originBadge}${escapeHtml(c.description)}</td>
             <td>${escapeHtml(String(c.qty ?? '-'))}</td>
             <td>${hasCost ? `<strong>${Number(c.unit_cost).toFixed(2)} €</strong>` : '<span class="badge-err">Mancante</span>'}</td>
             <td>${hasCost ? `<strong>${rowTot.toFixed(2)} €</strong>` : '-'}</td>
@@ -3918,8 +3954,19 @@ async function saveGestioneCommessa(commessaKey, payload) {
 function renderGcFatturazioneCell(row) {
   const fat = row.fatturazione || {};
   const items = Array.isArray(fat.items) ? fat.items : [];
-  const total = fat.totale_da_emettere || items.length || 4;
-  const rawPag = fat.raw_pagamenti ? ` title="Pagamenti Genesy: ${escapeHtml(fat.raw_pagamenti)}"` : '';
+  const total = Number(fat.totale_da_emettere || 0);
+  const cleanRawPag = fat.raw_pagamenti
+    ? String(fat.raw_pagamenti).replace(/<br\s*\/?>/gi, ' · ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim()
+    : '';
+  const rawPag = cleanRawPag ? ` title="Pagamenti Genesy: ${escapeHtml(cleanRawPag)}"` : '';
+
+  if (total === 0 && items.length === 0) {
+    return `
+      <div${rawPag}>
+        <div class="muted-small" style="font-size:12px">Modalità non specificata su Genesy</div>
+      </div>
+    `;
+  }
 
   const pills = items.map((it, idx) => {
     const cls = it.saldata ? 'badge-ok' : (it.emessa ? 'badge-warn' : '');
@@ -3940,7 +3987,7 @@ function renderGcFatturazioneCell(row) {
         Previste: ${total} fatt. (${fat.emesse_count || 0} emesse, ${fat.saldate_count || 0} pagate)
       </div>
       ${pills}
-      ${fat.raw_pagamenti ? `<div class="muted-small" style="max-width:220px;white-space:normal">${escapeHtml(fat.raw_pagamenti)}</div>` : ''}
+      ${cleanRawPag ? `<div class="muted-small" style="max-width:220px;white-space:normal">${escapeHtml(cleanRawPag)}</div>` : ''}
     </div>
   `;
 }
@@ -3971,9 +4018,12 @@ function renderGestioneCommesseTable(rows) {
       ...(r.is_ripristino ? [] : [['fine_esecuzione_pavimento', 'Fine esecuzione pavimento']]),
       ['lavori_finiti', 'Lavori finiti']
     ];
+    const salCount = Number(r.fatturazione?.saldate_count || 0);
+    const totFat = Number(r.fatturazione?.totale_da_emettere || 4);
+    const reqPaid = Math.min(2, totFat);
     const consBadge = r.consegnabilita === 'si'
       ? '<span class="badge-ok">SÌ</span>'
-      : '<span class="badge-err">NO (fatture non saldate)</span>';
+      : `<span class="badge-err">NO (${salCount < reqPaid ? `attesa ${reqPaid}ª fatt. pagata` : 'fatture non saldate'})</span>`;
 
     return `
       <tr data-code="${escapeHtml(r.commessa_key)}">

@@ -129,6 +129,7 @@ import {
   getConteggioXPreview,
   searchPricesForConteggioX,
   setConteggioXRowPriceOverride,
+  setConteggioXConflictChoice,
   savePlaudPdfForCommessa,
   getPlaudPdfFilePath
 } from './lib/gestione-commesse.js';
@@ -1693,6 +1694,13 @@ const server = http.createServer(async (req, res) => {
       if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/conteggio-x/preview') && req.method === 'GET') {
         const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/conteggio-x/preview'.length)).trim();
         const result = await getConteggioXPreview(code, user, config);
+        return sendJson(res, result.ok ? 200 : 400, result);
+      }
+
+      if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/conteggio-x/set-conflict-choice') && req.method === 'POST') {
+        const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/conteggio-x/set-conflict-choice'.length)).trim();
+        const body = await readJsonBody(req);
+        const result = setConteggioXConflictChoice(code, body || {}, user);
         return sendJson(res, result.ok ? 200 : 400, result);
       }
 
