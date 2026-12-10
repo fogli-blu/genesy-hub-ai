@@ -911,6 +911,7 @@ function switchView(view) {
   $('#view-ai').classList.toggle('hidden', view !== 'ai');
   $('#view-marginalita').classList.toggle('hidden', view !== 'marginalita');
   $('#view-genesy-stats').classList.toggle('hidden', view !== 'genesy-stats');
+  $('#view-gestione-commesse')?.classList.toggle('hidden', view !== 'gestione-commesse');
   $('#view-calendario-pose').classList.toggle('hidden', view !== 'calendario-pose');
   $('#view-rapportini').classList.toggle('hidden', view !== 'rapportini');
   $('#view-scadenze').classList.toggle('hidden', view !== 'scadenze');
@@ -926,6 +927,7 @@ function switchView(view) {
   if (view === 'ai') { loadKpis(); loadExplorer(); }
   if (view === 'marginalita') loadMarginalita();
   if (view === 'genesy-stats') loadGenesyStats();
+  if (view === 'gestione-commesse') loadGestioneCommesse();
   if (view === 'calendario-pose') loadCalendarioPose();
   if (view === 'rapportini') loadRapportiniAndListini();
   if (view === 'scadenze') loadScadenze();
@@ -3616,6 +3618,437 @@ async function loadGenesyStats() {
 
 $('#gstats-refresh')?.addEventListener('click', loadGenesyStats);
 $('#gstats-sede')?.addEventListener('change', loadGenesyStats);
+
+let gcRowsCache = [];
+let gcPopupCommessa = null;
+
+function openGcPopup({ type = 'info', title = '', message = '', commessa_key = '', cliente = '', conteggio_x = null } = {}) {
+  const modal = $('#gc-popup-modal');
+  if (!modal) return;
+  gcPopupCommessa = commessa_key ? { commessa_key, cliente } : null;
+  $('#gc-popup-title').textContent = title || 'Notifica Gestione Commesse';
+  $('#gc-popup-msg').textContent = message || '';
+  const isConteggio = type === 'conteggio_x';
+  $('#gc-popup-conteggio-box')?.classList.toggle('hidden', !isConteggio);
+  $('#gc-popup-send-amm')?.classList.toggle('hidden', !isConteggio);
+  if ($('#gc-popup-note')) $('#gc-popup-note').value = conteggio_x?.note || '';
+
+  if (isConteggio) {
+    const alreadyOpened = Boolean(conteggio_x?.opened_at || conteggio_x?.file_name);
+    const alreadySaved = Boolean(conteggio_x?.saved_confirmed);
+    if ($('#gc-popup-confirm-save')) $('#gc-popup-confirm-save').disabled = !alreadyOpened;
+    if ($('#gc-popup-send-amm')) $('#gc-popup-send-amm').disabled = !alreadySaved;
+    if ($('#gc-popup-file-status')) {
+      $('#gc-popup-file-status').innerHTML = alreadySaved
+        ? `✅ File <code>${escapeHtml(conteggio_x.file_name || 'Conteggio_X.ods')}</code> salvato. Ora puoi inviarlo ad Amministrazione.`
+        : (alreadyOpened
+          ? `📂 File <code>${escapeHtml(conteggio_x.file_name || 'Conteggio_X.ods')}</code> aperto: salvalo in Excel e clicca "Conferma salvataggio".`
+          : '1) Apri il file precompilato in Excel, 2) salvalo, 3) poi invia ad Amministrazione.');
+    }
+  }
+  modal.classList.remove('hidden');
+}
+
+$('#gc-popup-close')?.addEventListener('click', () => {
+  $('#gc-popup-modal')?.classList.add('hidden');
+});
+
+$('#gc-popup-open-excel')?.addEventListener('click', async () => {
+  if (!gcPopupCommessa) return;
+  const statusEl = $('#gc-popup-file-status');
+  if (statusEl) statusEl.textContent = 'Generazione e apertura in Excel...';
+  try {
+    const res = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(gcPopupCommessa.commessa_key)}/conteggio-x/open`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    if (!res.ok) {
+      if (statusEl) statusEl.innerHTML = `<span class="badge-err">${escapeHtml(res.error || 'Errore apertura Excel')}</span>`;
+      return;
+    }
+    if ($('#gc-popup-confirm-save')) $('#gc-popup-confirm-save').disabled = false;
+    if ($('#gc-popup-send-amm')) $('#gc-popup-send-amm').disabled = true;
+    if (statusEl) {
+      statusEl.innerHTML = `📊 File <code>${escapeHtml(res.file_name)}</code> ${res.launched_in_excel ? 'aperto in Excel' : 'pronto'}. <a href="${escapeHtml(res.download_url)}" target="_blank">Scarica copia</a><br/>Salva le modifiche in Excel e poi clicca <strong>2. Conferma salvataggio</strong>.`;
+    }
+  } catch (err) {
+    if (statusEl) statusEl.innerHTML = `<span class="badge-err">${escapeHtml(err.message)}</span>`;
+  }
+});
+
+$('#gc-popup-confirm-save')?.addEventListener('click', async () => {
+  if (!gcPopupCommessa) return;
+  const statusEl = $('#gc-popup-file-status');
+  try {
+    const res = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(gcPopupCommessa.commessa_key)}/conteggio-x/confirm-save`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ manualConfirm: true })
+    });
+    if (!res.ok || !res.saved) {
+      if (statusEl) statusEl.innerHTML = `<span class="badge-err">${escapeHtml(res.error || 'Salvataggio non confermato')}</span>`;
+      return;
+    }
+    if ($('#gc-popup-send-amm')) $('#gc-popup-send-amm').disabled = false;
+    if (statusEl) {
+      statusEl.innerHTML = `✅ Salvataggio confermato per <code>${escapeHtml(res.file_name)}</code>${res.modified_on_disk ? ' (modifica rilevata su disco)' : ''}. Ora puoi inviare ad Amministrazione.`;
+    }
+  } catch (err) {
+    if (statusEl) statusEl.innerHTML = `<span class="badge-err">${escapeHtml(err.message)}</span>`;
+  }
+});
+
+$('#gc-popup-send-amm')?.addEventListener('click', async () => {
+  if (!gcPopupCommessa) return;
+  const note = $('#gc-popup-note')?.value?.trim() || '';
+  const res = await saveGestioneCommessa(gcPopupCommessa.commessa_key, {
+    cliente: gcPopupCommessa.cliente,
+    conteggio_x: {
+      stato: 'si',
+      compilato_at: new Date().toISOString(),
+      inviato_amm: true,
+      note
+    }
+  });
+  if (res?.ok) {
+    $('#gc-popup-modal')?.classList.add('hidden');
+    loadGestioneCommesse();
+  }
+});
+
+async function saveGestioneCommessa(commessaKey, payload) {
+  try {
+    const res = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(commessaKey)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      alert(res.error || 'Errore salvataggio commessa');
+      return null;
+    }
+    if (Array.isArray(res.popups) && res.popups.length > 0) {
+      openGcPopup(res.popups[0]);
+    }
+    return res;
+  } catch (err) {
+    alert(err.message);
+    return null;
+  }
+}
+
+function renderGcFatturazioneCell(row) {
+  const fat = row.fatturazione || {};
+  const items = Array.isArray(fat.items) ? fat.items : [];
+  const total = fat.totale_da_emettere || items.length || 4;
+  const rawPag = fat.raw_pagamenti ? ` title="Pagamenti Genesy: ${escapeHtml(fat.raw_pagamenti)}"` : '';
+
+  const pills = items.map((it, idx) => {
+    const cls = it.saldata ? 'badge-ok' : (it.emessa ? 'badge-warn' : '');
+    const icon = it.saldata ? '✅' : (it.emessa ? '📄' : '⬜');
+    const stText = it.saldata ? 'Saldata' : (it.emessa ? 'Emessa' : 'Da emettere');
+    return `
+      <div style="display:flex;align-items:center;gap:4px;margin-bottom:2px;font-size:12px">
+        <span class="${cls}" style="padding:1px 5px;border-radius:4px" title="${escapeHtml(it.doc_number || stText)}">${icon} ${it.numero}/${total} ${stText}</span>
+        <label style="font-size:11px;cursor:pointer"><input type="checkbox" class="gc-fat-emessa" data-code="${escapeHtml(row.commessa_key)}" data-idx="${idx}" ${it.emessa ? 'checked' : ''}/> Em.</label>
+        <label style="font-size:11px;cursor:pointer"><input type="checkbox" class="gc-fat-saldata" data-code="${escapeHtml(row.commessa_key)}" data-idx="${idx}" ${it.saldata ? 'checked' : ''}/> Pag.</label>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div${rawPag}>
+      <div style="font-weight:600;margin-bottom:4px;font-size:12px">
+        Previste: ${total} fatt. (${fat.emesse_count || 0} emesse, ${fat.saldate_count || 0} pagate)
+      </div>
+      ${pills}
+      ${fat.raw_pagamenti ? `<div class="muted-small" style="max-width:220px;white-space:normal">${escapeHtml(fat.raw_pagamenti)}</div>` : ''}
+    </div>
+  `;
+}
+
+function renderGestioneCommesseTable(rows) {
+  const tbody = $('#gc-tbody');
+  if (!tbody) return;
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="muted-small">Nessuna commessa trovata con i filtri attuali.</td></tr>';
+    return;
+  }
+
+  const merceOpts = [
+    ['ordinata', 'Ordinata'],
+    ['in_attesa', 'In attesa'],
+    ['a_magazzino', 'A magazzino'],
+    ['consegna_parziale', 'Consegna parziale'],
+    ['in_lavorazione', 'In lavorazione'],
+    ['consegnata', 'Consegnata']
+  ];
+
+  tbody.innerHTML = rows.map(r => {
+    const avanzOpts = [
+      ['in_attesa', 'In attesa'],
+      ['calendarizzato', 'Calendarizzato'],
+      ['in_esecuzione', 'In esecuzione'],
+      ['bloccato', 'Bloccato'],
+      ...(r.is_ripristino ? [] : [['fine_esecuzione_pavimento', 'Fine esecuzione pavimento']]),
+      ['lavori_finiti', 'Lavori finiti']
+    ];
+    const consBadge = r.consegnabilita === 'si'
+      ? '<span class="badge-ok">SÌ</span>'
+      : '<span class="badge-err">NO (fatture non saldate)</span>';
+
+    return `
+      <tr data-code="${escapeHtml(r.commessa_key)}">
+        <td>
+          <strong>${escapeHtml(r.riferimento)}</strong><br/>
+          <span>${escapeHtml(r.cliente)}</span><br/>
+          <span class="muted-small">${escapeHtml(r.agente)}${r.is_ripristino ? ' · 🔧 Ripristino' : ''}</span>
+        </td>
+        <td>
+          <select class="gc-select-merce" data-code="${escapeHtml(r.commessa_key)}">
+            ${merceOpts.map(([v, l]) => `<option value="${v}" ${r.merce === v ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+        </td>
+        <td>
+          <select class="gc-select-contratto" data-code="${escapeHtml(r.commessa_key)}">
+            <option value="" ${!r.contratto ? 'selected' : ''}>-</option>
+            <option value="emesso" ${r.contratto === 'emesso' ? 'selected' : ''}>Emesso</option>
+            <option value="firmato" ${r.contratto === 'firmato' ? 'selected' : ''}>Firmato</option>
+          </select>
+        </td>
+        <td>${renderGcFatturazioneCell(r)}</td>
+        <td>
+          <div>${consBadge}</div>
+          <select class="gc-select-cons" data-code="${escapeHtml(r.commessa_key)}" style="margin-top:4px">
+            <option value="" >Auto (${r.consegnabilita_auto.toUpperCase()})</option>
+            <option value="si" ${r.consegnabilita === 'si' ? 'selected' : ''}>Sì</option>
+            <option value="no" ${r.consegnabilita === 'no' ? 'selected' : ''}>No</option>
+          </select>
+        </td>
+        <td>
+          <select class="gc-select-plaud" data-code="${escapeHtml(r.commessa_key)}">
+            <option value="" ${!r.sopralluogo_pietro?.status ? 'selected' : ''}>Da fare</option>
+            <option value="eseguito" ${r.sopralluogo_pietro?.status === 'eseguito' ? 'selected' : ''}>Plaud eseguito</option>
+          </select>
+          <input type="text" class="gc-input-plaud-note" data-code="${escapeHtml(r.commessa_key)}" value="${escapeHtml(r.sopralluogo_pietro?.note || '')}" placeholder="Link / nota Plaud..." style="margin-top:4px;width:140px" />
+        </td>
+        <td>
+          <select class="gc-select-avanzamento" data-code="${escapeHtml(r.commessa_key)}">
+            ${avanzOpts.map(([v, l]) => `<option value="${v}" ${r.avanzamento === v ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+          ${r.data_posa ? `<div class="muted-small" style="margin-top:4px">Posa: ${escapeHtml(r.data_posa)}</div>` : ''}
+        </td>
+        <td>
+          <select class="gc-select-fine-cant" data-code="${escapeHtml(r.commessa_key)}">
+            <option value="" ${!r.sopralluogo_fine_cantiere?.status ? 'selected' : ''}>Da fare</option>
+            <option value="eseguito" ${r.sopralluogo_fine_cantiere?.status === 'eseguito' ? 'selected' : ''}>Eseguito</option>
+          </select>
+        </td>
+        <td>
+          <select class="gc-select-conteggio" data-code="${escapeHtml(r.commessa_key)}">
+            <option value="no" ${r.conteggio_x?.stato !== 'si' ? 'selected' : ''}>No</option>
+            <option value="si" ${r.conteggio_x?.stato === 'si' ? 'selected' : ''}>Sì</option>
+          </select>
+          <button type="button" class="btn-ghost gc-btn-conteggio-modal" data-code="${escapeHtml(r.commessa_key)}" style="margin-top:4px;font-size:11px;padding:2px 6px">📊 Excel</button>
+          ${r.conteggio_x?.inviato_amm ? '<div class="badge-ok" style="margin-top:4px;font-size:11px">Inviato Amm.</div>' : ''}
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  tbody.querySelectorAll('.gc-select-merce').forEach(el => {
+    el.addEventListener('change', async () => {
+      const row = gcRowsCache.find(x => x.commessa_key === el.dataset.code);
+      await saveGestioneCommessa(el.dataset.code, {
+        merce_override: el.value,
+        agente: row?.agente || '',
+        cliente: row?.cliente || '',
+        consegnabilita_effettiva: row?.consegnabilita || 'si'
+      });
+      loadGestioneCommesse();
+    });
+  });
+
+  tbody.querySelectorAll('.gc-select-contratto').forEach(el => {
+    el.addEventListener('change', async () => {
+      await saveGestioneCommessa(el.dataset.code, { contratto: el.value });
+    });
+  });
+
+  tbody.querySelectorAll('.gc-select-cons').forEach(el => {
+    el.addEventListener('change', async () => {
+      const row = gcRowsCache.find(x => x.commessa_key === el.dataset.code);
+      await saveGestioneCommessa(el.dataset.code, {
+        consegnabilita_override: el.value,
+        consegnabilita_effettiva: el.value || row?.consegnabilita_auto || 'si',
+        agente: row?.agente || '',
+        cliente: row?.cliente || ''
+      });
+      loadGestioneCommesse();
+    });
+  });
+
+  tbody.querySelectorAll('.gc-select-plaud').forEach(el => {
+    el.addEventListener('change', async () => {
+      await saveGestioneCommessa(el.dataset.code, {
+        sopralluogo_pietro_plaud: { status: el.value }
+      });
+    });
+  });
+
+  tbody.querySelectorAll('.gc-input-plaud-note').forEach(el => {
+    el.addEventListener('change', async () => {
+      await saveGestioneCommessa(el.dataset.code, {
+        sopralluogo_pietro_plaud: { note: el.value.trim() }
+      });
+    });
+  });
+
+  tbody.querySelectorAll('.gc-select-avanzamento').forEach(el => {
+    el.addEventListener('change', async () => {
+      const row = gcRowsCache.find(x => x.commessa_key === el.dataset.code);
+      await saveGestioneCommessa(el.dataset.code, {
+        avanzamento_override: el.value,
+        is_ripristino: Boolean(row?.is_ripristino),
+        agente: row?.agente || '',
+        cliente: row?.cliente || ''
+      });
+      loadGestioneCommesse();
+    });
+  });
+
+  tbody.querySelectorAll('.gc-select-fine-cant').forEach(el => {
+    el.addEventListener('change', async () => {
+      await saveGestioneCommessa(el.dataset.code, {
+        sopralluogo_fine_cantiere: { status: el.value, data: el.value === 'eseguito' ? new Date().toISOString().slice(0, 10) : '' }
+      });
+    });
+  });
+
+  tbody.querySelectorAll('.gc-select-conteggio').forEach(el => {
+    el.addEventListener('change', async () => {
+      const row = gcRowsCache.find(x => x.commessa_key === el.dataset.code);
+      if (el.value === 'si' && !row?.conteggio_x?.saved_confirmed) {
+        openGcPopup({
+          type: 'conteggio_x',
+          commessa_key: row?.commessa_key || el.dataset.code,
+          cliente: row?.cliente || '',
+          conteggio_x: row?.conteggio_x || null,
+          title: `Conteggi X — ${row?.commessa_key || el.dataset.code}`,
+          message: `Prima di inviare ad Amministrazione, apri il modello Conteggi X in Excel, salvalo e poi invia.`
+        });
+        el.value = 'no';
+        return;
+      }
+      await saveGestioneCommessa(el.dataset.code, {
+        cliente: row?.cliente || '',
+        conteggio_x: {
+          stato: el.value,
+          inviato_amm: el.value === 'si'
+        }
+      });
+      loadGestioneCommesse();
+    });
+  });
+
+  tbody.querySelectorAll('.gc-btn-conteggio-modal').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const row = gcRowsCache.find(x => x.commessa_key === btn.dataset.code);
+      openGcPopup({
+        type: 'conteggio_x',
+        commessa_key: row?.commessa_key || btn.dataset.code,
+        cliente: row?.cliente || '',
+        conteggio_x: row?.conteggio_x || null,
+        title: `Conteggi X — ${row?.commessa_key || btn.dataset.code}`,
+        message: `Apri il file Conteggi X precompilato in Excel per ${row?.cliente || btn.dataset.code}, salvalo e poi invia ad Amministrazione.`
+      });
+    });
+  });
+
+  tbody.querySelectorAll('.gc-fat-emessa, .gc-fat-saldata').forEach(el => {
+    el.addEventListener('change', async () => {
+      const code = el.dataset.code;
+      const idx = Number(el.dataset.idx);
+      const row = gcRowsCache.find(x => x.commessa_key === code);
+      if (!row) return;
+      const updatedItems = (row.fatturazione?.items || []).map((it, i) => {
+        if (i !== idx) return { emessa: it.emessa, saldata: it.saldata, doc_number: it.doc_number || '' };
+        const isEmessa = el.classList.contains('gc-fat-emessa') ? el.checked : (it.emessa || el.checked);
+        const isSaldata = el.classList.contains('gc-fat-saldata') ? el.checked : it.saldata;
+        return { emessa: isEmessa, saldata: isSaldata, doc_number: it.doc_number || '' };
+      });
+      await saveGestioneCommessa(code, {
+        fatture_dettaglio: updatedItems,
+        consegnabilita_effettiva: updatedItems.some(x => x.emessa && !x.saldata) ? 'no' : 'si',
+        agente: row.agente || '',
+        cliente: row.cliente || ''
+      });
+      loadGestioneCommesse();
+    });
+  });
+}
+
+async function loadGestioneCommesse() {
+  const q = $('#gc-search')?.value?.trim() || '';
+  const agente = $('#gc-agente')?.value || 'all';
+  const merce = $('#gc-merce')?.value || 'all';
+  const avanzamento = $('#gc-avanzamento')?.value || 'all';
+  const year = $('#gc-year')?.value || '2026';
+  const tbody = $('#gc-tbody');
+  if (tbody) tbody.innerHTML = '<tr><td colspan="9">Caricamento gestione commesse...</td></tr>';
+
+  try {
+    const params = new URLSearchParams({ q, agente, merce, avanzamento, year });
+    const d = await api(`/api/commerciale/gestione-commesse?${params.toString()}`);
+    if (!d.ok) {
+      if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="error-msg">${escapeHtml(d.error || 'Errore caricamento')}</td></tr>`;
+      return;
+    }
+
+    gcRowsCache = d.rows || [];
+    const isAdmin = Boolean(d.is_admin ?? (state.user?.role === 'ADMIN'));
+    const selAg = $('#gc-agente');
+    if (selAg) {
+      selAg.classList.toggle('hidden', !isAdmin);
+      if (isAdmin && Array.isArray(d.agenti)) {
+        const prevVal = selAg.value || 'all';
+        selAg.innerHTML = '<option value="all">Tutti gli agenti</option>';
+        d.agenti.forEach(a => {
+          const opt = document.createElement('option');
+          opt.value = a;
+          opt.textContent = a;
+          selAg.appendChild(opt);
+        });
+        selAg.value = d.agenti.includes(prevVal) ? prevVal : 'all';
+      }
+    }
+
+    const bloccate = gcRowsCache.filter(r => r.consegnabilita === 'no').length;
+    const magazzino = gcRowsCache.filter(r => r.merce === 'a_magazzino').length;
+    const fineLavori = gcRowsCache.filter(r => r.avanzamento === 'lavori_finiti' && r.conteggio_x?.stato !== 'si').length;
+
+    if ($('#gc-summary')) {
+      $('#gc-summary').innerHTML = `
+        <div class="sum-card"><div class="sum-label">Commesse Visualizzate</div><div class="sum-val">${gcRowsCache.length}</div></div>
+        <div class="sum-card"><div class="sum-label">A Magazzino</div><div class="sum-val">${magazzino}</div></div>
+        <div class="sum-card"><div class="sum-label">Consegna Bloccata (Fatture)</div><div class="sum-val badge-err">${bloccate}</div></div>
+        <div class="sum-card"><div class="sum-label">Fine Lavori senza Conteggio X</div><div class="sum-val badge-warn">${fineLavori}</div></div>
+      `;
+    }
+
+    renderGestioneCommesseTable(gcRowsCache);
+  } catch (err) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+$('#gc-refresh')?.addEventListener('click', loadGestioneCommesse);
+$('#gc-search')?.addEventListener('keydown', e => { if (e.key === 'Enter') loadGestioneCommesse(); });
+$('#gc-agente')?.addEventListener('change', loadGestioneCommesse);
+$('#gc-merce')?.addEventListener('change', loadGestioneCommesse);
+$('#gc-avanzamento')?.addEventListener('change', loadGestioneCommesse);
+$('#gc-year')?.addEventListener('change', loadGestioneCommesse);
 
 async function loadCalendarioPose() {
   const q = $('#cal-search').value.trim();
@@ -6855,6 +7288,7 @@ const DASHBOARD_VIEWS = [
   { id: 'ai', label: '🤖 Assistente AI' },
   { id: 'marginalita', label: '📊 Marginalità & Cash Flow' },
   { id: 'genesy-stats', label: '📈 Statistiche Genesy' },
+  { id: 'gestione-commesse', label: '📋 Gestione Commesse' },
   { id: 'calendario-pose', label: '📅 Calendario Pose' },
   { id: 'rapportini', label: '🛠️ Rapportini & Listini Posa' },
   { id: 'scadenze', label: '🛡️ Scadenze & Sicurezza' },
@@ -6887,8 +7321,8 @@ const DASHBOARD_PRESETS = {
     showExplorer: true
   },
   commerciale: {
-    visibleViews: ['ai', 'ciclo-commessa', 'cruscotto-op', 'genesy-stats', 'calendario-pose', 'tickets'],
-    viewOrder: ['ai', 'ciclo-commessa', 'cruscotto-op', 'genesy-stats', 'calendario-pose', 'tickets', 'marginalita', 'rapportini', 'scadenze', 'storico-ai', 'inventario', 'magazzino-listini'],
+    visibleViews: ['ai', 'ciclo-commessa', 'cruscotto-op', 'genesy-stats', 'gestione-commesse', 'calendario-pose', 'tickets'],
+    viewOrder: ['ai', 'ciclo-commessa', 'cruscotto-op', 'genesy-stats', 'gestione-commesse', 'calendario-pose', 'tickets', 'marginalita', 'rapportini', 'scadenze', 'storico-ai', 'inventario', 'magazzino-listini'],
     defaultView: 'ai',
     showKpiBar: true,
     showQuickPrompts: true,

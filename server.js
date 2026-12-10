@@ -120,6 +120,13 @@ import {
 } from './lib/genesy-hub-engine.js';
 import { resetPurchasePriceCache } from './lib/connectors/purchase-prices.js';
 import { getGenesyStatistiche } from './lib/connectors/genesy-stats.js';
+import {
+  getGestioneCommesse,
+  updateGestioneCommessa,
+  openConteggioXInExcel,
+  confirmConteggioXSaved,
+  getConteggioXFilePath
+} from './lib/gestione-commesse.js';
 import { isSupabasePillarReady, sbSelect, sbInsert, sbDelete } from './lib/supabase-genesy-hub.js';
 import { writeJsonAtomic, readJsonRecover } from './lib/safe-json.js';
 import {
@@ -320,6 +327,7 @@ const server = http.createServer(async (req, res) => {
         ['/api/hub/rimanenze-resi', 'rimanenze-resi'],
         ['/api/hub/commessa/', 'rimanenze-resi'],
         ['/api/genesy/stats', 'genesy-stats'],
+        ['/api/commerciale/gestione-commesse', 'gestione-commesse'],
         ['/api/hub/tickets', 'tickets']
       ];
       const matchedRoute = routeViewMap.find(([prefix]) => urlPath.startsWith(prefix));
@@ -1655,6 +1663,49 @@ const server = http.createServer(async (req, res) => {
         const fromDate = parsedUrl.searchParams.get('from') || '';
         const toDate = parsedUrl.searchParams.get('to') || '';
         return sendJson(res, 200, await getGenesyStatistiche({ sede, fromDate, toDate }, user, config));
+      }
+
+      if (urlPath === '/api/commerciale/gestione-commesse' && req.method === 'GET') {
+        const q = parsedUrl.searchParams.get('q') || '';
+        const agente = parsedUrl.searchParams.get('agente') || '';
+        const merce = parsedUrl.searchParams.get('merce') || '';
+        const avanzamento = parsedUrl.searchParams.get('avanzamento') || '';
+        const year = parsedUrl.searchParams.get('year') || '2026';
+        const limit = parsedUrl.searchParams.get('limit') || '200';
+        const data = await getGestioneCommesse({ q, agente, merce, avanzamento, year, limit }, user, config);
+        return sendJson(res, 200, data);
+      }
+
+      if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/conteggio-x/open') && req.method === 'POST') {
+        const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/conteggio-x/open'.length)).trim();
+        const body = await readJsonBody(req);
+        const result = await openConteggioXInExcel(code, body || {}, user, config);
+        return sendJson(res, result.ok ? 200 : 400, result);
+      }
+
+      if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/conteggio-x/confirm-save') && req.method === 'POST') {
+        const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/conteggio-x/confirm-save'.length)).trim();
+        const body = await readJsonBody(req);
+        const result = confirmConteggioXSaved(code, body || {}, user);
+        return sendJson(res, result.ok ? 200 : 400, result);
+      }
+
+      if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/conteggio-x/download') && req.method === 'GET') {
+        const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/conteggio-x/download'.length)).trim();
+        const filePath = getConteggioXFilePath(code);
+        if (!filePath) return sendJson(res, 404, { ok: false, error: 'File Conteggio X non trovato.' });
+        res.writeHead(200, {
+          'Content-Type': 'application/vnd.oasis.opendocument.spreadsheet',
+          'Content-Disposition': `attachment; filename="${path.basename(filePath)}"`
+        });
+        return fs.createReadStream(filePath).pipe(res);
+      }
+
+      if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && req.method === 'POST') {
+        const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length)).trim();
+        const body = await readJsonBody(req);
+        const result = await updateGestioneCommessa(code, body || {}, user, config);
+        return sendJson(res, result.ok ? 200 : 400, result);
       }
 
       // 4b. Nuovo Cruscotto integrato (/api/nc/*)

@@ -91,6 +91,7 @@
       <div class="dept-group" data-dept="commerciale">
         <span class="dept-label">Commerciale</span>
         <button class="view-btn" data-view="genesy-stats" type="button">📈 Statistiche Genesy</button>
+        <button class="view-btn" data-view="gestione-commesse" type="button">📋 Gestione Commesse</button>
       </div>
     </nav>
 
@@ -379,6 +380,91 @@
             <thead><tr><th>Zona</th><th>Preventivi</th><th>Chiusi</th><th>Valore Chiuso €</th></tr></thead>
             <tbody id="gstats-zones"></tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: GESTIONE COMMESSE (COMMERCIALE) -->
+    <section id="view-gestione-commesse" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="gc-search" type="search" placeholder="Cerca riferimento, cliente o agente..." style="min-width:220px" />
+        <select id="gc-agente" style="max-width:190px">
+          <option value="all">Tutti i commerciali</option>
+        </select>
+        <select id="gc-merce" style="max-width:180px">
+          <option value="all">Merce: tutti</option>
+          <option value="ordinata">Ordinata</option>
+          <option value="in_attesa">In attesa</option>
+          <option value="a_magazzino">A magazzino</option>
+          <option value="consegna_parziale">Consegna parziale</option>
+          <option value="in_lavorazione">In lavorazione</option>
+          <option value="consegnata">Consegnata</option>
+        </select>
+        <select id="gc-avanzamento" style="max-width:210px">
+          <option value="all">Avanzamento: tutti</option>
+          <option value="in_attesa">In attesa</option>
+          <option value="calendarizzato">Calendarizzato</option>
+          <option value="in_esecuzione">In esecuzione</option>
+          <option value="bloccato">Bloccato</option>
+          <option value="fine_esecuzione_pavimento">Fine esecuzione pavimento</option>
+          <option value="lavori_finiti">Lavori finiti</option>
+        </select>
+        <select id="gc-year" style="max-width:120px">
+          <option value="2026" selected>2026</option>
+          <option value="2025">2025</option>
+          <option value="all">Tutti</option>
+        </select>
+        <button id="gc-refresh" class="btn-primary" type="button">Aggiorna</button>
+      </div>
+
+      <div id="gc-summary" class="summary-cards" style="margin-bottom:12px"></div>
+      <div id="gc-alert-banner" class="hidden" style="margin-bottom:12px"></div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+          <h3 style="margin:0">📋 Gestione Commesse (Commerciale)</h3>
+          <span class="muted-small">Fatturazione ricavata dal campo <code>pagamenti</code> di Genesy + stato emissione/pagamento FTV Giobby</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="gc-table">
+            <thead>
+              <tr>
+                <th>Riferimento</th>
+                <th>Merce</th>
+                <th>Contratto</th>
+                <th>Fatturazione</th>
+                <th>Consegnabilità</th>
+                <th>Sopralluogo Pietro (Plaud)</th>
+                <th>Avanzamento</th>
+                <th>Sopralluogo Fine Cantiere</th>
+                <th>Conteggio X</th>
+              </tr>
+            </thead>
+            <tbody id="gc-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- POP-UP CONTEGGI X / NOTIFICA -->
+      <div id="gc-popup-modal" class="modal hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:2000">
+        <div class="card" style="max-width:520px;width:92%;padding:18px;box-shadow:0 12px 32px rgba(0,0,0,0.35)">
+          <h3 id="gc-popup-title" style="margin-top:0">Fine lavori — Conteggi X</h3>
+          <p id="gc-popup-msg" class="muted-small"></p>
+          <div id="gc-popup-conteggio-box" class="hidden" style="margin-top:10px">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+              <button id="gc-popup-open-excel" class="btn-primary" type="button">📊 1. Apri Conteggio X in Excel</button>
+              <button id="gc-popup-confirm-save" class="btn-ghost" type="button" disabled>💾 2. Conferma salvataggio</button>
+            </div>
+            <div id="gc-popup-file-status" class="muted-small" style="margin-bottom:8px">Apri il file precompilato in Excel, completalo e salvalo prima di poterlo inviare.</div>
+            <label style="display:block;margin-bottom:8px">
+              Note / Riepilogo Conteggi X
+              <textarea id="gc-popup-note" rows="3" style="width:100%;margin-top:4px" placeholder="Inserisci dettagli o riferimento file Conteggi X..."></textarea>
+            </label>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+            <button id="gc-popup-close" class="btn-ghost" type="button">Chiudi</button>
+            <button id="gc-popup-send-amm" class="btn-primary hidden" type="button" disabled>📨 3. Invia ad Amministrazione</button>
+          </div>
         </div>
       </div>
     </section>

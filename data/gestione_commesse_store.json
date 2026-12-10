@@ -1,0 +1,19 @@
+{
+  "items": {
+    "Z9VQ": {
+      "conteggio_x": {
+        "stato": "si",
+        "inviato_amm": true,
+        "file_path": "H:\\Il mio Drive\\drive\\Antigravity\\AI\\data\\conteggi_x\\Conteggio_X_Z9VQ.ods",
+        "file_name": "Conteggio_X_Z9VQ.ods",
+        "opened_at": "2026-12-10T12:40:04.940Z",
+        "initial_mtime": 1796906404890,
+        "saved_confirmed": false
+      },
+      "notifiche_inviate": {},
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-10T12:40:04.940Z"
+    }
+  },
+  "updatedAt": "2026-12-10T12:40:04.942Z"
+}
