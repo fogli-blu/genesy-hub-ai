@@ -446,9 +446,16 @@
       </div>
 
       <!-- POP-UP CONTEGGI X / NOTIFICA -->
-      <div id="gc-popup-modal" class="modal hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:2000">
-        <div class="card" style="max-width:780px;width:95%;max-height:88vh;overflow:auto;padding:18px;box-shadow:0 12px 32px rgba(0,0,0,0.35)">
-          <h3 id="gc-popup-title" style="margin-top:0">Fine lavori — Conteggi X</h3>
+      <div id="gc-popup-modal" class="modal hidden" style="position:fixed;left:0;right:0;bottom:0;top:62px;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:1200">
+        <div class="card" style="max-width:780px;width:95%;max-height:86vh;overflow:auto;padding:18px;box-shadow:0 12px 32px rgba(0,0,0,0.35)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <h3 id="gc-popup-title" style="margin:0">Fine lavori — Conteggi X</h3>
+            <div id="gc-popup-quick-nav" class="hidden" style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn-ghost gc-quick-jump" data-target="ciclo-commessa" style="font-size:11px;padding:3px 8px">🔄 Ciclo Commessa</button>
+              <button type="button" class="btn-ghost gc-quick-jump" data-target="cruscotto-op" style="font-size:11px;padding:3px 8px">🚦 Cruscotto</button>
+              <button type="button" class="btn-ghost gc-quick-jump" data-target="tickets" style="font-size:11px;padding:3px 8px">🎫 Ticket</button>
+            </div>
+          </div>
           <p id="gc-popup-msg" class="muted-small"></p>
           <div id="gc-popup-conteggio-box" class="hidden" style="margin-top:10px">
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">

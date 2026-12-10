@@ -2,6 +2,8 @@ const state = {
   user: null,
   activeTab: 'all',
   activeView: 'ai',
+  loadedViews: new Set(),
+  viewScroll: {},
   listini: null,
   cantieriCache: [],
   history: []
@@ -903,6 +905,9 @@ function initDepartmentTabs() {
 }
 
 function switchView(view) {
+  if (state.activeView) {
+    state.viewScroll[state.activeView] = window.scrollY || 0;
+  }
   state.activeView = view;
   document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
   activateDepartmentForView(view);
@@ -924,21 +929,29 @@ function switchView(view) {
   $('#view-cruscotto-op').classList.toggle('hidden', view !== 'cruscotto-op');
   $('#view-tickets')?.classList.toggle('hidden', view !== 'tickets');
 
-  if (view === 'ai') { loadKpis(); loadExplorer(); }
-  if (view === 'marginalita') loadMarginalita();
-  if (view === 'genesy-stats') loadGenesyStats();
-  if (view === 'gestione-commesse') loadGestioneCommesse();
-  if (view === 'calendario-pose') loadCalendarioPose();
-  if (view === 'rapportini') loadRapportiniAndListini();
-  if (view === 'scadenze') loadScadenze();
-  if (view === 'storico-ai') loadStoricoAiView();
-  if (view === 'inventario') loadInventarioBilancio(false);
-  if (view === 'rimanenze-resi') loadRimanenzeResi();
-  if (view === 'bilancio-commesse') loadBilancioCompetenza();
-  if (view === 'magazzino-listini') loadMagazzinoListini();
-  if (view === 'ciclo-commessa') loadCicloCommessa();
-  if (view === 'cruscotto-op') loadCruscottoOperativo();
-  if (view === 'tickets') loadTicketsView();
+  const firstLoad = !state.loadedViews.has(view);
+  if (firstLoad) {
+    state.loadedViews.add(view);
+    if (view === 'ai') { loadKpis(); loadExplorer(); }
+    if (view === 'marginalita') loadMarginalita();
+    if (view === 'genesy-stats') loadGenesyStats();
+    if (view === 'gestione-commesse') loadGestioneCommesse();
+    if (view === 'calendario-pose') loadCalendarioPose();
+    if (view === 'rapportini') loadRapportiniAndListini();
+    if (view === 'scadenze') loadScadenze();
+    if (view === 'storico-ai') loadStoricoAiView();
+    if (view === 'inventario') loadInventarioBilancio(false);
+    if (view === 'rimanenze-resi') loadRimanenzeResi();
+    if (view === 'bilancio-commesse') loadBilancioCompetenza();
+    if (view === 'magazzino-listini') loadMagazzinoListini();
+    if (view === 'ciclo-commessa') loadCicloCommessa();
+    if (view === 'cruscotto-op') loadCruscottoOperativo();
+    if (view === 'tickets') loadTicketsView();
+  }
+
+  requestAnimationFrame(() => {
+    window.scrollTo(0, state.viewScroll[view] || 0);
+  });
 }
 
 document.querySelectorAll('.view-btn').forEach(btn => {
@@ -3840,6 +3853,7 @@ function openGcPopup({ type = 'info', title = '', message = '', commessa_key = '
   const isConteggio = type === 'conteggio_x';
   $('#gc-popup-conteggio-box')?.classList.toggle('hidden', !isConteggio);
   $('#gc-popup-send-amm')?.classList.toggle('hidden', !isConteggio);
+  $('#gc-popup-quick-nav')?.classList.toggle('hidden', !commessa_key);
   if ($('#gc-popup-note')) $('#gc-popup-note').value = conteggio_x?.note || '';
   if ($('#gc-price-results-tbody')) $('#gc-price-results-tbody').innerHTML = '';
   if ($('#gc-price-target-label')) $('#gc-price-target-label').textContent = '';
@@ -3863,6 +3877,31 @@ function openGcPopup({ type = 'info', title = '', message = '', commessa_key = '
 
 $('#gc-popup-close')?.addEventListener('click', () => {
   $('#gc-popup-modal')?.classList.add('hidden');
+});
+
+$('#gc-popup-modal')?.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'gc-popup-modal') {
+    $('#gc-popup-modal')?.classList.add('hidden');
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#gc-popup-modal')?.classList.contains('hidden')) {
+    $('#gc-popup-modal')?.classList.add('hidden');
+  }
+});
+
+document.querySelectorAll('.gc-quick-jump').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.target;
+    const code = gcPopupCommessa?.commessa_key || '';
+    if (!target) return;
+    switchView(target);
+    if (target === 'ciclo-commessa' && code && $('#ciclo-search')) {
+      $('#ciclo-search').value = code;
+      loadCicloCommessa(code);
+    }
+  });
 });
 
 $('#gc-popup-open-excel')?.addEventListener('click', async () => {
@@ -4071,6 +4110,7 @@ function renderGestioneCommesseTable(rows) {
           <select class="gc-select-avanzamento" data-code="${escapeHtml(r.commessa_key)}">
             ${avanzOpts.map(([v, l]) => `<option value="${v}" ${r.avanzamento === v ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
+          ${r.awaiting_final_verification ? '<div class="badge-warn" style="margin-top:4px;font-size:11px">🔍 In attesa verifica finale (DDT completo)</div>' : ''}
           ${r.data_posa ? `<div class="muted-small" style="margin-top:4px">Posa: ${escapeHtml(r.data_posa)}</div>` : ''}
         </td>
         <td>
