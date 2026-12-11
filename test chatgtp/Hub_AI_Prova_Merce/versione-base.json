@@ -1,0 +1,18 @@
+{
+  "server.js": {
+    "raw": "77f9e1f1d9c30c85e752b487e69fa2bae2e14067007eb0a5199a2c8474718f8c",
+    "lf": "b29733fccbbf973fc885e751f969e49862d72d199c48f6e69e6469f5a8b18656"
+  },
+  "lib/gestione-commesse.js": {
+    "raw": "51cca373ce872babbc8d5c43b1f60b60588699ba0e501959a64f04dc57c38730",
+    "lf": "51cca373ce872babbc8d5c43b1f60b60588699ba0e501959a64f04dc57c38730"
+  },
+  "public/app.js": {
+    "raw": "f5c919ce78f1af396af3454b7ac3c1d473bb3ccc105cd7156e10bf5d0d64dbd3",
+    "lf": "089b15485460712db1071c0039dcbf55cabe3f6c70cf4216a304efb963fce31f"
+  },
+  "public/index.html": {
+    "raw": "3142239e6f762a80ba86d07a9223e0a38d1a858f2b30357703e9ed9cf5c8e02e",
+    "lf": "482378639bff5a2ef92d0e0de7cfba866025af8a6071ff3bbeaae3e619cfc5fa"
+  }
+}

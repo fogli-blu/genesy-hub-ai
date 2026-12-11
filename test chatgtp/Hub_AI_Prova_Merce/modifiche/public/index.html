@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Nexus — Parquet Romagna</title>
+  <link rel="icon" type="image/jpeg" href="/icon-parquet-romagna.jpg" />
+  <link rel="apple-touch-icon" href="/icon-parquet-romagna.jpg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#1A1B1E" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Nexus" />
+  <link rel="stylesheet" href="/styles.css?v=20261209a" />
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <div id="login-screen" class="login-overlay">
+    <div class="login-card">
+      <div class="brand-badge">NEXUS · PARQUET ROMAGNA</div>
+      <h1>Commesse, Cantieri &amp; Giobby</h1>
+      <p class="subtitle">Accedi con il tuo PIN Admin o Agente per interrogare commesse, cantieri, Giobby e le app del Drive.</p>
+      <form id="login-form">
+        <label for="pin-input">Password / Codice PIN</label>
+        <input id="pin-input" type="password" placeholder="Inserisci password o PIN..." autocomplete="current-password" required />
+        <button type="submit" class="btn-primary">Accedi</button>
+        <p id="login-error" class="error-msg hidden"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="logo-dot"></span>
+        <div>
+          <strong>Nexus — Parquet Romagna</strong>
+          <span class="muted-small">Genesy · Cruscotto · Giobby · Drive Apps</span>
+        </div>
+        <select id="nav-dept-dropdown" class="nav-dept-dropdown" title="Seleziona Reparto / Vista"></select>
+        <button id="btn-toggle-viewnav" class="btn-ghost" type="button" title="Mostra/nascondi barra reparti" style="padding:4px 10px;font-size:12px;white-space:nowrap;flex-shrink:0">☰ Viste</button>
+      </div>
+      <div class="topbar-right">
+        <span id="user-badge" class="pill pill-user"></span>
+        <span id="ai-mode-badge" class="pill"></span>
+        <button id="btn-install-app" class="btn-ghost hidden" type="button" title="Installa Nexus su smartphone o PC">📲 Installa App</button>
+        <button id="btn-enable-notifs" class="btn-ghost hidden" type="button" title="Attiva avvisi popup per nuovi ticket">🔔 Attiva Notifiche</button>
+        <button id="btn-compact-ui" class="btn-ghost" type="button" title="Comprimi/espandi intestazione e barra KPI per avere massimo spazio per i dati">🗜️ Compatta</button>
+        <button id="btn-mobile-preview" class="btn-ghost" type="button" title="Attiva/disattiva anteprima layout smartphone">📱 Vista Mobile</button>
+        <button id="btn-sync-live" class="btn-ghost" type="button" title="Sincronizza commesse e documenti direttamente da Genesy e Giobby">🔄 Sincronizza Live</button>
+        <button id="btn-customize" class="btn-ghost" type="button" title="Scegli quali schede ed elementi mostrare nella dashboard">⚙️ Personalizza</button>
+        <button id="btn-status" class="btn-ghost" type="button">Connessioni</button>
+        <button id="btn-settings" class="btn-ghost hidden" type="button">Impostazioni AI</button>
+        <button id="btn-permissions" class="btn-ghost hidden" type="button" title="Gestisci ruoli e permessi (solo Fulvio, Daniel, Francesco)">🔐 Permessi</button>
+        <button id="btn-logout" class="btn-ghost" type="button">Esci</button>
+      </div>
+    </header>
+
+    <!-- KPI BAR -->
+    <section id="kpi-bar" class="kpi-bar"></section>
+
+    <!-- VIEW SWITCHER (ORGANIZZATO PER REPARTI) -->
+    <nav class="view-nav">
+      <div class="dept-group" data-dept="ai">
+        <span class="dept-label">AI &amp; Hub</span>
+        <button class="view-btn active" data-view="ai" type="button">🤖 Assistente AI</button>
+        <button class="view-btn" data-view="ciclo-commessa" type="button">🔄 Ciclo Commessa</button>
+        <button class="view-btn" data-view="tickets" type="button">🎫 Ticket Interni <span id="tickets-nav-badge" class="ticket-nav-badge hidden">0</span></button>
+      </div>
+      <div class="dept-group" data-dept="magazzino">
+        <span class="dept-label">Magazzino</span>
+        <button class="view-btn" data-view="cruscotto-op" type="button">🚦 Cruscotto Operativo</button>
+        <button class="view-btn" data-view="magazzino-listini" type="button">🏷️ Magazzino &amp; Listini</button>
+        <button class="view-btn" data-view="rimanenze-resi" type="button">🗄️ Rimanenze &amp; Resi</button>
+      </div>
+      <div class="dept-group" data-dept="cantieri">
+        <span class="dept-label">Cantieri &amp; Pose</span>
+        <button class="view-btn" data-view="calendario-pose" type="button">📅 Calendario Pose</button>
+        <button class="view-btn" data-view="rapportini" type="button">🛠️ Rapportini &amp; Listini Posa</button>
+        <button class="view-btn" data-view="scadenze" type="button">🛡️ Scadenze &amp; Sicurezza</button>
+      </div>
+      <div class="dept-group" data-dept="amministrazione">
+        <span class="dept-label">Amministrazione</span>
+        <button class="view-btn" data-view="storico-ai" type="button">💶 Fatturazione &amp; Storico AI</button>
+        <button class="view-btn" data-view="bilancio-commesse" type="button">⚖️ Bilancio &amp; Competenza</button>
+        <button class="view-btn" data-view="inventario" type="button">📦 Inventario Bilancio</button>
+        <button class="view-btn" data-view="marginalita" type="button">📊 Marginalità &amp; Cash Flow</button>
+      </div>
+      <div class="dept-group" data-dept="commerciale">
+        <span class="dept-label">Commerciale</span>
+        <button class="view-btn" data-view="genesy-stats" type="button">📈 Statistiche Genesy</button>
+        <button class="view-btn" data-view="gestione-commesse" type="button">📋 Gestione Commesse</button>
+      </div>
+    </nav>
+
+    <main id="view-ai" class="main-grid">
+      <!-- LEFT: EXPLORER -->
+      <aside class="explorer-panel">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="all" type="button">Tutti</button>
+          <button class="tab-btn" data-tab="con_cantiere" type="button">Con cantiere</button>
+          <button class="tab-btn" data-tab="solo_commesse" type="button">Solo commesse</button>
+          <button id="btn-explorer-close" class="btn-ghost explorer-mobile-close" type="button" title="Chiudi">✕</button>
+        </div>
+        <div class="search-box">
+          <input id="explorer-search" type="search" placeholder="Cerca cliente, codice, indirizzo..." />
+        </div>
+        <div id="explorer-list" class="explorer-list"></div>
+      </aside>
+
+      <!-- RIGHT: AI CHAT -->
+      <section class="chat-panel">
+        <div id="chat-quick-drawer" class="hidden">
+          <div class="quick-prompts">
+            <button id="btn-mobile-explorer" class="chip mobile-only-chip" type="button">🏗️ Commesse &amp; Cantieri</button>
+            <button class="chip" data-q="Esegui un audit completo delle anomalie: DDT senza fattura, margini bassi, ritardi e DURC in scadenza" type="button">🔍 Audit Anomalie</button>
+            <button class="chip" data-q="Dammi il riepilogo KPI delle commesse e dei materiali in ritardo" type="button">📊 Riepilogo KPI &amp; Ritardi</button>
+            <button class="chip" data-q="Quali commesse hanno materiali da ordinare?" type="button">📦 Materiali da ordinare</button>
+            <button class="chip" data-q="Mostrami le commesse nella coda da verificare" type="button">⚠️ Da verificare</button>
+            <button class="chip" data-q="Mostrami gli ordini a fornitore senza relativa entrata merci con fornitore e agente dell'OC della commessa" type="button">📦 OF senza Entrata Merci</button>
+            <button class="chip" data-q="Verifica discrepanze tra ODV di Giobby e ODV di Genesy" type="button">⚖️ Discrepanze ODV Giobby/Genesy</button>
+            <button class="chip" data-q="Mostrami le giacenze commesse in magazzino suddividendo EM e DDT per magazzino e commesse" type="button">🏭 Giacenze Commesse (EM/DDT)</button>
+          </div>
+
+          <div class="saved-queries-bar">
+            <span class="saved-label">⭐ Salvate:</span>
+            <div id="saved-queries-list" class="saved-queries-list"></div>
+            <button id="btn-save-query" class="btn-save-chip" type="button" title="Salva una nuova query">+ Salva query</button>
+          </div>
+        </div>
+
+        <div id="chat-messages" class="chat-messages">
+          <div class="msg msg-assistant">
+            <div class="msg-body">
+              <p>Ciao! Sono pronto a rispondere alle tue query su <strong>Commesse (Genesy / Nuovo Cruscotto)</strong>, <strong>Cantieri</strong>, <strong>Giobby</strong> e le altre app del Drive.</p>
+              <p>Puoi scrivere una domanda qui sotto oppure cliccare su una commessa o un cantiere a sinistra per analizzarlo.</p>
+            </div>
+          </div>
+        </div>
+
+        <form id="chat-form" class="chat-input-bar">
+          <button id="btn-toggle-quick-drawer" type="button" class="btn-ghost" title="Mostra/nascondi azioni rapide e query salvate">⚡ Rapide ▾</button>
+          <input id="chat-input" type="text" placeholder="Fai una domanda (es. Stato cantiere Rossi, DDT collegati, materiali mancanti...)" required />
+          <button id="btn-save-current-query" type="button" class="btn-ghost" title="Salva questa query nei preferiti">⭐</button>
+          <button id="btn-clear-chat" type="button" class="btn-ghost" title="Pulisci la chat e la cronologia senza ricaricare la pagina">🧹 Pulisci</button>
+          <button id="chat-send" type="submit" class="btn-primary">Invia</button>
+        </form>
+      </section>
+    </main>
+
+    <!-- VIEW: MARGINALITA & CASH FLOW -->
+    <section id="view-marginalita" class="pillar-view hidden">
+      <div id="marg-summary" class="summary-cards"></div>
+      <div class="toolbar">
+        <input id="marg-search" type="search" placeholder="Filtra cantiere, cliente o codice..." />
+        <select id="marg-scope" aria-label="Perimetro commesse">
+          <option value="all" selected>Tutte le commesse</option>
+          <option value="active">Solo attive</option>
+          <option value="storico">Solo Storico AI</option>
+        </select>
+        <button id="marg-refresh" class="btn-ghost" type="button">Aggiorna</button>
+        <button id="marg-export-csv" class="btn-ghost" type="button">📥 Esporta CSV</button>
+        <button id="marg-export-xlsx" class="btn-primary" type="button">📊 Stampa Excel (.xlsx)</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Cantiere / Cliente</th>
+              <th>Codice</th>
+              <th>Stato Cantiere (Posa)</th>
+              <th>Ricavo</th>
+              <th>Mat. (OF)</th>
+              <th>Mat. DDT (Stima)</th>
+              <th>Posa Int.</th>
+              <th>Posa Art.</th>
+              <th>Margine</th>
+              <th>Fatt. (FTV)</th>
+              <th>Dettaglio</th>
+            </tr>
+          </thead>
+          <tbody id="marg-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW: RAPPORTINI & LISTINI POSA -->
+    <section id="view-rapportini" class="pillar-view hidden">
+      <div class="two-col">
+        <div class="card">
+          <h3>Nuovo Rapportino Posa</h3>
+          <form id="rap-form" class="form-grid">
+            <div>
+              <label for="rap-cantiere">Cantiere / Cliente</label>
+              <input id="rap-cantiere" type="text" placeholder="Es. Balestra Marzia o codice S5Y6" list="cantieri-datalist" required />
+              <datalist id="cantieri-datalist"></datalist>
+            </div>
+            <div>
+              <label for="rap-data">Data</label>
+              <input id="rap-data" type="date" required />
+            </div>
+            <div>
+              <label for="rap-tipo">Tipo Esecutore</label>
+              <select id="rap-tipo">
+                <option value="interno">Personale Interno</option>
+                <option value="artigiano">Artigiano Esterno</option>
+              </select>
+            </div>
+            <div>
+              <label for="rap-esecutore">Squadra / Artigiano</label>
+              <select id="rap-esecutore"></select>
+            </div>
+            <div>
+              <label for="rap-lav">Lavorazione</label>
+              <select id="rap-lav">
+                <option value="ORE">A Ore</option>
+                <option value="FLOTTANTE">Posa Flottante (mq)</option>
+                <option value="INCOLLATA">Posa Incollata (mq)</option>
+                <option value="SPINA_PESCE">Spina di Pesce (mq)</option>
+                <option value="DECKING">Decking (mq)</option>
+                <option value="BATTISCOPA">Battiscopa (ml/mq)</option>
+                <option value="SCALE">Scale (cad/mq)</option>
+              </select>
+            </div>
+            <div>
+              <label for="rap-ore">Ore Lavorate</label>
+              <input id="rap-ore" type="number" step="0.5" min="0" value="8" />
+            </div>
+            <div>
+              <label for="rap-mq">Mq / Quantità (opz.)</label>
+              <input id="rap-mq" type="number" step="0.5" min="0" value="0" />
+            </div>
+            <div>
+              <label for="rap-note">Note operative</label>
+              <input id="rap-note" type="text" placeholder="Es. Completata zona giorno..." />
+            </div>
+            <div style="grid-column: 1 / -1; display:flex; gap:10px; align-items:center">
+              <button type="submit" class="btn-primary">Registra Rapportino</button>
+              <span id="rap-msg" class="muted-small"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+            <h3 style="margin:0">Listini Posa (Interno vs Artigiani)</h3>
+            <span class="muted-small" id="listini-role-hint"></span>
+          </div>
+          <div id="listini-box" class="listini-box"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>Storico Rapportini Registrati</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Cantiere</th>
+                <th>Tipo</th>
+                <th>Esecutore</th>
+                <th>Lavorazione</th>
+                <th>Ore / Mq</th>
+                <th>Costo Calcolato</th>
+                <th>Note</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rap-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- VIEW: SCADENZE & SICUREZZA -->
+    <section id="view-scadenze" class="pillar-view hidden">
+      <div class="card" style="margin-bottom:14px">
+        <h3>Nuova Scadenza Documentale (DURC, POS, Subappalti)</h3>
+        <form id="scad-form" class="form-inline">
+          <select id="scad-tipo">
+            <option value="DURC">DURC</option>
+            <option value="POS">POS</option>
+            <option value="Subappalto">Subappalto</option>
+            <option value="Assicurazione">Assicurazione</option>
+            <option value="Altro">Altro</option>
+          </select>
+          <input id="scad-soggetto" type="text" placeholder="Artigiano / Azienda" required />
+          <input id="scad-cantiere" type="text" placeholder="Cantiere (opzionale)" />
+          <input id="scad-data" type="date" required />
+          <input id="scad-note" type="text" placeholder="Note" />
+          <button type="submit" class="btn-primary">Aggiungi</button>
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Stato</th>
+              <th>Tipo</th>
+              <th>Soggetto / Artigiano</th>
+              <th>Cantiere</th>
+              <th>Scadenza</th>
+              <th>Giorni</th>
+              <th>Note</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="scad-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW: CALENDARIO POSE -->
+    <section id="view-calendario-pose" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap">
+        <input id="cal-search" type="search" placeholder="Cerca cantiere, cliente, codice o posatore..." />
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+          <input id="cal-confermate" type="checkbox" style="width:auto" /> Solo confermate
+        </label>
+        <button id="cal-refresh" class="btn-ghost" type="button">Aggiorna</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Data Posa</th>
+              <th>Cantiere / Cliente</th>
+              <th>Codice</th>
+              <th>Posatore</th>
+              <th>Indirizzo</th>
+              <th>Stato</th>
+              <th>Merce</th>
+            </tr>
+          </thead>
+          <tbody id="cal-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW: STATISTICHE GENESY -->
+    <section id="view-genesy-stats" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap">
+        <select id="gstats-sede" style="max-width:160px">
+          <option value="romagna">Sede Romagna</option>
+          <option value="bologna">Sede Bologna</option>
+        </select>
+        <input id="gstats-from" type="date" style="max-width:160px" title="Da data" />
+        <input id="gstats-to" type="date" style="max-width:160px" title="A data" />
+        <button id="gstats-refresh" class="btn-primary" type="button">Carica Statistiche</button>
+      </div>
+      <div id="gstats-summary" class="summary-cards"></div>
+      <div class="two-col">
+        <div class="card">
+          <h3>Classifica per Agente</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Agente</th><th>Prev.</th><th>Chiusi</th><th>Conv. %</th><th>Chiuso €</th></tr></thead>
+              <tbody id="gstats-agents"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Andamento Mensile</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Mese</th><th>Prev.</th><th>Chiusi</th><th>Preventivato €</th><th>Chiuso €</th></tr></thead>
+              <tbody id="gstats-months"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>Zone Principali</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Zona</th><th>Preventivi</th><th>Chiusi</th><th>Valore Chiuso €</th></tr></thead>
+            <tbody id="gstats-zones"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: GESTIONE COMMESSE (COMMERCIALE) -->
+    <section id="view-gestione-commesse" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="gc-search" type="search" placeholder="Cerca riferimento, cliente o agente..." style="min-width:220px" />
+        <select id="gc-agente" style="max-width:190px">
+          <option value="all">Tutti i commerciali</option>
+        </select>
+        <select id="gc-merce" style="max-width:180px">
+          <option value="all">Merce: tutti</option>
+          <option value="ordinata">Ordinata</option>
+          <option value="in_attesa">In attesa</option>
+          <option value="a_magazzino">A magazzino</option>
+          <option value="entrata_parziale">Entrata parziale</option>
+          <option value="entrata_da_verificare">Entrata da verificare</option>
+          <option value="consegna_parziale">Consegna parziale</option>
+          <option value="consegna_da_verificare">Consegna da verificare</option>
+          <option value="in_lavorazione">In lavorazione</option>
+          <option value="consegnata">Consegnata</option>
+          <option value="da_verificare">Associazione da verificare</option>
+          <option value="documenti_non_associati">Nessun documento associato</option>
+        </select>
+        <select id="gc-avanzamento" style="max-width:210px">
+          <option value="all">Avanzamento: tutti</option>
+          <option value="in_attesa">In attesa</option>
+          <option value="calendarizzato">Calendarizzato</option>
+          <option value="in_esecuzione">In esecuzione</option>
+          <option value="bloccato">Bloccato</option>
+          <option value="fine_esecuzione_pavimento">Fine esecuzione pavimento</option>
+          <option value="lavori_finiti">Lavori finiti</option>
+        </select>
+        <select id="gc-year" style="max-width:120px">
+          <option value="2026" selected>2026</option>
+          <option value="2025">2025</option>
+          <option value="all">Tutti</option>
+        </select>
+        <button id="gc-refresh" class="btn-primary" type="button">Aggiorna</button>
+      </div>
+
+      <div id="gc-summary" class="summary-cards" style="margin-bottom:12px"></div>
+      <div id="gc-alert-banner" class="hidden" style="margin-bottom:12px"></div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+          <h3 style="margin:0">📋 Gestione Commesse (Commerciale)</h3>
+          <span class="muted-small">Fatturazione ricavata dal campo <code>pagamenti</code> di Genesy + stato emissione/pagamento FTV Giobby</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="gc-table">
+            <thead>
+              <tr>
+                <th>Riferimento</th>
+                <th>Merce</th>
+                <th>Contratto</th>
+                <th>Fatturazione</th>
+                <th>Consegnabilità</th>
+                <th>Sopralluogo Pietro (Plaud)</th>
+                <th>Avanzamento</th>
+                <th>Sopralluogo Fine Cantiere</th>
+                <th>Conteggio X</th>
+              </tr>
+            </thead>
+            <tbody id="gc-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- POP-UP CONTEGGI X / NOTIFICA -->
+      <div id="gc-popup-modal" class="modal hidden" style="position:fixed;left:0;right:0;bottom:0;top:62px;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:1200">
+        <div class="card" style="max-width:780px;width:95%;max-height:86vh;overflow:auto;padding:18px;box-shadow:0 12px 32px rgba(0,0,0,0.35)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <h3 id="gc-popup-title" style="margin:0">Fine lavori — Conteggi X</h3>
+            <div id="gc-popup-quick-nav" class="hidden" style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn-ghost gc-quick-jump" data-target="ciclo-commessa" style="font-size:11px;padding:3px 8px">🔄 Ciclo Commessa</button>
+              <button type="button" class="btn-ghost gc-quick-jump" data-target="cruscotto-op" style="font-size:11px;padding:3px 8px">🚦 Cruscotto</button>
+              <button type="button" class="btn-ghost gc-quick-jump" data-target="tickets" style="font-size:11px;padding:3px 8px">🎫 Ticket</button>
+            </div>
+          </div>
+          <p id="gc-popup-msg" class="muted-small"></p>
+          <div id="gc-popup-conteggio-box" class="hidden" style="margin-top:10px">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+              <button id="gc-popup-open-excel" class="btn-primary" type="button">📊 1. Apri Conteggio X in Excel</button>
+              <button id="gc-popup-confirm-save" class="btn-ghost" type="button" disabled>💾 2. Conferma salvataggio</button>
+            </div>
+            <div id="gc-popup-file-status" class="muted-small" style="margin-bottom:8px">Apri il file precompilato in Excel, completalo e salvalo prima di poterlo inviare.</div>
+
+            <!-- PREVIEW COSTI & RICERCA PREZZI MANCANTI -->
+            <div id="gc-cx-preview-wrap" style="margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:8px">
+              <div id="gc-cx-conflicts-box" class="hidden" style="margin-bottom:10px;padding:8px 10px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,0.12);font-size:12px"></div>
+              <div style="font-weight:600;margin-bottom:6px">Costi materiali (clicca "🔍 Cerca" se un prezzo manca)</div>
+              <div class="table-wrap" style="max-height:190px;overflow:auto">
+                <table class="data-table" style="font-size:12px">
+                  <thead><tr><th>Materiale</th><th>Q.tà</th><th>Costo €</th><th>Totale €</th><th>Fonte</th><th></th></tr></thead>
+                  <tbody id="gc-cx-costs-tbody"></tbody>
+                  <tfoot id="gc-cx-costs-tfoot"></tfoot>
+                </table>
+              </div>
+              <div id="gc-cx-totals-bar" class="muted-small" style="margin-top:6px;font-weight:600"></div>
+              <div id="gc-cx-search-box" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px">
+                  <input id="gc-price-query" type="search" placeholder="Cerca prodotto su fatture Giobby / listino..." style="flex:1;min-width:180px" />
+                  <select id="gc-price-supplier" style="max-width:200px">
+                    <option value="">Tutti i fornitori</option>
+                  </select>
+                  <select id="gc-price-source" style="max-width:170px">
+                    <option value="all">Tutte le fonti</option>
+                    <option value="fatture">Fatture Giobby (FTA)</option>
+                    <option value="listino">Listino Inventario</option>
+                    <option value="indice">Indice Acquisti</option>
+                  </select>
+                  <button id="gc-price-search-btn" class="btn-primary" type="button">🔍 Cerca</button>
+                </div>
+                <div id="gc-price-target-label" class="muted-small" style="margin-bottom:6px"></div>
+                <div class="table-wrap" style="max-height:190px;overflow:auto">
+                  <table class="data-table" style="font-size:12px">
+                    <thead><tr><th>Fornitore</th><th>Fonte / Doc</th><th>Data</th><th>Descrizione</th><th>Prezzo €</th><th></th></tr></thead>
+                    <tbody id="gc-price-results-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <label style="display:block;margin-bottom:8px">
+              Note / Riepilogo Conteggi X
+              <textarea id="gc-popup-note" rows="2" style="width:100%;margin-top:4px" placeholder="Inserisci dettagli o riferimento file Conteggi X..."></textarea>
+            </label>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+            <button id="gc-popup-close" class="btn-ghost" type="button">Chiudi</button>
+            <button id="gc-popup-send-amm" class="btn-primary hidden" type="button" disabled>📨 3. Invia ad Amministrazione</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- VIEW: FATTURAZIONE & STORICO AI (2025/2026) -->
+    <section id="view-storico-ai" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="storico-search" type="search" placeholder="Cerca commessa o cliente..." />
+        <select id="storico-filter" style="max-width:270px">
+          <option value="all">Tutte le commesse 2025/2026</option>
+          <option value="acconti_da_incassare">🔴 Acconti inviati da incassare</option>
+          <option value="acconti_pagati_no_saldo">🟡 Acconti pagati (in attesa saldo)</option>
+          <option value="saldi_da_incassare">⏳ Saldi inviati da incassare</option>
+          <option value="saldi_pagati">✅ Saldi pagati (Pronte per Storico AI)</option>
+          <option value="nessuna_ftv">⚪ Nessuna FTV emessa</option>
+        </select>
+        <button id="storico-preview-btn" class="btn-ghost" type="button">🔍 Aggiorna</button>
+        <button id="storico-export-csv" class="btn-ghost" type="button">📥 Esporta CSV</button>
+        <button id="storico-export-xlsx" class="btn-ghost" type="button">📊 Stampa Excel (.xlsx)</button>
+        <button id="storico-confirm-btn" class="btn-primary" type="button" disabled>✅ Conferma Archiviazione in Storico AI (0)</button>
+      </div>
+      <div id="storico-summary" class="summary-cards"></div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header-row">
+          <h3 style="margin:0">Stato Fatturazione &amp; Pagamenti 2025/2026 (INT* / EST*)</h3>
+          <div class="view-mode-switch" role="group" aria-label="Modalità visualizzazione">
+            <button id="storico-mode-grid" class="btn-ghost view-mode-btn active" type="button">🗂️ Griglia</button>
+            <button id="storico-mode-table" class="btn-ghost view-mode-btn" type="button">📋 Tabella</button>
+          </div>
+        </div>
+        <div id="storico-grid-wrap" class="billing-grid"></div>
+        <div id="storico-table-wrap" class="table-wrap hidden">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Commessa</th>
+                <th>Cliente</th>
+                <th>Anno</th>
+                <th>Lavoro</th>
+                <th>1° Acconto</th>
+                <th>2° Acconto</th>
+                <th>Saldo</th>
+                <th>Altre FTV</th>
+                <th>Fatturato</th>
+                <th>Incassato</th>
+                <th>Da Incassare</th>
+                <th>Stato</th>
+              </tr>
+            </thead>
+            <tbody id="storico-preview-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Commesse Archiviate in Storico AI (escluse dalle ricerche ordinarie)</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Commessa</th>
+                <th>Cliente</th>
+                <th>Lavoro</th>
+                <th>Codice Saldo</th>
+                <th>FTV</th>
+                <th>Data FTV</th>
+                <th>Importo</th>
+                <th>Archiviata il</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="storico-archived-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- VIEW: BILANCIO & COMPETENZA -->
+    <section id="view-bilancio-commesse" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px;align-items:center">
+        <label style="font-size:12px;color:var(--text-muted)">Data taglio:
+          <input id="bil-cutoff" type="date" style="width:auto;margin-left:4px" />
+        </label>
+        <input id="bil-search" type="search" placeholder="Cerca commessa, cliente o nota..." />
+        <select id="bil-voce" style="max-width:250px">
+          <option value="">Tutte le voci di bilancio</option>
+          <option value="LAVORI_IN_CORSO">🟡 Lavori in Corso / Rimanenza</option>
+          <option value="FATTURE_DA_EMETTERE">🟠 Fattura da Emettere</option>
+          <option value="FATTURE_DA_RICEVERE">🔴 Fattura da Ricevere</option>
+          <option value="ACCONTI_DA_CLIENTI">🔵 Acconti da Clienti</option>
+          <option value="DA_RENDERE">↩️ Materiale Da Rendere</option>
+          <option value="DA_RIVENDERE">♻️ Materiale Da Rivendere</option>
+          <option value="ANTICIPO_FORNITORE">💸 Anticipo a Fornitore</option>
+          <option value="COMPETENZA_OK">✅ Competenza OK (Saldata)</option>
+          <option value="DA_VERIFICARE">⚪ Da Verificare</option>
+          <option value="ESCLUDI">🚫 Esclusa</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+          <input id="bil-only-fta-no-saldo" type="checkbox" style="width:auto" /> 🧾 Fatt. acquisto ricevuta + No Saldo
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer">
+          <input id="bil-only-anom" type="checkbox" style="width:auto" /> Solo anomalie
+        </label>
+        <button id="bil-refresh-btn" class="btn-ghost" type="button">🔍 Aggiorna</button>
+        <button id="bil-sync-fta-btn" class="btn-ghost" type="button" title="Legge le descrizioni prodotti/articoli dentro le fatture fornitore Giobby">🔄 Indicizza Righe FTA</button>
+        <button id="bil-export-xlsx" class="btn-ghost" type="button">📊 Esporta Excel (.xlsx)</button>
+      </div>
+      <div id="bil-summary" class="summary-cards"></div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header-row">
+          <h3 style="margin:0">Situazione Bilancio &amp; Competenza per Commessa (tutte le commesse + Storico AI + Giobby) <span id="bil-count-label" class="badge" style="margin-left:8px;vertical-align:middle"></span></h3>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:44px">#</th>
+                <th>Commessa</th>
+                <th>Cliente</th>
+                <th>Fornitore</th>
+                <th>Stato</th>
+                <th>Ricavo Prev.</th>
+                <th>Costi (Mat+Posa)</th>
+                <th>Fatt. Acquisto (Giobby)</th>
+                <th>Fatturato (Acc/Sal)</th>
+                <th>Voce Bilancio</th>
+                <th>Valore Bilancio</th>
+                <th>Anomalie / Note</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="bil-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Anticipi Generici a Fornitori / Posatori (non abbinati a singola commessa)</h3>
+        <div class="toolbar" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <input id="bil-ant-forn" type="text" placeholder="Fornitore / Posatore (es. D'ANDREA ACCONTI)" style="max-width:240px" />
+          <input id="bil-ant-doc" type="text" placeholder="Doc (es. FT 19 DEL 02/11)" style="max-width:190px" />
+          <input id="bil-ant-data" type="date" style="width:auto" />
+          <input id="bil-ant-imp" type="number" step="0.01" placeholder="Importo €" style="max-width:130px" />
+          <input id="bil-ant-nota" type="text" placeholder="Nota" style="max-width:200px" />
+          <button id="bil-ant-add" class="btn-primary" type="button">➕ Aggiungi Anticipo</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Fornitore / Posatore</th>
+                <th>Documento</th>
+                <th>Importo</th>
+                <th>Nota</th>
+                <th>Azione</th>
+              </tr>
+            </thead>
+            <tbody id="bil-anticipi-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: INVENTARIO BILANCIO (G26 + MB) -->
+    <section id="view-inventario" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="inv-search" type="search" placeholder="Cerca codice, descrizione, categoria o fornitore..." />
+        <select id="inv-storage" style="max-width:250px">
+          <option value="all">G26 + Magazzino Base (MB)</option>
+          <option value="G26">Solo G26 (Giacenza 26)</option>
+          <option value="MB">Solo MB (Magazzino Base PR)</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+          <input id="inv-no-price" type="checkbox" style="width:auto" /> Solo senza prezzo
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+          <input id="inv-include-excluded" type="checkbox" style="width:auto" /> Mostra esclusi
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+          <input id="inv-possible-out" type="checkbox" style="width:auto" /> ⚠️ Solo possibili usciti
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+          <input id="inv-group-commesse" type="checkbox" style="width:auto" /> 📁 Accorpa commesse
+        </label>
+        <button id="inv-refresh" class="btn-ghost" type="button">🔄 Aggiorna Live</button>
+        <button id="inv-export-csv" class="btn-ghost" type="button">📥 Esporta CSV</button>
+        <button id="inv-export-xlsx" class="btn-primary" type="button">📊 Stampa Excel (.xlsx)</button>
+      </div>
+      <div id="inv-summary" class="summary-cards"></div>
+      <div id="inv-card-g26" class="card" style="margin-bottom:14px">
+        <h3 id="inv-title-g26">📦 G26 — GIACENZA 26</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Codice</th>
+                <th>Descrizione</th>
+                <th>Categoria</th>
+                <th>UM</th>
+                <th>Giacenza</th>
+                <th>Prezzo Unit.</th>
+                <th>Valore Totale</th>
+                <th>Fonte Prezzo</th>
+                <th>Rettifica</th>
+              </tr>
+            </thead>
+            <tbody id="inv-tbody-g26"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="inv-card-mb" class="card">
+        <h3 id="inv-title-mb">🏭 MB — MAGAZZINO BASE PR</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Codice</th>
+                <th>Descrizione</th>
+                <th>Categoria</th>
+                <th>UM</th>
+                <th>Giacenza</th>
+                <th>Prezzo Unit.</th>
+                <th>Valore Totale</th>
+                <th>Fonte Prezzo</th>
+                <th>Rettifica</th>
+              </tr>
+            </thead>
+            <tbody id="inv-tbody-mb"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="inv-card-storico" class="card hidden" style="margin-top:14px">
+        <h3 id="inv-title-storico">🗄️ Storico Inventario / Articoli Esclusi dal Bilancio (0)</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Magazzino</th>
+                <th>Codice</th>
+                <th>Descrizione</th>
+                <th>Giacenza</th>
+                <th>Nota</th>
+                <th>Ripristina</th>
+              </tr>
+            </thead>
+            <tbody id="inv-tbody-storico"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: ARCHIVIO RIMANENZE & RESI (LOTTI E PARTITE) -->
+    <section id="view-rimanenze-resi" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="rr-search" type="search" placeholder="Cerca lotto, partita, descrizione, cliente, commessa..." />
+        <select id="rr-categoria" style="max-width:210px">
+          <option value="all">Tutte (Rimanenze + Resi)</option>
+          <option value="rimanenza">📦 Solo Rimanenze</option>
+          <option value="reso">↩️ Solo Resi</option>
+        </select>
+        <select id="rr-stato" style="max-width:210px">
+          <option value="all">Tutti gli stati</option>
+          <option value="disponibile">🟢 Disponibili</option>
+          <option value="impegnato">🟡 Impegnati</option>
+          <option value="riallocato">🔵 Riallocati su Commessa</option>
+          <option value="smaltito">⚫ Smaltiti / Chiusi</option>
+        </select>
+        <select id="rr-magazzino" style="max-width:170px">
+          <option value="all">Tutti i magazzini</option>
+          <option value="G26">G26</option>
+          <option value="MB">MB (Mag. Base)</option>
+          <option value="Area Resi">Area Resi</option>
+          <option value="Sede">Sede</option>
+          <option value="Altro">Altro</option>
+        </select>
+        <button id="rr-new-btn" class="btn-primary" type="button">➕ Nuovo Lotto / Partita</button>
+        <button id="rr-pick-source-btn" class="btn-ghost" type="button">📥 Preleva da Commesse / Inventario</button>
+        <button id="rr-import-3112-btn" class="btn-ghost" type="button">🗂️ Importa Rimanenze 31/12</button>
+        <button id="rr-refresh" class="btn-ghost" type="button">🔄 Aggiorna</button>
+        <button id="rr-export-csv" class="btn-ghost" type="button">📥 CSV</button>
+        <button id="rr-export-xlsx" class="btn-ghost" type="button">📊 Excel (.xlsx)</button>
+      </div>
+      <div id="rr-summary" class="summary-cards"></div>
+      <div class="card">
+        <div class="card-header-row">
+          <h3 style="margin:0">🗄️ Archivio Rimanenze &amp; Resi — Lotti e Partite</h3>
+          <span id="rr-count-badge" class="muted-small"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Categoria</th>
+                <th>Lotto / Partita</th>
+                <th>Materiale / Posizione</th>
+                <th>Quantità</th>
+                <th>Valore</th>
+                <th>Magazzino &amp; Ubicazione</th>
+                <th>Origine / Destinazione</th>
+                <th>Stato</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="rr-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- VIEW: MAGAZZINO & LISTINI (GIOBBY + CONCILIAZIONE + FOGLI BLU) -->
+    <section id="view-magazzino-listini" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="ml-search" type="search" placeholder="Cerca codice, prodotto, fornitore o categoria..." />
+        <select id="ml-category" style="max-width:200px">
+          <option value="">Tutte le categorie</option>
+        </select>
+        <select id="ml-supplier" style="max-width:200px">
+          <option value="">Tutti i fornitori</option>
+        </select>
+        <select id="ml-pricelist-mode" style="max-width:220px">
+          <option value="acquisto">🏷️ Listino Acquisto</option>
+          <option value="posatori">🛠️ Listino Posatori (+30%)</option>
+          <option value="privati">🏠 Listino Privati (+60%)</option>
+        </select>
+        <select id="ml-storage" style="max-width:210px">
+          <option value="G26,CCIW">🏭 G26 + CCIW (Tutti)</option>
+          <option value="G26">🏭 Solo G26 (Giacenza 26)</option>
+          <option value="CCIW">🏭 Solo CCIW (CV Italwood)</option>
+        </select>
+        <select id="ml-filter" style="max-width:250px">
+          <option value="all">Tutti i prodotti</option>
+          <option value="da_aggiornare">🔴 Prezzo Giobby da aggiornare</option>
+          <option value="allineati">🟢 Prezzi allineati (Conciliazione)</option>
+          <option value="con_giacenza">📦 Solo prodotti con giacenza &gt; 0</option>
+          <option value="senza_prezzo">⚪ Senza prezzo di acquisto</option>
+        </select>
+        <button id="ml-refresh-btn" class="btn-ghost" type="button">🔍 Aggiorna</button>
+        <button id="ml-sync-cloud-btn" class="btn-ghost" type="button" title="Pubblica il Listino Unico su Supabase per tutte le app">☁️ Pubblica Listino Unico</button>
+        <button id="ml-sync-giobby-btn" class="btn-ghost" type="button" title="Applica i prezzi conciliati da aggiornare direttamente su Giobby">🔄 Applica a Giobby</button>
+        <button id="ml-export-xlsx" class="btn-primary" type="button">📊 Stampa Excel (.xlsx)</button>
+      </div>
+      <div id="ml-summary" class="summary-cards"></div>
+      <div class="card">
+        <div class="card-header-row">
+          <h3 style="margin:0">Magazzini G26 + CCIW: Listino Unico Nexus vs Giobby</h3>
+          <div class="view-mode-switch" role="group" aria-label="Modalità visualizzazione magazzino">
+            <button id="ml-mode-table" class="btn-ghost view-mode-btn active" type="button">📋 Tabella</button>
+            <button id="ml-mode-grid" class="btn-ghost view-mode-btn" type="button">🗂️ Griglia</button>
+            <button id="ml-mode-ddt-aliases" class="btn-ghost view-mode-btn" type="button">🔗 DDT non codificati</button>
+          </div>
+        </div>
+        <div id="ml-ddt-aliases-wrap" class="hidden"></div>
+        <datalist id="ml-catalog-datalist"></datalist>
+        <div id="ml-grid-wrap" class="billing-grid hidden"></div>
+        <div id="ml-table-wrap" class="table-wrap">
+          <table class="data-table">
+            <thead id="ml-thead">
+              <tr>
+                <th>Codice</th>
+                <th>Prodotto</th>
+                <th>Categoria / Fornitore</th>
+                <th>Magazzino</th>
+                <th>Giacenza Giobby</th>
+                <th>Prezzo Giobby</th>
+                <th>Prezzo Conciliato</th>
+                <th>Scostamento</th>
+                <th>Valore Stimato</th>
+                <th>Stato</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="ml-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- VIEW: CICLO COMPLETO COMMESSA (PREVENTIVO -> PAGAMENTI) -->
+    <section id="view-ciclo-commessa" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="ciclo-search" type="search" placeholder="Cerca codice commessa o cliente (es. Balestra, 68QO)..." />
+        <button id="ciclo-search-btn" class="btn-primary" type="button">🔍 Analizza Ciclo Completo</button>
+        <button id="ciclo-export-xlsx" class="btn-ghost" type="button">📊 Stampa Excel (.xlsx)</button>
+      </div>
+      <div id="ciclo-suggestions" class="summary-cards"></div>
+      <div id="ciclo-header-cards" class="summary-cards"></div>
+      <div id="ciclo-stages-grid" class="billing-grid"></div>
+    </section>
+
+    <!-- MODAL CONCILIA PREZZO PRODOTTO -->
+    <div id="ml-concilia-modal" class="modal hidden">
+      <div class="modal-card">
+        <h3 id="ml-conc-title">Concilia / Aggiorna Prezzo</h3>
+        <form id="ml-conc-form" class="form-stack">
+          <input id="ml-conc-code" type="hidden" />
+          <input id="ml-conc-desc" type="hidden" />
+          <label>Prezzo Acquisto Conciliato (€) <input id="ml-conc-buy" type="number" step="0.001" min="0" required /></label>
+          <label>Prezzo Vendita / Listino (€) <input id="ml-conc-sell" type="number" step="0.01" min="0" placeholder="Opzionale" /></label>
+          <label>Nota / Riferimento Fattura Fornitore <input id="ml-conc-note" type="text" placeholder="Es. Fatt. Chimiver #123" /></label>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+            <button id="ml-conc-cancel" class="btn-ghost" type="button">Annulla</button>
+            <button type="submit" class="btn-primary">Salva Prezzo</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- VIEW: CRUSCOTTO OPERATIVO (CICLO MAGAZZINO + EX NUOVO CRUSCOTTO + REGIA POSE) -->
+    <section id="view-cruscotto-op" class="pillar-view hidden">
+      <div class="view-mode-switch" role="group" aria-label="Modalità Cruscotto Operativo" style="margin-bottom:12px;flex-wrap:wrap;gap:6px;">
+        <button id="cop-mode-pipeline" class="btn-ghost view-mode-btn active" type="button">🔄 Ciclo Magazzino (OC → OF → EM → DDT)</button>
+        <button id="cop-mode-nc" class="btn-ghost view-mode-btn" type="button">📊 Gestione Commesse &amp; Magazzino (ex Nuovo Cruscotto)</button>
+        <button id="cop-mode-regia" class="btn-ghost view-mode-btn" type="button">🚦 Regia Pose, Urgenze &amp; Lavorazioni</button>
+      </div>
+      <div id="cop-pipeline-panel">
+        <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+          <input id="cop-pipe-search" type="search" placeholder="Cerca commessa, cliente, OC, OF, EM o fornitore..." />
+          <select id="cop-pipe-year" style="max-width:160px">
+            <option value="2026" selected>📅 Anno 2026</option>
+            <option value="2025">📅 Anno 2025</option>
+            <option value="all">📅 Tutti gli anni</option>
+          </select>
+          <button id="cop-pipe-refresh" class="btn-ghost" type="button">🔍 Aggiorna</button>
+          <button id="cop-pipe-new-em-btn" class="btn-primary" type="button">📥 Crea EM da DDT/Fattura</button>
+        </div>
+        <div id="cop-pipe-summary" class="summary-cards"></div>
+        <div class="card">
+          <h3 id="cop-pipe-title">🔄 Ciclo di Vita Commesse in Magazzino (OC → Verifica Magazzino → OF → Arrivi/Ritardi → EM → DDT)</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Commessa / Cliente</th>
+                  <th>1. OC</th>
+                  <th>2. Verifica Magazzino</th>
+                  <th>3. OF (Fornitori)</th>
+                  <th>4. Arrivo / Ritardi OF</th>
+                  <th>5. EM (Entrata Merce)</th>
+                  <th>6. DDT Uscita</th>
+                  <th>Dettaglio</th>
+                </tr>
+              </thead>
+              <tbody id="cop-pipe-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <!-- MODAL CREA ENTRATA MERCI DA SCANSIONE DDT / FATTURA -->
+      <div id="em-scan-modal" class="modal hidden">
+        <div class="modal-card" style="max-width:1380px;width:96vw;max-height:90vh;overflow-y:auto">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <h3 style="margin:0">📥 Crea Entrata Merci su Giobby da DDT / Fattura</h3>
+            <button id="em-scan-close" class="btn-ghost" type="button">✕</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;border:1px dashed var(--border,#475569);border-radius:8px;margin-bottom:12px">
+            <input id="em-scan-file" type="file" accept=".pdf,.xml,.png,.jpg,.jpeg,.webp,image/*" style="flex:1;min-width:220px" />
+            <button id="em-scan-parse-btn" class="btn-primary" type="button">🔍 Analizza Scansione / PDF / XML</button>
+          </div>
+          <div id="em-scan-status" class="muted-small" style="margin-bottom:10px"></div>
+          <div id="em-scan-verify-box" class="hidden" style="margin-bottom:12px"></div>
+
+          <div class="form-stack" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px">
+            <label>Fornitore <input id="em-scan-supplier" list="em-scan-supplier-datalist" type="text" placeholder="Ragione sociale fornitore" /></label>
+            <label>ID Contatto Giobby
+              <input id="em-scan-contact-id" type="number" min="1" placeholder="Auto da fornitore" />
+              <select id="em-scan-supplier-suggest" class="hidden" style="margin-top:4px;font-size:11.5px;width:100%"></select>
+            </label>
+            <label>Magazzino Destinazione
+              <select id="em-scan-storage">
+                <option value="G26">G26 — GIACENZA 26</option>
+                <option value="CCIW">CCIW — CV ITALWOOD</option>
+                <option value="MB">MB — MAGAZZINO BASE PR</option>
+              </select>
+            </label>
+            <label>N° DDT / Fattura <input id="em-scan-docnum" type="text" placeholder="Es. 1234" /></label>
+            <label>Data Documento <input id="em-scan-docdate" type="date" /></label>
+            <label>Riferimento / Commessa <input id="em-scan-ref" type="text" placeholder="Es. ROSSI - U11S" /></label>
+          </div>
+          <label style="display:block;margin-bottom:8px">Note <input id="em-scan-note" type="text" placeholder="Note aggiuntive..." style="width:100%" /></label>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;font-size:12px">
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input id="em-scan-create-supplier" type="checkbox" checked style="width:auto" /> Crea fornitore su Giobby se nuovo</label>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input id="em-scan-create-products" type="checkbox" checked style="width:auto" /> Crea prodotti nuovi (codice auto)</label>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input id="em-scan-update-pricelist" type="checkbox" checked style="width:auto" /> Aggiorna Listino (Giobby + Nexus)</label>
+          </div>
+          <datalist id="em-scan-cat-datalist"></datalist>
+          <datalist id="em-scan-supplier-datalist"></datalist>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <strong>Righe Prodotti da Caricare in Entrata Merci</strong>
+            <button id="em-scan-add-row" class="btn-ghost" type="button" style="padding:3px 8px;font-size:12px">+ Aggiungi Riga</button>
+          </div>
+          <div class="table-wrap" style="margin-bottom:12px;overflow-x:auto">
+            <table class="data-table" style="font-size:12px;min-width:1280px">
+              <thead>
+                <tr>
+                  <th style="min-width:210px">Codice Articolo</th>
+                  <th style="min-width:160px">Tipo (Cod. Forn.)</th>
+                  <th style="min-width:135px">Categoria</th>
+                  <th style="min-width:290px">Descrizione</th>
+                  <th style="min-width:58px">UM</th>
+                  <th style="min-width:85px">Q.tà</th>
+                  <th style="min-width:92px">Prezzo €</th>
+                  <th style="min-width:140px">Verifica Prezzo Acq.</th>
+                  <th style="min-width:160px">Magazzino</th>
+                  <th style="min-width:38px"></th>
+                </tr>
+              </thead>
+              <tbody id="em-scan-rows-tbody"></tbody>
+            </table>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center">
+            <button id="em-scan-cancel" class="btn-ghost" type="button">Chiudi</button>
+            <button id="em-scan-create-btn" class="btn-primary" type="button">✅ Crea Entrata Merci su Giobby</button>
+          </div>
+        </div>
+      </div>
+      <div id="cop-nc-panel" class="hidden">
+        <iframe id="cop-nc-iframe" title="Gestione Commesse e Magazzino" style="width:100%;height:calc(100vh - 145px);min-height:540px;border:1px solid var(--border,#cbd5e1);border-radius:10px;background:#fff;"></iframe>
+      </div>
+      <div id="cop-regia-panel" class="hidden">
+        <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+          <input id="cop-search" type="search" placeholder="Cerca commessa, cliente, prodotto o fornitore..." />
+          <select id="cop-section" style="max-width:290px">
+            <option value="regia_pose">🎯 Regia Preparazione Pose (Tutte)</option>
+            <option value="urgenze_pose">🔥 Urgenze Posa (prossimi 14 gg)</option>
+            <option value="lavorazioni_esterne">🏭 Lavorazioni Esterne &amp; Campioni</option>
+            <option value="lavorazioni_interne">🪚 Lavorazioni Interne (Graffiatura / Primer)</option>
+            <option value="da_ordinare">🛒 Prodotti da Ordinare</option>
+            <option value="of_ritardo">⏰ OF in Ritardo / In Arrivo</option>
+            <option value="lavorazioni">🔧 Lavorazioni da Fare</option>
+            <option value="commesse">📋 Riepilogo Commesse Operative</option>
+          </select>
+          <select id="cop-year" style="max-width:170px">
+            <option value="2026" selected>📅 Anno 2026</option>
+            <option value="2025">📅 Anno 2025</option>
+            <option value="all">📅 Tutti gli anni</option>
+          </select>
+          <input id="cop-add-other" type="text" placeholder="Codice/cliente altro anno..." style="max-width:190px" />
+          <button id="cop-add-other-btn" class="btn-ghost" type="button" title="Aggiungi una commessa di altro anno (2024/2025) nell'elenco 2026">➕ Aggiungi mancante</button>
+          <button id="cop-refresh" class="btn-ghost" type="button">🔍 Aggiorna</button>
+          <button id="cop-export-xlsx" class="btn-primary" type="button">📊 Stampa Excel (.xlsx)</button>
+        </div>
+        <div id="cop-summary" class="summary-cards"></div>
+        <div class="card">
+          <h3 id="cop-title">🛒 Prodotti da Ordinare</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead id="cop-thead"></thead>
+              <tbody id="cop-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- VIEW: TICKET INTERNI (CHAT MAGAZZINO / AMMINISTRAZIONE / COMMERCIALI) -->
+    <section id="view-tickets" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <input id="tck-search" type="search" placeholder="Cerca ticket, commessa, cliente o messaggio..." />
+        <select id="tck-filter-reparto" style="max-width:240px">
+          <option value="TUTTI">Tutti i reparti</option>
+        </select>
+        <select id="tck-filter-stato" style="max-width:190px">
+          <option value="ATTIVI">Solo Aperti / Attivi</option>
+          <option value="TUTTI">Tutti gli stati</option>
+          <option value="Aperto">Aperto</option>
+          <option value="In Lavorazione">In Lavorazione</option>
+          <option value="In Attesa">In Attesa</option>
+          <option value="Risolto">Risolto</option>
+          <option value="Chiuso">Chiuso</option>
+        </select>
+        <button id="tck-toggle-new" class="btn-primary" type="button">+ Nuovo Ticket</button>
+        <button id="tck-refresh" class="btn-ghost" type="button">🔄 Aggiorna</button>
+      </div>
+
+      <div id="tck-summary" class="summary-cards"></div>
+
+      <div id="tck-new-card" class="card hidden" style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3 style="margin:0">Nuovo Ticket Interno</h3>
+          <button id="tck-new-close" class="btn-ghost" type="button">Chiudi</button>
+        </div>
+        <form id="tck-new-form" class="form-grid">
+          <label style="grid-column:1 / -1">A Reparto / Persona *
+            <select id="tck-destinatario"></select>
+          </label>
+          <label style="grid-column:1 / -1">Messaggio *
+            <textarea id="tck-messaggio" rows="4" placeholder="Scrivi tutto qui (es. richiesta, commessa, cliente, urgenza)..." required></textarea>
+          </label>
+          <details style="grid-column:1 / -1">
+            <summary class="muted-small" style="cursor:pointer;user-select:none">⚙️ Opzioni aggiuntive (Oggetto, Priorità, Commessa, Da chi)</summary>
+            <div class="form-grid" style="margin-top:8px">
+              <label>Oggetto (opz.)
+                <input id="tck-oggetto" type="text" placeholder="Auto dal messaggio se vuoto" />
+              </label>
+              <label>Priorità
+                <select id="tck-priorita">
+                  <option value="Normale">Normale</option>
+                  <option value="Alta">Alta</option>
+                  <option value="Urgente">Urgente</option>
+                  <option value="Bassa">Bassa</option>
+                </select>
+              </label>
+              <label>Da Reparto / Persona
+                <select id="tck-mittente"></select>
+              </label>
+              <label>Codice Commessa (opz.)
+                <input id="tck-commessa" type="text" placeholder="Es. 68QO" />
+              </label>
+              <label>Cantiere / Cliente (opz.)
+                <input id="tck-cantiere" type="text" placeholder="Es. Balestra Marzia" />
+              </label>
+            </div>
+          </details>
+          <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;gap:8px">
+            <button type="submit" class="btn-primary">Apri Ticket</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="tickets-layout">
+        <div class="card tickets-list-panel">
+          <div id="tck-list" class="tickets-list"></div>
+        </div>
+        <div class="card tickets-chat-panel">
+          <div class="tck-mobile-bar">
+            <button id="tck-mobile-back" class="btn-ghost" type="button">← Lista Ticket</button>
+          </div>
+          <div id="tck-detail-empty" class="muted" style="padding:32px;text-align:center">
+            Seleziona un ticket dalla lista a sinistra oppure aprine uno nuovo per iniziare la chat tra reparti.
+          </div>
+          <div id="tck-detail-wrap" class="hidden">
+            <div id="tck-detail-header" class="tck-detail-header"></div>
+            <div id="tck-messages" class="tck-messages"></div>
+            <form id="tck-msg-form" class="tck-msg-form">
+              <div id="tck-mentions-bar" class="tck-mentions-bar">
+                <span class="muted-small">Menziona:</span>
+                <div id="tck-mention-chips" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+                <select id="tck-reply-reparto" style="margin-left:auto;max-width:210px"></select>
+              </div>
+              <div style="display:flex;gap:8px">
+                <input id="tck-msg-input" type="text" placeholder="Scrivi un messaggio nel ticket..." required />
+                <button type="submit" class="btn-primary">Invia</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL RETTIFICA INVENTARIO -->
+    <div id="inv-rettifica-modal" class="modal hidden">
+      <div class="modal-card">
+        <h3 id="inv-ret-title">Rettifica Articolo Bilancio</h3>
+        <form id="inv-ret-form" class="form-stack">
+          <input id="inv-ret-mag" type="hidden" />
+          <input id="inv-ret-cod" type="hidden" />
+          <label>Giacenza rettificata <input id="inv-ret-qty" type="number" step="any" placeholder="Lascia vuoto per usare Giobby" /></label>
+          <label>Prezzo Unitario (€) <input id="inv-ret-price" type="number" step="any" placeholder="Lascia vuoto per usare Giobby" /></label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input id="inv-ret-exclude" type="checkbox" style="width:auto" /> Escludi dal calcolo bilancio
+          </label>
+          <label>Nota rettifica <input id="inv-ret-note" type="text" placeholder="Es. Giacenza reale da conta fisica" /></label>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+            <button id="inv-ret-cancel" class="btn-ghost" type="button">Annulla</button>
+            <button type="submit" class="btn-primary">Salva Rettifica</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MOBILE BOTTOM NAV -->
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Navigazione rapida">
+      <button class="mobile-nav-btn active" data-view="ai" type="button">
+        <span class="mnav-ico">🤖</span>
+        <span class="mnav-lbl">AI</span>
+      </button>
+      <button class="mobile-nav-btn" data-view="tickets" type="button">
+        <span class="mnav-ico">🎫</span>
+        <span class="mnav-lbl">Ticket</span>
+        <span id="tickets-mobile-badge" class="ticket-nav-badge hidden">0</span>
+      </button>
+      <button id="mobile-nav-more" class="mobile-nav-btn" type="button">
+        <span class="mnav-ico">☰</span>
+        <span class="mnav-lbl">Menu</span>
+      </button>
+    </nav>
+
+    <!-- MOBILE MENU MODAL -->
+    <div id="mobile-menu-modal" class="modal hidden">
+      <div class="modal-card mobile-menu-card">
+        <div class="modal-header">
+          <h3>☰ Tutte le Sezioni</h3>
+          <button class="btn-close" data-close="mobile-menu-modal" type="button">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div id="mobile-menu-views" class="mobile-menu-views"></div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:12px 0" />
+          <div id="mobile-menu-actions" class="mobile-menu-actions"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETTAGLIO MARGINALITA / DDT -->
+  <div id="modal-marg-detail" class="modal hidden">
+    <div class="modal-card" style="max-width:1120px">
+      <div class="modal-header">
+        <h3 id="marg-detail-title">Dettaglio Economico Cantiere (Vendite vs Acquisti)</h3>
+        <button class="btn-close" data-close="modal-marg-detail" type="button">&times;</button>
+      </div>
+      <div id="marg-detail-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL STATUS -->
+  <div id="modal-status" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Stato Connessioni &amp; App</h3>
+        <button class="btn-close" data-close="modal-status" type="button">&times;</button>
+      </div>
+      <div id="status-content" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL SETTINGS (ADMIN) -->
+  <div id="modal-settings" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Configurazione Provider AI (Gratuiti)</h3>
+        <button class="btn-close" data-close="modal-settings" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>Opzione 1 — Groq (Consigliato, zero blocchi Google):</strong> genera una chiave gratuita su <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> (modello <code>openai/gpt-oss-120b</code>).</p>
+        <form id="groq-form" style="margin-bottom:18px">
+          <label for="groq-key-input">GROQ_API_KEY</label>
+          <input id="groq-key-input" type="password" placeholder="gsk_..." required />
+          <button type="submit" class="btn-primary" style="margin-top:8px">Salva Chiave Groq</button>
+          <p id="groq-save-msg" class="muted-small"></p>
+        </form>
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0" />
+        <p><strong>Opzione 2 — Google Gemini:</strong> genera una chiave gratuita su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> (<code>gemini-2.5-flash</code>).</p>
+        <form id="gemini-form">
+          <label for="gemini-key-input">GEMINI_API_KEY</label>
+          <input id="gemini-key-input" type="password" placeholder="AIza..." required />
+          <button type="submit" class="btn-primary" style="margin-top:8px">Salva Chiave Gemini</button>
+          <p id="gemini-save-msg" class="muted-small"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PERMESSI & RUOLI (SOLO FULVIO, DANIEL, FRANCESCO) -->
+  <div id="modal-permissions" class="modal hidden">
+    <div class="modal-card" style="max-width:860px;max-height:90vh;display:flex;flex-direction:column;">
+      <div class="modal-header">
+        <h3>🔐 Gestione Ruoli &amp; Permessi Viste</h3>
+        <button class="btn-close" data-close="modal-permissions" type="button">&times;</button>
+      </div>
+      <div id="permissions-modal-body" class="modal-body" style="overflow-y:auto;"></div>
+      <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--border);gap:10px;">
+        <span id="perm-save-msg" class="muted-small"></span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-ghost" data-close="modal-permissions">Chiudi</button>
+          <button type="button" id="perm-save-btn" class="btn-primary">💾 Salva Ruoli &amp; Permessi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PERSONALIZZA DASHBOARD -->
+  <div id="modal-customize" class="modal hidden">
+    <div class="modal-card" style="max-width:680px">
+      <div class="modal-header">
+        <h3>⚙️ Personalizza la tua Dashboard</h3>
+        <button class="btn-close" data-close="modal-customize" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted-small" style="margin-top:0">
+          Scegli un profilo rapido oppure attiva, disattiva e riordina le schede che usi di più. Le modifiche valgono solo per il tuo utente.
+        </p>
+
+        <div class="customize-section">
+          <div class="customize-section-title">Tema colori</div>
+          <div class="customize-presets" id="theme-presets">
+            <button type="button" class="btn-ghost theme-preset-btn" data-theme="default">🌌 Blu Scuro</button>
+            <button type="button" class="btn-ghost theme-preset-btn" data-theme="whatsapp">💬 WhatsApp Dark</button>
+            <button type="button" class="btn-ghost theme-preset-btn" data-theme="emerald">🌲 Verde Parquet</button>
+            <button type="button" class="btn-ghost theme-preset-btn" data-theme="light">☀️ Chiaro</button>
+          </div>
+        </div>
+
+        <div class="customize-section">
+          <div class="customize-section-title">Profili rapidi per reparto</div>
+          <div class="customize-presets" id="customize-presets">
+            <button type="button" class="btn-ghost customize-preset-btn" data-preset="full">✨ Tutto (Completo)</button>
+            <button type="button" class="btn-ghost customize-preset-btn" data-preset="operativo">🛠️ Operativo / Cantiere</button>
+            <button type="button" class="btn-ghost customize-preset-btn" data-preset="commerciale">💼 Commerciale / Vendite</button>
+            <button type="button" class="btn-ghost customize-preset-btn" data-preset="amministrazione">💶 Amministrazione</button>
+          </div>
+        </div>
+
+        <div class="customize-section">
+          <div class="customize-section-title" style="display:flex;justify-content:space-between;align-items:center">
+            <span>Schede visibili &amp; ordine</span>
+            <span class="muted-small">★ = scheda iniziale all'accesso</span>
+          </div>
+          <div id="customize-views-list" class="customize-views-list"></div>
+        </div>
+
+        <div class="customize-section">
+          <div class="customize-section-title">Elementi dell'interfaccia</div>
+          <div class="customize-toggles">
+            <label class="customize-toggle-row">
+              <input type="checkbox" id="cust-show-kpi" />
+              <span>Mostra barra KPI in alto</span>
+            </label>
+            <label class="customize-toggle-row">
+              <input type="checkbox" id="cust-show-quick-prompts" />
+              <span>Mostra suggerimenti rapidi in Assistente AI</span>
+            </label>
+            <label class="customize-toggle-row">
+              <input type="checkbox" id="cust-show-saved-queries" />
+              <span>Mostra query salvate in Assistente AI</span>
+            </label>
+            <label class="customize-toggle-row">
+              <input type="checkbox" id="cust-show-explorer" />
+              <span>Mostra pannello laterale Commesse / Cantieri in Assistente AI</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="customize-actions">
+          <button id="cust-reset-btn" type="button" class="btn-ghost">Ripristina predefiniti</button>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span id="cust-status-msg" class="muted-small"></span>
+            <button id="cust-cancel-btn" type="button" class="btn-ghost" data-close="modal-customize">Annulla</button>
+            <button id="cust-save-btn" type="button" class="btn-primary">Salva Dashboard</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NUOVO / MODIFICA LOTTO O PARTITA (RIMANENZE & RESI) -->
+  <div id="rr-edit-modal" class="modal hidden">
+    <div class="modal-card" style="max-width:620px">
+      <div class="modal-header">
+        <h3 id="rr-edit-title">➕ Nuovo Lotto / Partita</h3>
+        <button class="btn-close" data-close="rr-edit-modal" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="rr-edit-form" style="display:flex;flex-direction:column;gap:10px">
+          <input id="rr-edit-id" type="hidden" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Categoria</label>
+              <select id="rr-edit-categoria">
+                <option value="rimanenza">📦 Rimanenza</option>
+                <option value="reso">↩️ Reso</option>
+              </select>
+            </div>
+            <div>
+              <label>Stato</label>
+              <select id="rr-edit-stato">
+                <option value="disponibile">🟢 Disponibile</option>
+                <option value="impegnato">🟡 Impegnato</option>
+                <option value="riallocato">🔵 Riallocato su Commessa</option>
+                <option value="smaltito">⚫ Smaltito / Chiuso</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Codice Lotto</label>
+              <input id="rr-edit-codice" type="text" placeholder="Es. LOT-2026-01 o RIM-..." required />
+            </div>
+            <div>
+              <label>Partita / Bancale</label>
+              <input id="rr-edit-partita" type="text" placeholder="Es. Partita 14 / Bancale B2" />
+            </div>
+          </div>
+          <div>
+            <label>Descrizione Materiale / Posizione</label>
+            <input id="rr-edit-desc" type="text" placeholder="Es. Rovere Naturale Spazzolato 15x190..." required />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+            <div>
+              <label>Quantità</label>
+              <input id="rr-edit-qty" type="number" step="0.01" value="1" required />
+            </div>
+            <div>
+              <label>Unità di Misura</label>
+              <input id="rr-edit-um" type="text" value="mq" placeholder="mq, pz, conf, lotto" />
+            </div>
+            <div>
+              <label>Valore Unit. (€)</label>
+              <input id="rr-edit-price" type="number" step="0.01" value="0" />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Magazzino</label>
+              <select id="rr-edit-mag">
+                <option value="G26">G26</option>
+                <option value="MB">MB (Mag. Base)</option>
+                <option value="Area Resi">Area Resi</option>
+                <option value="Sede">Sede</option>
+                <option value="Altro">Altro</option>
+              </select>
+            </div>
+            <div>
+              <label>Ubicazione / Scaffale</label>
+              <input id="rr-edit-ubi" type="text" placeholder="Es. Scaffale A3 / Corsia Resi" />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Cliente / Cantiere Origine</label>
+              <input id="rr-edit-cliente" type="text" placeholder="Cliente o provenienza" />
+            </div>
+            <div>
+              <label>Commessa Origine</label>
+              <input id="rr-edit-commessa-orig" type="text" placeholder="Es. A116 / RIM-..." />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Fornitore</label>
+              <input id="rr-edit-fornitore" type="text" placeholder="Es. Italwood, Ravaioli..." />
+            </div>
+            <div>
+              <label>Motivo Reso (se Reso)</label>
+              <input id="rr-edit-motivo" type="text" placeholder="Eccedenza cantiere, difetto..." />
+            </div>
+          </div>
+          <div>
+            <label>Note</label>
+            <input id="rr-edit-note" type="text" placeholder="Note aggiuntive..." />
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+            <button type="button" class="btn-ghost" data-close="rr-edit-modal">Annulla</button>
+            <button type="submit" class="btn-primary">💾 Salva Lotto / Partita</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SPOSTA LOTTO / PARTITA -->
+  <div id="rr-move-modal" class="modal hidden">
+    <div class="modal-card" style="max-width:560px">
+      <div class="modal-header">
+        <h3 id="rr-move-title">🔀 Sposta Lotto / Partita</h3>
+        <button class="btn-close" data-close="rr-move-modal" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="rr-move-subtitle" class="muted-small" style="margin-top:0"></p>
+        <form id="rr-move-form" style="display:flex;flex-direction:column;gap:10px">
+          <input id="rr-move-id" type="hidden" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Nuova Categoria</label>
+              <select id="rr-move-cat">
+                <option value="rimanenza">📦 Rimanenza</option>
+                <option value="reso">↩️ Reso</option>
+              </select>
+            </div>
+            <div>
+              <label>Nuovo Stato</label>
+              <select id="rr-move-stato">
+                <option value="disponibile">🟢 Disponibile</option>
+                <option value="impegnato">🟡 Impegnato</option>
+                <option value="riallocato">🔵 Riallocato su Commessa</option>
+                <option value="smaltito">⚫ Smaltito / Chiuso</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Quantità da spostare (parziale o totale)</label>
+              <input id="rr-move-qty" type="number" step="0.01" required />
+            </div>
+            <div>
+              <label>Nuova Partita / Bancale (opz.)</label>
+              <input id="rr-move-partita" type="text" placeholder="Lascia invariato o specifica" />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div>
+              <label>Magazzino Destinazione</label>
+              <select id="rr-move-mag">
+                <option value="G26">G26</option>
+                <option value="MB">MB (Mag. Base)</option>
+                <option value="Area Resi">Area Resi</option>
+                <option value="Sede">Sede</option>
+                <option value="Altro">Altro</option>
+              </select>
+            </div>
+            <div>
+              <label>Ubicazione Destinazione</label>
+              <input id="rr-move-ubi" type="text" placeholder="Es. Scaffale B1 / Cantiere" />
+            </div>
+          </div>
+          <div>
+            <label>Commessa / Cantiere di Destinazione (opzionale)</label>
+            <input id="rr-move-commessa" type="text" placeholder="Es. Codice commessa o cliente su cui riallocare" />
+          </div>
+          <div>
+            <label>Motivo / Nota Spostamento</label>
+            <input id="rr-move-nota" type="text" placeholder="Es. Spostato su cantiere Rossi / Reso da posa" />
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+            <button type="button" class="btn-ghost" data-close="rr-move-modal">Annulla</button>
+            <button type="submit" class="btn-primary">🔀 Conferma Spostamento</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PRELEVA DA COMMESSE / INVENTARIO -->
+  <div id="rr-source-modal" class="modal hidden">
+    <div class="modal-card" style="max-width:740px">
+      <div class="modal-header">
+        <h3>📥 Preleva Lotto / Partita da Commesse, Rimanenze 31/12 o Inventario</h3>
+        <button class="btn-close" data-close="rr-source-modal" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <input id="rr-source-search" type="search" placeholder="Cerca commessa, cliente, codice articolo o rimanenza 31/12..." style="flex:1" />
+          <button id="rr-source-search-btn" class="btn-primary" type="button">🔍 Cerca</button>
+        </div>
+        <div class="table-wrap" style="max-height:380px;overflow:auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Origine</th>
+                <th>Codice / Lotto</th>
+                <th>Descrizione</th>
+                <th>Q.tà</th>
+                <th>Sposta in Archivio</th>
+              </tr>
+            </thead>
+            <tbody id="rr-source-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL STORICO MOVIMENTI LOTTO -->
+  <div id="rr-history-modal" class="modal hidden">
+    <div class="modal-card" style="max-width:640px">
+      <div class="modal-header">
+        <h3 id="rr-history-title">📜 Storico Spostamenti Lotto</h3>
+        <button class="btn-close" data-close="rr-history-modal" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="rr-history-body" style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js?v=20261211-merce"></script>
+</body>
+</html>

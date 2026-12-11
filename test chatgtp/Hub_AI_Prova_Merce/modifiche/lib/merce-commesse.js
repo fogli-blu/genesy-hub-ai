@@ -1,0 +1,363 @@
+const TYPES = new Set(['OC', 'OF', 'EM', 'DDT']);
+const EXCLUDED_STATES = /RETURN|WRITE_OFF|CANCEL|ANNULL|DELET|BOZZA|DRAFT/i;
+const COMMON = new Set(['DI', 'DE', 'LA', 'LE', 'DA', 'SRL', 'SPA', 'SNC', 'SAS', 'SIG', 'IMPRESA', 'DITTA']);
+
+const clean = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '').toUpperCase().trim();
+const words = value => clean(value).replace(/[^A-Z0-9]+/g, ' ').trim();
+const sede = obj => clean(obj?.sede_code) || 'ROMAGNA';
+const date = obj => String(obj?.doc_date || obj?.quote_date || '').slice(0, 10);
+const type = obj => {
+  const name = clean(obj?.doc_type).replace(/[^A-Z]/g, '');
+  return name === 'ODA' || name === 'ORDINEFORNITORE' ? 'OF' : name === 'DDTUSCITA' ? 'DDT' : name;
+};
+const ids = obj => [obj?.id, obj?.doc_id, obj?.giobby_id].filter(Boolean).map(String);
+const idKey = (site, kind, id) => `${site}:${kind}:${id}`;
+const priority = reason => ['Manuale', 'ID Giobby', 'Riferimento OC e nominativo', 'Riferimento OC', 'Dati incrociati'].indexOf(reason);
+
+function addTo(index, key, value) {
+  if (!index.has(key)) index.set(key, new Set());
+  index.get(key).add(value);
+}
+
+function tokens(value) {
+  return words(value).split(' ').filter(Boolean);
+}
+
+function nameKey(value) {
+  return tokens(value).filter(t => !COMMON.has(t)).sort().join(' ');
+}
+
+function addressKey(value) {
+  const address = words(value).replace(/^(?:VIA|VIALE|VLE|PIAZZA|PZZA|CORSO) /, '');
+  return /[0-9]/.test(address) && /[A-Z]{3}/.test(address) ? address : '';
+}
+
+function declaredAddress(obj) {
+  return [obj.dest_address, obj.delivery_address, obj.shipping_address, obj.site_address].map(addressKey).find(Boolean) || '';
+}
+
+function hasName(names, value) {
+  const text = new Set(tokens(value));
+  return names.some(name => {
+    const parts = name.split(' ');
+    return parts.length >= 2 && parts.every(t => text.has(t));
+  });
+}
+
+function unit(value) {
+  const uom = words(value).replace(/ /g, '');
+  if (['MQ', 'M2', 'M²', 'MTQ'].includes(uom) || clean(value) === 'M²') return 'MQ';
+  if (['M', 'ML', 'MT'].includes(uom)) return 'ML';
+  if (['PZ', 'PCE', 'NR', 'N', 'PEZZI'].includes(uom)) return 'PZ';
+  return uom;
+}
+
+function quantities(rows, isNonMaterial) {
+  const materials = new Map();
+  for (const row of rows || []) {
+    if (!row || row.is_excluded) continue;
+    const desc = words(row.description);
+    const code = clean(row.code || row.item_code);
+    const qty = Number(String(row.qty_oc ?? row.qty ?? row.quantity ?? '').replace(',', '.'));
+    if (!Number.isFinite(qty) || qty <= 0 || !desc || /^SRV-/.test(code) || isNonMaterial(row.description, code, qty)) continue;
+    const uom = unit(row.um || row.uom);
+    const key = `${code || desc}|${uom}`;
+    const prev = materials.get(key);
+    materials.set(key, { code, desc, uom, qty: qty + (prev?.qty || 0) });
+  }
+  return [...materials.values()];
+}
+
+function sameMaterial(a, b) {
+  return Boolean(a.uom && a.uom === b.uom && (
+    a.code && b.code ? a.code === b.code : a.desc === b.desc
+  ));
+}
+
+const tolerance = qty => Math.max(0.00001, Math.abs(qty) * 0.000001);
+
+function evidence(expected, actual) {
+  let sku = false;
+  let quantity = false;
+  for (const a of actual) {
+    for (const e of expected) {
+      if (!sameMaterial(e, a)) continue;
+      const precise = (e.code && a.code) || (e.desc === a.desc && e.desc.length >= 12);
+      sku ||= Boolean(precise);
+      quantity ||= Boolean(precise && Math.abs(e.qty - a.qty) <= tolerance(e.qty));
+    }
+  }
+  return { sku, quantity };
+}
+
+function coverage(expected, actual) {
+  if (!expected.length) return 'unknown';
+  const received = new Map();
+  for (const item of actual) {
+    const matches = expected.filter(target => sameMaterial(target, item));
+    if (matches.length !== 1) continue;
+    const [target] = matches;
+    received.set(target, (received.get(target) || 0) + item.qty);
+  }
+  if (expected.every(item => (received.get(item) || 0) >= item.qty - tolerance(item.qty))) return 'complete';
+  return received.size ? 'partial' : 'unknown';
+}
+
+function referenceTokens(value) {
+  return clean(value).match(/[A-Z0-9]+(?:[-/][A-Z0-9]+)*/g)?.flatMap(token => [token, ...token.split(/[-/]/)]) || [];
+}
+
+function fallbackScore(profile, doc, rows, expected = profile.materials) {
+  const name = hasName(profile.names, doc.reference) ||
+    hasName(profile.names, doc.dest_company) ||
+    (['OC', 'DDT'].includes(type(doc)) && profile.names.includes(nameKey(doc.contact_name)));
+  const destination = declaredAddress(doc);
+  const city = words(doc.dest_city);
+  const address = Boolean(destination && profile.addresses.has(destination) &&
+    (!city || !profile.cities.size || profile.cities.has(city)));
+  const { sku, quantity } = evidence(expected, rows);
+  const exactReference = profile.refs.has(words(doc.reference)) &&
+    hasName(profile.names, doc.reference) && referenceTokens(doc.reference).some(code => profile.codes.has(code));
+  const conflictingDestination = ['OC', 'DDT'].includes(type(doc)) &&
+    destination && profile.addresses.size > 0 && !address;
+  const strong = !conflictingDestination && (exactReference || (name && (address || quantity)) || (address && quantity));
+  const score = strong ? Number(name) + Number(address) + Number(quantity) + 2 * Number(exactReference) : 0;
+  return { score, plausible: name || address, sku };
+}
+
+function receiptCoverage(profile, grouped, isNonMaterial) {
+  const orders = grouped.OF.map(({ doc }) => doc);
+  const receipts = grouped.EM.map(({ doc }) => doc);
+  if (!orders.length) {
+    const purchaseMaterials = (profile.commessa.materials || []).filter(m => !m.is_excluded && m.source_type !== 'stock' && m.receipt_status !== 'in_stock');
+    const expected = quantities(purchaseMaterials, isNonMaterial);
+    return coverage(expected.length ? expected : profile.materials, quantities(receipts.flatMap(d => d.rows || []), isNonMaterial));
+  }
+  const bySupplier = new Map();
+  for (const order of orders) addTo(bySupplier, nameKey(order.contact_name), order);
+  const results = [...bySupplier].map(([supplier, docs]) => {
+    if (!supplier) return 'unknown';
+    const expected = quantities([...docs].flatMap(d => d.rows || []), isNonMaterial);
+    const actual = quantities(receipts.filter(d => nameKey(d.contact_name) === supplier).flatMap(d => d.rows || []), isNonMaterial);
+    return coverage(expected, actual);
+  });
+  return results.every(result => result === 'complete') ? 'complete'
+    : results.some(result => result !== 'unknown') ? 'partial' : 'unknown';
+}
+
+export function buildMerceAssociations(commesse, giobbyDocs, pillar = {}, isNonMaterial = () => false) {
+  const profiles = commesse.filter(Boolean).map(commessa => {
+    const sourceCodes = [commessa.quote_code].filter(Boolean).map(clean);
+    const names = [commessa.client_name, ...(Array.isArray(commessa.client_aliases) ? commessa.client_aliases.filter(n => typeof n === 'string') : [])];
+    return {
+      commessa, site: sede(commessa), codes: new Set(sourceCodes), names: names.map(nameKey).filter(Boolean),
+      addresses: new Set([commessa.site_address, commessa.client_address].map(addressKey).filter(Boolean)),
+      cities: new Set([words(commessa.city)].filter(Boolean)), refs: new Set(),
+      materials: quantities(commessa.materials, isNonMaterial),
+      grouped: { OC: [], OF: [], EM: [], DDT: [] }, pending: new Set(), blocked: new Set()
+    };
+  });
+
+  const pool = new Map();
+  const byId = new Map();
+  const excludedOfs = new Set((pillar.regia_excluded_ofs || []).map(clean));
+  for (const doc of giobbyDocs) {
+    const kind = type(doc);
+    if (!TYPES.has(kind) || EXCLUDED_STATES.test(doc.doc_status || '')) continue;
+    if (kind === 'DDT' && /INBOUND|ENTRATA|INGRESSO/i.test(doc.direction || doc.movement_type || '')) continue;
+    if (kind === 'OF' && [doc.id, doc.doc_number].some(v => excludedOfs.has(clean(v)))) continue;
+    const [id] = [doc.giobby_id, ...ids(doc)].filter(Boolean);
+    if (!id) continue;
+    const key = idKey(sede(doc), kind, id);
+    const previous = pool.get(key);
+    if (!previous || (doc.rows?.length || 0) > (previous.rows?.length || 0)) pool.set(key, doc);
+    for (const alias of ids(doc)) byId.set(idKey(sede(doc), kind, alias), key);
+  }
+
+  const manual = new Map();
+  const explicit = new Map();
+  const resolve = (site, kind, values) => [...new Set(values.flatMap(id =>
+    (kind ? [kind] : [...TYPES]).map(t => byId.get(idKey(site, t, id))).filter(Boolean)))];
+
+  for (const p of profiles) {
+    const c = p.commessa;
+    const blockedIds = [
+      ...(c.rejected_doc_ids || []), ...(c.dismissed_suggested_doc_ids || []),
+      ...(pillar.excluded_docs?.[c.id] || [])
+    ].map(String);
+    resolve(p.site, '', blockedIds).forEach(key => p.blocked.add(key));
+    for (const link of c.docs || []) {
+      const keys = resolve(p.site, type(link), ids(link));
+      if (keys.length !== 1) continue;
+      const [key] = keys;
+      if (link.link_status === 'rejected') p.blocked.add(key);
+      if (link.link_status !== 'rejected' && link.link_source === 'manual') addTo(manual, key, p);
+    }
+    for (const id of resolve(p.site, 'OC', [String(c.genesy_giobby_doc_id || '')])) addTo(explicit, id, p);
+    for (const m of c.materials || []) {
+      if (!m.is_excluded && m.manual_linked_of_id) {
+        for (const key of resolve(p.site, 'OF', [String(m.manual_linked_of_id)])) addTo(manual, key, p);
+      }
+    }
+    const commessaIds = [c.id, c.quote_code].filter(Boolean).map(String);
+    for (const link of pillar.hub_doc_associations || []) {
+      if (!commessaIds.includes(String(link.cantiere_id)) || sede(link) !== p.site) continue;
+      const keys = resolve(p.site, type(link), [link.doc_id, link.giobby_id].filter(Boolean).map(String));
+      if (keys.length !== 1) continue;
+      const [key] = keys;
+      if (link.status === 'active') addTo(manual, key, p);
+      if (link.status === 'rejected' || link.status === 'revoked') p.blocked.add(key);
+    }
+  }
+
+  const profilesBySite = new Map();
+  const codesBySite = new Map();
+  for (const p of profiles) {
+    addTo(profilesBySite, p.site, p);
+    for (const code of p.codes) addTo(codesBySite, idKey(p.site, 'OC', code), p);
+  }
+
+  const codeOwners = (doc, kind) => {
+    const site = sede(doc);
+    const allRefs = [doc.reference, ...(doc.rows || []).filter(r => /^(?:RIFERIMENTO|CANTIERE|COMMESSA)\b/i.test(words(r.description))).map(r => r.description)];
+    if (kind === 'OC') allRefs.length = 1;
+    const owners = new Set();
+    const codes = new Set();
+    for (const ref of allRefs) {
+      for (const code of referenceTokens(ref)) {
+        const matches = codesBySite.get(idKey(site, 'OC', code));
+        if (!matches) continue;
+        // I codici solo numerici sono affidabili come prefisso del riferimento o con etichetta esplicita.
+        if (/^\d+$/.test(code) && !new RegExp(`^(?:${code}\\b|.*\\b(?:RIF|COMMESSA|CODICE)\\W+${code}\\b)`).test(clean(ref))) continue;
+        codes.add(code);
+        for (const p of matches) owners.add(p);
+      }
+    }
+    return { owners: [...owners], codes };
+  };
+
+  const intrinsicallyPending = (key, candidates) => {
+    for (const p of candidates) if (!p.blocked.has(key)) p.pending.add(key);
+  };
+
+  function assign(kind) {
+    for (const [key, doc] of pool) {
+      if (type(doc) !== kind) continue;
+      const rows = quantities(doc.rows, isNonMaterial);
+      const siteProfiles = [...(profilesBySite.get(sede(doc)) || [])];
+      const { owners: byCode, codes: matchedCodes } = codeOwners(doc, kind);
+      const dateEligible = p => {
+        const ocDates = p.grouped.OC.map(x => date(x.doc)).filter(Boolean).sort();
+        const from = kind !== 'OC' && ocDates[0] ? ocDates[0] : date(p.commessa);
+        const delta = Date.parse(date(doc)) - Date.parse(from);
+        return Number.isFinite(delta) && delta >= (kind === 'OC' ? -7 : kind === 'DDT' ? 0 : -14) * 86400000 &&
+          delta <= (kind === 'OC' ? 120 : 540) * 86400000;
+      };
+      const allowed = p => !p.blocked.has(key);
+      const direct = [...(manual.get(key) || [])].filter(allowed);
+      const imported = [...(explicit.get(key) || [])].filter(allowed);
+      const validCode = byCode.filter(allowed);
+      const sameName = validCode.filter(p => dateEligible(p) && (
+        hasName(p.names, doc.reference) || (['OC', 'DDT'].includes(kind) && p.names.includes(nameKey(doc.contact_name)))
+      ));
+      let candidates = direct.length ? direct : imported;
+      let reason = direct.length ? 'Manuale' : 'ID Giobby';
+
+      if (!candidates.length && byCode.length) {
+        const severalCommesse = byCode.length > 1 && matchedCodes.size > 1;
+        const eligibleByCode = validCode.filter(p => dateEligible(p) && (kind === 'OC' || p.grouped.OC.length));
+        candidates = severalCommesse ? [] : sameName.length ? sameName : eligibleByCode;
+        reason = sameName.length ? 'Riferimento OC e nominativo' : 'Riferimento OC';
+        if (!candidates.length) intrinsicallyPending(key, validCode);
+      }
+
+      if (!candidates.length && !byCode.length && !direct.length && !imported.length) {
+        const plausible = [];
+        let bestScore = 0;
+        for (const p of siteProfiles) {
+          if (!allowed(p) || !dateEligible(p) || (kind !== 'OC' && !p.grouped.OC.length)) continue;
+          const supplier = nameKey(doc.contact_name);
+          const supplierOrders = kind === 'EM' && supplier
+            ? p.grouped.OF.filter(of => nameKey(of.doc.contact_name) === supplier && date(of.doc) <= date(doc)) : [];
+          const reference = clean(doc.reference);
+          const ofNumber = reference.match(/\b(?:O\.?F\.?|O\.?D\.?A\.?|ORDINE\s+(?:FORNITORE|ACQUISTO))\s*(?:N[.°]\s*)?([A-Z0-9]+(?:[/-][A-Z0-9]+)*)\b/)?.[1];
+          const origin = ofNumber && supplierOrders.some(({ doc: of }) => clean(of.doc_number) === ofNumber);
+          const expected = supplierOrders.length ? quantities(supplierOrders.flatMap(of => of.doc.rows || []), isNonMaterial) : p.materials;
+          const match = fallbackScore(p, doc, rows, expected);
+          const score = origin ? 6 : match.score;
+          if (score > bestScore) {
+            bestScore = score;
+            candidates = [p];
+          } else if (score > 0 && score === bestScore) {
+            candidates.push(p);
+          }
+          if (match.plausible || (supplierOrders.length && match.sku)) plausible.push(p);
+        }
+        if (!candidates.length) intrinsicallyPending(key, plausible);
+        reason = 'Dati incrociati';
+      }
+
+      if (candidates.length === 1) {
+        candidates[0].grouped[kind].push({ key, doc, reason });
+      } else if (candidates.length > 1) {
+        intrinsicallyPending(key, candidates);
+      }
+    }
+  }
+
+  assign('OC');
+  for (const p of profiles) {
+    const orders = p.grouped.OC;
+    if (!orders.length) continue;
+    const best = Math.min(...orders.map(x => priority(x.reason)));
+    p.grouped.OC = orders.filter(x => priority(x.reason) === best);
+    if (p.grouped.OC.length > 1 && best >= priority('Riferimento OC e nominativo')) {
+      for (const { key } of p.grouped.OC) p.pending.add(key);
+      p.grouped.OC = [];
+      continue;
+    }
+    for (const { doc } of p.grouped.OC) {
+      const name = nameKey(doc.contact_name);
+      if (name && !p.names.includes(name)) p.names.push(name);
+      const address = declaredAddress(doc);
+      if (address) p.addresses.add(address);
+      if (doc.dest_city) p.cities.add(words(doc.dest_city));
+      if (words(doc.reference)) p.refs.add(words(doc.reference));
+      const referenceCode = clean(doc.reference).match(/^(?=[A-Z0-9-]*[A-Z])(?=[A-Z0-9-]*\d)([A-Z0-9]{4,12}(?:-[A-Z0-9]{2,6})?)\b/)?.[1];
+      if (referenceCode && (hasName(p.names, doc.reference) || best <= priority('ID Giobby'))) {
+        p.codes.add(referenceCode);
+        addTo(codesBySite, idKey(p.site, 'OC', referenceCode), p);
+      }
+    }
+    const orderMaterials = quantities(p.grouped.OC.flatMap(x => x.doc.rows || []), isNonMaterial);
+    if (orderMaterials.length) p.materials = orderMaterials;
+  }
+
+  for (const kind of ['OF', 'EM', 'DDT']) assign(kind);
+
+  function describe(doc, reason) {
+    return {
+      type: type(doc),
+      number: doc.doc_number || '',
+      date: date(doc),
+      reference: doc.reference || '',
+      id: doc.giobby_id || '',
+      sede: sede(doc),
+      reason
+    };
+  }
+
+  return new Map(profiles.map(p => {
+    const g = p.grouped;
+    const delivery = coverage(p.materials, quantities(g.DDT.flatMap(x => x.doc.rows || []), isNonMaterial));
+    const receipt = g.EM.length ? receiptCoverage(p, g, isNonMaterial) : 'unknown';
+    return [p.commessa, {
+      hasDdt: g.DDT.length > 0,
+      ddtCoversCommessa: g.DDT.length > 0 && delivery === 'complete',
+      delivery, receipt,
+      pending: p.pending.size,
+      documents: Object.values(g).flatMap(docs => docs.map(({ doc, reason }) => describe(doc, reason))),
+      candidates: [...p.pending].map(key => describe(pool.get(key), 'Abbinamento da verificare'))
+    }];
+  }));
+}
