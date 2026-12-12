@@ -4033,16 +4033,18 @@ function renderGcFatturazioneCell(row) {
         Previste: ${total} fatt. (${fat.emesse_count || 0} emesse, ${fat.saldate_count || 0} pagate)
       </div>
       ${pills}
-      ${cleanRawPag ? `<div class="muted-small" style="max-width:220px;white-space:normal">${escapeHtml(cleanRawPag)}</div>` : ''}
+      ${cleanRawPag ? `<details class="gc-merce-documenti" style="max-width:220px;margin-top:2px"><summary>Pagamenti</summary><div class="muted-small" style="white-space:normal;margin-top:2px">${escapeHtml(cleanRawPag)}</div></details>` : ''}
     </div>
   `;
 }
 
-function renderGestioneCommesseTable(rows) {
-  const tbody = $('#gc-tbody');
+function renderGestioneCommesseTable(rows, tbodySelector = '#gc-tbody', isHistoryList = false) {
+  const tbody = $(tbodySelector);
   if (!tbody) return;
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="9" class="muted-small">Nessuna commessa trovata con i filtri attuali.</td></tr>';
+    tbody.innerHTML = isHistoryList
+      ? '<tr><td colspan="9" class="muted-small">Nessuna commessa da verificare nello storico di Nuovo Cruscotto.</td></tr>'
+      : '<tr><td colspan="9" class="muted-small">Nessuna commessa trovata con i filtri attuali.</td></tr>';
     return;
   }
 
@@ -4053,7 +4055,8 @@ function renderGestioneCommesseTable(rows) {
     ['in_lavorazione', 'In lavorazione'],
     ['entrata_parziale', 'Entrata parziale (EM)'],
     ['entrata_da_verificare', 'In magazzino · da verificare (EM)'],
-    ['a_magazzino', 'In magazzino (EM)'],
+    ['a_magazzino', 'In magazzino'],
+    ['a_magazzino_nc', 'In magazzino (da NC · no EM)'],
     ['consegna_parziale', 'Consegna parziale (DDT)'],
     ['consegna_da_verificare', 'Consegnata · da verificare (DDT)'],
     ['consegnata', 'Consegnata (DDT)'],
@@ -4137,6 +4140,20 @@ function renderGestioneCommesseTable(rows) {
             ${merceOpts.map(([v, l]) => `<option value="${v}" ${r.merce_manual && r.merce === v ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
           ${r.merce_auto_advanced ? '<div class="muted-small" style="font-size:10px;color:#166534;margin-top:2px">↻ Avanzato automaticamente da nuovo documento Giobby</div>' : ''}
+          ${r.merce_from_warehouse ? '<div style="margin-top:3px"><span style="display:inline-block;padding:1px 6px;border-radius:10px;font-size:10px;background:#e0f2fe;color:#075985">🏭 Da magazzino (NC · no EM)</span></div>' : ''}
+          ${r.merce === 'in_lavorazione' && Array.isArray(r.merce_lavorazioni) && r.merce_lavorazioni.length
+            ? `<div style="margin-top:3px;display:flex;flex-direction:column;gap:2px">${r.merce_lavorazioni.map(l => {
+                const rawName = String(l.descrizione || '').replace(/_/g, ' ').trim();
+                const label = rawName ? rawName.charAt(0).toUpperCase() + rawName.slice(1) : 'Lavorazione';
+                const extra = [
+                  l.origine ? l.origine.toLowerCase() : '',
+                  l.fornitore && l.fornitore !== '-' ? l.fornitore : '',
+                  l.stato ? l.stato.replace(/_/g, ' ').toLowerCase() : '',
+                  l.manca_campione ? 'manca campione' : ''
+                ].filter(Boolean).join(' · ');
+                return `<span style="display:inline-block;padding:1px 6px;border-radius:8px;font-size:10px;background:#fef3c7;color:#92400e;line-height:1.35" title="${escapeHtml(l.nota || extra)}">🛠️ <strong>${escapeHtml(label)}</strong>${extra ? ` <span style="opacity:.85">(${escapeHtml(extra)})</span>` : ''}</span>`;
+              }).join('')}</div>`
+            : ''}
           ${merceDocs.length ? `<div style="margin-top:4px;line-height:1.5">${merceDocs.map(renderMerceDocChip).join('')}</div>` : (r.is_ripristino ? '<div style="margin-top:4px"><span class="badge" style="background:#f3e8ff;color:#6b21a8;font-size:11px">🔧 Ripristino</span></div>' : '')}
           ${renderSuppliers()}
           ${merceDocs.length ? `<details class="gc-merce-documenti"><summary>Dettaglio documenti (${merceDocs.length})</summary><ul>${merceDocs.map(renderMerceDoc).join('')}</ul></details>` : ''}
@@ -4145,7 +4162,12 @@ function renderGestioneCommesseTable(rows) {
             : mercePending ? `<div class="muted-small">Da verificare (${mercePending})</div>` : ''}
           <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">
             <button type="button" class="btn-ghost gc-btn-merce-assoc" data-code="${escapeHtml(r.commessa_key)}" style="font-size:11px;padding:1px 6px" title="Associa o scarta documenti Giobby">🔗 Associa</button>
-            <button type="button" class="btn-ghost gc-btn-archive-storico" data-code="${escapeHtml(r.commessa_key)}" style="font-size:11px;padding:1px 6px" title="Sposta questa commessa in Storico AI">📦 Storico</button>
+            <button type="button" class="btn-ghost gc-btn-archive-storico" data-code="${escapeHtml(r.commessa_key)}" style="font-size:11px;padding:1px 6px" title="Sposta questa commessa in Storico AI">📦 Storico AI</button>
+            ${isHistoryList
+              ? `<button type="button" class="btn-ghost gc-btn-keep-active" data-code="${escapeHtml(r.commessa_key)}" data-keep="1" style="font-size:11px;padding:1px 6px;color:#166534" title="Sposta nell'elenco delle Commesse Aperte">⬆️ Lascia attiva</button>`
+              : (r.in_nc_history && r.keep_active
+                ? `<button type="button" class="btn-ghost gc-btn-keep-active" data-code="${escapeHtml(r.commessa_key)}" data-keep="0" style="font-size:11px;padding:1px 6px" title="Rimetti nell'elenco Da verificare">↩️ Da verificare</button>`
+                : '')}
           </div>
         </td>
         <td>
@@ -4222,6 +4244,18 @@ function renderGestioneCommesseTable(rows) {
 
   tbody.querySelectorAll('.gc-btn-archive-storico').forEach(btn => {
     btn.addEventListener('click', () => archiveGcCommessaPrompt(btn.dataset.code));
+  });
+
+  tbody.querySelectorAll('.gc-btn-keep-active').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const row = gcRowsCache.find(x => x.commessa_key === btn.dataset.code);
+      await saveGestioneCommessa(btn.dataset.code, {
+        keep_active_from_history: btn.dataset.keep === '1',
+        agente: row?.agente || '',
+        cliente: row?.cliente || ''
+      });
+      loadGestioneCommesse();
+    });
   });
 
   tbody.querySelectorAll('.gc-select-contratto').forEach(el => {
@@ -4361,6 +4395,104 @@ function renderGestioneCommesseTable(rows) {
   });
 }
 
+let gcKpiFilter = 'all';
+let gcBaseCounts = null;
+
+function applyGcKpiFilter(activeRows, historyReviewRows, hiddenUnlinkedCount) {
+  const merceSel = $('#gc-merce');
+  const currentMerce = merceSel?.value || 'all';
+  const effectiveKpi = currentMerce === 'documenti_non_associati' ? 'unlinked' : gcKpiFilter;
+
+  const isUnlinkedMode = currentMerce === 'documenti_non_associati';
+  if (!isUnlinkedMode) {
+    gcBaseCounts = {
+      active: activeRows.length,
+      history_review: historyReviewRows.length,
+      a_magazzino: gcRowsCache.filter(r => r.merce === 'a_magazzino').length,
+      a_magazzino_nc: gcRowsCache.filter(r => r.merce === 'a_magazzino' && r.merce_from_warehouse).length,
+      blocked: gcRowsCache.filter(r => r.consegnabilita === 'no').length,
+      unlinked: hiddenUnlinkedCount
+    };
+  }
+  const counts = gcBaseCounts || {
+    active: activeRows.length,
+    history_review: historyReviewRows.length,
+    a_magazzino: gcRowsCache.filter(r => r.merce === 'a_magazzino').length,
+    a_magazzino_nc: gcRowsCache.filter(r => r.merce === 'a_magazzino' && r.merce_from_warehouse).length,
+    blocked: gcRowsCache.filter(r => r.consegnabilita === 'no').length,
+    unlinked: hiddenUnlinkedCount
+  };
+
+  const activeCard = $('#gc-table')?.closest('.card');
+  const historyCard = $('#gc-history-table')?.closest('.card');
+
+  let viewActive = activeRows;
+  let viewHistory = historyReviewRows;
+  if (effectiveKpi === 'blocked') {
+    viewActive = activeRows.filter(r => r.consegnabilita === 'no');
+    viewHistory = historyReviewRows.filter(r => r.consegnabilita === 'no');
+  } else if (effectiveKpi === 'a_magazzino') {
+    viewActive = activeRows.filter(r => r.merce === 'a_magazzino');
+    viewHistory = historyReviewRows.filter(r => r.merce === 'a_magazzino');
+  } else if (effectiveKpi === 'a_magazzino_nc') {
+    viewActive = activeRows.filter(r => r.merce === 'a_magazzino' && r.merce_from_warehouse);
+    viewHistory = historyReviewRows.filter(r => r.merce === 'a_magazzino' && r.merce_from_warehouse);
+  }
+  if (activeCard) activeCard.classList.toggle('hidden', effectiveKpi === 'history_review');
+  if (historyCard) historyCard.classList.toggle('hidden', effectiveKpi === 'active');
+
+  if ($('#gc-active-count')) $('#gc-active-count').textContent = String(viewActive.length);
+  if ($('#gc-history-count')) $('#gc-history-count').textContent = String(viewHistory.length);
+
+  const cardHtml = (key, label, value, valClass = '', color = '#22c55e', title = '') => {
+    const isAct = effectiveKpi === key;
+    const style = isAct
+      ? `cursor:pointer;outline:2px solid ${color};box-shadow:0 0 0 3px ${color}33;background:${color}18;transition:all .15s ease`
+      : 'cursor:pointer;opacity:0.9;transition:all .15s ease';
+    const badge = isAct ? `<span style="margin-left:6px;font-size:10px;color:${color};font-weight:700">● ATTIVO</span>` : '';
+    return `<div class="sum-card gc-kpi-btn" data-kpi="${key}" style="${style}" title="${escapeHtml(title || 'Clicca per filtrare')}">
+      <div class="sum-label">${escapeHtml(label)}${badge}</div>
+      <div class="sum-val ${valClass}">${value}</div>
+    </div>`;
+  };
+
+  if ($('#gc-summary')) {
+    $('#gc-summary').innerHTML = [
+      cardHtml('active', 'Commesse Aperte', counts.active, '', '#22c55e', 'Mostra solo le Commesse Aperte'),
+      cardHtml('history_review', 'Da verificare (Storico NC)', counts.history_review, 'badge-warn', '#f59e0b', 'Mostra solo le commesse da verificare nello Storico NC'),
+      cardHtml('a_magazzino', 'A Magazzino', counts.a_magazzino, '', '#3b82f6', 'Filtra per Merce: In magazzino'),
+      cardHtml('a_magazzino_nc', 'Da magazzino (no EM)', counts.a_magazzino_nc, '', '#0284c7', 'Filtra commesse pronte in magazzino su Nuovo Cruscotto (senza EM)'),
+      cardHtml('blocked', 'Consegna Bloccata (Fatture)', counts.blocked, 'badge-err', '#ef4444', 'Filtra per consegnabilità bloccata (NO)'),
+      (counts.unlinked > 0 || isUnlinkedMode)
+        ? cardHtml('unlinked', 'Nascoste (senza doc Giobby)', isUnlinkedMode ? gcRowsCache.length : counts.unlinked, 'muted-small', '#94a3b8', 'Mostra le commesse senza documenti Giobby associati')
+        : ''
+    ].join('');
+
+    $('#gc-summary').querySelectorAll('.gc-kpi-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const kpi = btn.dataset.kpi;
+        if (kpi === 'unlinked') {
+          if (merceSel) merceSel.value = merceSel.value === 'documenti_non_associati' ? 'all' : 'documenti_non_associati';
+          gcKpiFilter = 'all';
+          loadGestioneCommesse();
+          return;
+        }
+        if (isUnlinkedMode) {
+          if (merceSel) merceSel.value = 'all';
+          gcKpiFilter = kpi;
+          loadGestioneCommesse();
+          return;
+        }
+        gcKpiFilter = effectiveKpi === kpi ? 'all' : kpi;
+        applyGcKpiFilter(activeRows, historyReviewRows, hiddenUnlinkedCount);
+      });
+    });
+  }
+
+  renderGestioneCommesseTable(viewActive, '#gc-tbody', false);
+  renderGestioneCommesseTable(viewHistory, '#gc-history-tbody', true);
+}
+
 async function loadGestioneCommesse() {
   const q = $('#gc-search')?.value?.trim() || '';
   const agente = $('#gc-agente')?.value || 'all';
@@ -4368,17 +4500,24 @@ async function loadGestioneCommesse() {
   const avanzamento = $('#gc-avanzamento')?.value || 'all';
   const year = $('#gc-year')?.value || '2026';
   const tbody = $('#gc-tbody');
-  if (tbody) tbody.innerHTML = '<tr><td colspan="9">Caricamento gestione commesse...</td></tr>';
+  const historyTbody = $('#gc-history-tbody');
+  if (tbody) tbody.innerHTML = '<tr><td colspan="9">Caricamento commesse aperte...</td></tr>';
+  if (historyTbody) historyTbody.innerHTML = '<tr><td colspan="9">Caricamento storico da verificare...</td></tr>';
 
   try {
     const params = new URLSearchParams({ q, agente, merce, avanzamento, year });
     const d = await api(`/api/commerciale/gestione-commesse?${params.toString()}`);
     if (!d.ok) {
       if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="error-msg">${escapeHtml(d.error || 'Errore caricamento')}</td></tr>`;
+      if (historyTbody) historyTbody.innerHTML = '';
       return;
     }
 
     gcRowsCache = d.rows || [];
+    const activeRows = Array.isArray(d.active_rows) ? d.active_rows : gcRowsCache.filter(r => !r.in_nc_history || r.keep_active);
+    const historyReviewRows = Array.isArray(d.history_review_rows) ? d.history_review_rows : gcRowsCache.filter(r => r.in_nc_history && !r.keep_active);
+    if ($('#gc-active-count')) $('#gc-active-count').textContent = String(activeRows.length);
+    if ($('#gc-history-count')) $('#gc-history-count').textContent = String(historyReviewRows.length);
     const isAdmin = Boolean(d.is_admin ?? (state.user?.role === 'ADMIN'));
     const selAg = $('#gc-agente');
     if (selAg) {
@@ -4396,20 +4535,8 @@ async function loadGestioneCommesse() {
       }
     }
 
-    const bloccate = gcRowsCache.filter(r => r.consegnabilita === 'no').length;
-    const magazzino = gcRowsCache.filter(r => r.merce === 'a_magazzino').length;
-    const fineLavori = gcRowsCache.filter(r => r.avanzamento === 'lavori_finiti' && r.conteggio_x?.stato !== 'si').length;
-
-    if ($('#gc-summary')) {
-      $('#gc-summary').innerHTML = `
-        <div class="sum-card"><div class="sum-label">Commesse Visualizzate</div><div class="sum-val">${gcRowsCache.length}</div></div>
-        <div class="sum-card"><div class="sum-label">A Magazzino</div><div class="sum-val">${magazzino}</div></div>
-        <div class="sum-card"><div class="sum-label">Consegna Bloccata (Fatture)</div><div class="sum-val badge-err">${bloccate}</div></div>
-        <div class="sum-card"><div class="sum-label">Fine Lavori senza Conteggio X</div><div class="sum-val badge-warn">${fineLavori}</div></div>
-      `;
-    }
-
-    renderGestioneCommesseTable(gcRowsCache);
+    const hiddenUnlinked = Number(d.hidden_unlinked_count || 0);
+    applyGcKpiFilter(activeRows, historyReviewRows, hiddenUnlinked);
   } catch (err) {
     if (tbody) tbody.innerHTML = `<tr><td colspan="9" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
   }

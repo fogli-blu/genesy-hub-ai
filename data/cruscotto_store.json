@@ -38946,6 +38946,17 @@
           "link_source": "manual",
           "link_status": "active",
           "match_confidence": 100
+        },
+        {
+          "id": "DOC-OC-1791",
+          "giobby_id": "1791",
+          "doc_type": "OC",
+          "doc_number": "393",
+          "doc_date": "2026-10-01",
+          "contact_name": "LUXURY CESENATICO SRLS",
+          "reference": "FILIPPO PEDERIVA - A116",
+          "link_source": "manual",
+          "link_status": "confirmed"
         }
       ],
       "materials": [
@@ -68000,6 +68011,46 @@
   "memos": [],
   "auditLog": [
     {
+      "at": "11:01",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4884 doc. Giobby (Parquet Romagna) · Abbinati 251 · Bloccati ambigui: 10"
+    },
+    {
+      "at": "11:00",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 505 preventivi chiusi (0 nuovi, 505 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "10:54",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4884 doc. Giobby (Parquet Romagna) · Abbinati 251 · Bloccati ambigui: 10"
+    },
+    {
+      "at": "10:52",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 505 preventivi chiusi (0 nuovi, 505 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "10:08",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4884 doc. Giobby (Parquet Romagna) · Abbinati 251 · Bloccati ambigui: 10"
+    },
+    {
+      "at": "10:06",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 505 preventivi chiusi (0 nuovi, 505 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "09:33",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4884 doc. Giobby (Parquet Romagna) · Abbinati 251 · Bloccati ambigui: 10"
+    },
+    {
+      "at": "09:31",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 505 preventivi chiusi (0 nuovi, 505 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
       "at": "09:01",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4884 doc. Giobby (Parquet Romagna) · Abbinati 251 · Bloccati ambigui: 10"
@@ -68435,7 +68486,7 @@
       "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
     }
   ],
-  "lastSyncAt": "2026-12-12T09:00:05.406Z",
+  "lastSyncAt": "2026-12-12T11:00:06.698Z",
   "stats": {
     "total_closed_genesy": 505,
     "created": 0,
@@ -254986,7 +255037,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-12T09:01:35.744Z",
+  "lastGiobbySyncAt": "2026-12-12T11:01:48.160Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",

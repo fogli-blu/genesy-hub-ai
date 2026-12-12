@@ -399,7 +399,8 @@
           <option value="in_lavorazione">In lavorazione</option>
           <option value="entrata_parziale">Entrata parziale (EM)</option>
           <option value="entrata_da_verificare">In magazzino · da verificare (EM)</option>
-          <option value="a_magazzino">In magazzino (EM)</option>
+          <option value="a_magazzino">In magazzino</option>
+          <option value="a_magazzino_nc">In magazzino (da NC · no EM)</option>
           <option value="consegna_parziale">Consegna parziale (DDT)</option>
           <option value="consegna_da_verificare">Consegnata · da verificare (DDT)</option>
           <option value="consegnata">Consegnata (DDT)</option>
@@ -428,7 +429,7 @@
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
-          <h3 style="margin:0">📋 Gestione Commesse (Commerciale)</h3>
+          <h3 style="margin:0">📋 Commesse Aperte (Nuovo Cruscotto) <span id="gc-active-count" class="badge-ok" style="font-size:12px;margin-left:6px">0</span></h3>
           <span class="muted-small">Fatturazione ricavata dal campo <code>pagamenti</code> di Genesy + stato emissione/pagamento FTV Giobby</span>
         </div>
         <div class="table-wrap">
@@ -447,6 +448,31 @@
               </tr>
             </thead>
             <tbody id="gc-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+          <h3 style="margin:0">🗂️ Da verificare — Storico Nuovo Cruscotto <span id="gc-history-count" class="badge-warn" style="font-size:12px;margin-left:6px">0</span></h3>
+          <span class="muted-small">Commesse chiuse operativamente in Nuovo Cruscotto ma senza saldo pagato certo: scegli se spostarle in <strong>Storico AI</strong> o lasciarle tra le <strong>Commesse Aperte</strong>.</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="gc-history-table">
+            <thead>
+              <tr>
+                <th>Riferimento</th>
+                <th>Merce</th>
+                <th>Contratto</th>
+                <th>Fatturazione</th>
+                <th>Consegnabilità</th>
+                <th>Sopralluogo Pietro (Plaud)</th>
+                <th>Avanzamento</th>
+                <th>Sopralluogo Fine Cantiere</th>
+                <th>Conteggio X</th>
+              </tr>
+            </thead>
+            <tbody id="gc-history-tbody"></tbody>
           </table>
         </div>
       </div>

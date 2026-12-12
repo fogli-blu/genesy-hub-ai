@@ -3640,6 +3640,120 @@
       "cliente": "LUCA GALASSI",
       "archived_at": "2026-12-12T08:23:58.962Z",
       "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "commessa_key": "56fx",
+      "quote_code": "56FX",
+      "cliente": "BACCHINI ANNALISA - aggiunta",
+      "zona": "ROMAGNA",
+      "tipo_lavoro": "",
+      "saldo_code": "TESTO:SALDO",
+      "ftv_number": "644",
+      "ftv_date": "2026-10-07",
+      "ftv_amount": 1075.26,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11556&ftrID=c_inv_2_v",
+      "closure_source": "saldo_pagato_verificato",
+      "evidence": [
+        "Confermata manualmente dopo verifica saldi Storico Nuovo Cruscotto: FTV 644 (2026-10-07) PAID_STATUS"
+      ],
+      "archived_at": "2026-12-12T09:54:11.082Z",
+      "archived_by": "admin"
+    },
+    {
+      "commessa_key": "13dx",
+      "quote_code": "13DX",
+      "cliente": "ALBERTO RAVAIOLI",
+      "zona": "ROMAGNA",
+      "tipo_lavoro": "",
+      "saldo_code": "INTSAL",
+      "ftv_number": "607",
+      "ftv_date": "2026-09-28",
+      "ftv_amount": 1506.89,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11498&ftrID=c_inv_2_v",
+      "closure_source": "saldo_pagato_verificato",
+      "evidence": [
+        "Confermata manualmente dopo verifica saldi Storico Nuovo Cruscotto: FTV 607 (2026-09-28) PAID_STATUS"
+      ],
+      "archived_at": "2026-12-12T09:54:11.082Z",
+      "archived_by": "admin"
+    },
+    {
+      "commessa_key": "v959",
+      "quote_code": "V959",
+      "cliente": "Livia Casoli",
+      "zona": "ROMAGNA",
+      "tipo_lavoro": "",
+      "saldo_code": "INTSAL",
+      "ftv_number": "414",
+      "ftv_date": "2026-07-06",
+      "ftv_amount": 1582.52,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11038&ftrID=c_inv_2_v",
+      "closure_source": "saldo_pagato_verificato",
+      "evidence": [
+        "Confermata manualmente dopo verifica saldi Storico Nuovo Cruscotto: FTV 414 (2026-07-06) PAID_STATUS"
+      ],
+      "archived_at": "2026-12-12T09:54:11.082Z",
+      "archived_by": "admin"
+    },
+    {
+      "commessa_key": "o5df",
+      "quote_code": "O5DF",
+      "cliente": "Marco Balella",
+      "zona": "ROMAGNA",
+      "tipo_lavoro": "",
+      "saldo_code": "TESTO:SALDO",
+      "ftv_number": "497",
+      "ftv_date": "2026-08-01",
+      "ftv_amount": 1507.22,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11224&ftrID=c_inv_2_v",
+      "closure_source": "saldo_pagato_verificato",
+      "evidence": [
+        "Confermata manualmente dopo verifica saldi Storico Nuovo Cruscotto: FTV 497 (2026-08-01) PAID_STATUS"
+      ],
+      "archived_at": "2026-12-12T09:54:11.082Z",
+      "archived_by": "admin"
+    },
+    {
+      "commessa_key": "x4nx",
+      "quote_code": "X4NX",
+      "cliente": "LAMPARELLA MARIO - assi larice",
+      "zona": "ROMAGNA",
+      "tipo_lavoro": "",
+      "saldo_code": "TESTO:SALDO",
+      "ftv_number": "439",
+      "ftv_date": "2026-07-13",
+      "ftv_amount": 2054.83,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11088&ftrID=c_inv_2_v",
+      "closure_source": "saldo_pagato_verificato",
+      "evidence": [
+        "Confermata manualmente dopo verifica saldi Storico Nuovo Cruscotto: FTV 439 (2026-07-13) PAID_STATUS"
+      ],
+      "archived_at": "2026-12-12T09:54:11.082Z",
+      "archived_by": "admin"
+    },
+    {
+      "commessa_key": "x6bw",
+      "quote_code": "X6BW",
+      "cliente": "OFFICINA NAUTICA SRL",
+      "zona": "ROMAGNA",
+      "tipo_lavoro": "",
+      "saldo_code": "TESTO:SALDO",
+      "ftv_number": "628",
+      "ftv_date": "2026-09-30",
+      "ftv_amount": 8709.3,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11540&ftrID=c_inv_2_v",
+      "closure_source": "saldo_pagato_verificato",
+      "evidence": [
+        "Confermata manualmente dopo verifica saldi Storico Nuovo Cruscotto: FTV 628 (2026-09-30) PAID_STATUS"
+      ],
+      "archived_at": "2026-12-12T09:54:11.082Z",
+      "archived_by": "admin"
     }
   ],
   "inventario_rettifiche": {
