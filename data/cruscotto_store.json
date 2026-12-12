@@ -68011,6 +68011,36 @@
   "memos": [],
   "auditLog": [
     {
+      "at": "12:28",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4884 doc. Giobby (Parquet Romagna) · Abbinati 251 · Bloccati ambigui: 10"
+    },
+    {
+      "at": "12:26",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 505 preventivi chiusi (0 nuovi, 505 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "12:16",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4884 doc. Giobby (Parquet Romagna) · Abbinati 251 · Bloccati ambigui: 10"
+    },
+    {
+      "at": "12:14",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 505 preventivi chiusi (0 nuovi, 505 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
+      "at": "11:36",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4884 doc. Giobby (Parquet Romagna) · Abbinati 251 · Bloccati ambigui: 10"
+    },
+    {
+      "at": "11:34",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 505 preventivi chiusi (0 nuovi, 505 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
+    {
       "at": "11:01",
       "user": "Sync Giobby (Sola Lettura)",
       "action": "Scaricati 4884 doc. Giobby (Parquet Romagna) · Abbinati 251 · Bloccati ambigui: 10"
@@ -68479,14 +68509,9 @@
       "at": "07:14",
       "user": "Sync Automatica Genesy (Sola Lettura)",
       "action": "Importati 500 preventivi chiusi (0 nuovi, 500 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "07:05",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4837 doc. Giobby (Parquet Romagna) · Abbinati 239 · Bloccati ambigui: 8"
     }
   ],
-  "lastSyncAt": "2026-12-12T11:00:06.698Z",
+  "lastSyncAt": "2026-12-12T12:26:57.603Z",
   "stats": {
     "total_closed_genesy": 505,
     "created": 0,
@@ -255037,7 +255062,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-12T11:01:48.160Z",
+  "lastGiobbySyncAt": "2026-12-12T12:28:34.833Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",

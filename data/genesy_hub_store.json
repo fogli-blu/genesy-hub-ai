@@ -7151,7 +7151,17 @@
   "regia_lavorazioni": [],
   "regia_pose_overrides": {},
   "regia_work_overrides": {},
-  "regia_mat_overrides": {},
+  "regia_mat_overrides": {
+    "w0xo::q-1791994073604-m-5": {
+      "da_ordinare": false,
+      "fornitore": "",
+      "etichetta": "lavorazione_interna",
+      "of_num": "",
+      "of_id": "",
+      "updated_by": "Fulvio",
+      "updated_at": "2026-12-12T11:02:14.646Z"
+    }
+  },
   "regia_included_commesse": [],
   "ddt_product_aliases": {},
   "rimanenze_resi_archivio": [

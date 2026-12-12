@@ -115,8 +115,30 @@
       "merce_override": "in_lavorazione",
       "notifiche_inviate": {},
       "updatedBy": "Fulvio",
-      "updatedAt": "2026-12-12T10:56:39.698Z"
+      "updatedAt": "2026-12-12T12:17:24.035Z",
+      "conteggio_x": {
+        "stato": "no",
+        "inviato_amm": false,
+        "file_path": "H:\\Il mio Drive\\drive\\Antigravity\\AI\\data\\conteggi_x\\Conteggio_X_Z4VH.ods",
+        "file_name": "Conteggio_X_Z4VH.ods",
+        "opened_at": "2026-12-12T12:17:24.035Z",
+        "initial_mtime": 1797077843963,
+        "saved_confirmed": false
+      }
+    },
+    "50OK": {
+      "conteggio_x": {
+        "stato": "no",
+        "inviato_amm": false,
+        "file_path": "H:\\Il mio Drive\\drive\\Antigravity\\AI\\data\\conteggi_x\\Conteggio_X_50OK.ods",
+        "file_name": "Conteggio_X_50OK.ods",
+        "opened_at": "2026-12-12T12:24:22.506Z",
+        "initial_mtime": 1797078262445,
+        "saved_confirmed": false
+      },
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-12T12:24:22.506Z"
     }
   },
-  "updatedAt": "2026-12-12T10:56:39.699Z"
+  "updatedAt": "2026-12-12T12:24:22.507Z"
 }

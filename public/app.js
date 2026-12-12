@@ -153,7 +153,7 @@ function appendMessage(role, text, meta = {}) {
   if (role === 'assistant') {
     const actionsDiv = document.createElement('div');
     actionsDiv.className = 'msg-meta';
-    actionsDiv.style.marginTop = '6px';
+    actionsDiv.style.cssText = 'margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center';
     const xlBtn = document.createElement('button');
     xlBtn.type = 'button';
     xlBtn.className = 'btn-ghost';
@@ -161,11 +161,91 @@ function appendMessage(role, text, meta = {}) {
     xlBtn.textContent = '📊 Scarica Excel (.xlsx)';
     xlBtn.addEventListener('click', () => exportAssistantMessageToExcel(body));
     actionsDiv.appendChild(xlBtn);
+
+    const detected = extractCommessaFromAssistantMsg(body, meta);
+    if (detected.code || detected.client) {
+      const targetQuery = detected.code || detected.client;
+      const cicloBtn = document.createElement('button');
+      cicloBtn.type = 'button';
+      cicloBtn.className = 'btn-ghost';
+      cicloBtn.style.cssText = 'font-size:11.5px;padding:3px 9px';
+      cicloBtn.textContent = `🔄 Ciclo Commessa (${targetQuery})`;
+      cicloBtn.title = 'Apri direttamente il Ciclo Commessa per questa commessa';
+      cicloBtn.addEventListener('click', () => {
+        switchView('ciclo-commessa');
+        if ($('#ciclo-search')) $('#ciclo-search').value = targetQuery;
+        loadCicloCommessa(targetQuery);
+      });
+      actionsDiv.appendChild(cicloBtn);
+
+      const gcQuery = detected.code || detected.client;
+      const gcBtn = document.createElement('button');
+      gcBtn.type = 'button';
+      gcBtn.className = 'btn-ghost';
+      gcBtn.style.cssText = 'font-size:11.5px;padding:3px 9px';
+      gcBtn.textContent = `📋 Gestione Commesse (${gcQuery})`;
+      gcBtn.title = 'Apri direttamente Gestione Commesse per questa commessa';
+      gcBtn.addEventListener('click', () => {
+        switchView('gestione-commesse');
+        if ($('#gc-search')) $('#gc-search').value = gcQuery;
+        if (typeof loadGestioneCommesse === 'function') loadGestioneCommesse();
+      });
+      actionsDiv.appendChild(gcBtn);
+    }
+
     wrap.appendChild(actionsDiv);
   }
 
   box.appendChild(wrap);
   box.scrollTop = box.scrollHeight;
+}
+
+function extractCommessaFromAssistantMsg(bodyEl, meta = {}) {
+  const txt = String(bodyEl?.innerText || '');
+  const cleanClient = v => String(v || '')
+    .replace(/\s*\([^)]*(?:email|tel|@|cell|p\.?iva|c\.?f\.?)[^)]*\)\s*/gi, '')
+    .replace(/\s*\([^)]*(?:email|tel|@|cell|p\.?iva|c\.?f\.?).*$/gi, '')
+    .replace(/\s*\[[^\]]*\]\s*/g, '')
+    .replace(/[*_`]/g, '')
+    .trim();
+
+  let code = '';
+  let client = '';
+  const codeMatch = txt.match(/Codice\s+Commessa\s*(?:\/\s*Preventivo)?\s*:\s*([A-Z0-9][A-Z0-9-]{2,24})/i);
+  if (codeMatch && !/^ART-\d+$/i.test(codeMatch[1])) code = codeMatch[1].trim();
+  const clientMatch = txt.match(/Cliente\s*:\s*([^\n\[\]]{2,80})/i);
+  if (clientMatch) client = cleanClient(clientMatch[1]);
+
+  if (!code || !client) {
+    const tables = Array.from(bodyEl?.querySelectorAll('table') || []);
+    for (const tbl of tables) {
+      const ths = Array.from(tbl.querySelectorAll('thead th')).map(th => th.textContent.trim().toLowerCase());
+      const tr = tbl.querySelector('tbody tr');
+      if (!tr) continue;
+      const tds = Array.from(tr.querySelectorAll('td'));
+      // NON usare la colonna generica "codice" (spesso è codice articolo es. ART-1!)
+      const cIdx = ths.findIndex(h => h === 'commessa' || h === 'codice commessa');
+      const clIdx = ths.findIndex(h => h === 'cliente' || h === 'cliente genesy' || h === 'cliente giobby');
+      if (!code && cIdx >= 0 && tds[cIdx]) {
+        const val = tds[cIdx].textContent.trim();
+        if (val && val !== '-' && !/^ART-\d+$/i.test(val)) code = val;
+      }
+      if (!client && clIdx >= 0 && tds[clIdx]) {
+        const val = cleanClient(tds[clIdx].textContent);
+        if (val && val !== '-') client = val;
+      }
+      if (code && client) break;
+    }
+  }
+
+  // Fallback dal parametro della query del tool AI (es. "Valerio Velino" o "W0XO")
+  const args = (meta.toolCalls || []).map(t => t?.args || t?.input || {}).find(a => a && (a.query || a.commessa || a.code));
+  if (!code && !client && args) {
+    const q = cleanClient(args.commessa || args.code || args.query || '');
+    if (/^(?=[A-Z0-9-]*\d)[A-Z0-9-]{4,20}$/i.test(q) && !/^ART-\d+$/i.test(q)) code = q;
+    else if (q) client = q;
+  }
+  return { code, client };
 }
 
 function wireTableRowStoricoButtons(bodyEl) {
@@ -904,11 +984,101 @@ function initDepartmentTabs() {
   activateDepartmentForView(state.activeView || 'ai');
 }
 
+const VIEW_LABELS = {
+  ai: '🤖 Assistente AI',
+  'ciclo-commessa': '🔄 Ciclo Commessa',
+  tickets: '🎫 Ticket Interni',
+  'cruscotto-op': '🚦 Cruscotto Operativo',
+  'magazzino-listini': '🏷️ Magazzino & Listini',
+  'rimanenze-resi': '🗄️ Rimanenze & Resi',
+  'calendario-pose': '📅 Calendario Pose',
+  rapportini: '🛠️ Rapportini & Posa',
+  scadenze: '🛡️ Scadenze & Sicurezza',
+  'storico-ai': '💶 Fatturazione & Storico AI',
+  'bilancio-commesse': '⚖️ Bilancio & Competenza',
+  inventario: '📦 Inventario Bilancio',
+  marginalita: '📊 Marginalità & Cash Flow',
+  'genesy-stats': '📈 Statistiche Genesy',
+  'gestione-commesse': '📋 Gestione Commesse'
+};
+
+if (!Array.isArray(state.openTabs)) state.openTabs = [];
+
+function ensureOpenTabsBar() {
+  let bar = document.getElementById('open-views-tabs');
+  if (bar) return bar;
+  const anchor = document.getElementById('view-ai');
+  if (!anchor || !anchor.parentElement) return null;
+  bar = document.createElement('div');
+  bar.id = 'open-views-tabs';
+  bar.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 14px;border-bottom:1px solid var(--border,rgba(148,163,184,0.22));background:rgba(15,23,42,0.35)';
+  anchor.parentElement.insertBefore(bar, anchor);
+  return bar;
+}
+
+function renderOpenTabsBar() {
+  const bar = ensureOpenTabsBar();
+  if (!bar) return;
+  if (!state.openTabs.length) {
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  bar.innerHTML = '';
+  for (const v of state.openTabs) {
+    const isAct = v === state.activeView;
+    const chip = document.createElement('div');
+    chip.style.cssText = isAct
+      ? 'display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;background:rgba(34,197,94,0.18);border:1px solid #22c55e;color:#f8fafc'
+      : 'display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;font-size:12px;cursor:pointer;background:rgba(30,41,59,0.7);border:1px solid rgba(148,163,184,0.25);color:#cbd5e1';
+    const lbl = document.createElement('span');
+    lbl.textContent = VIEW_LABELS[v] || v;
+    lbl.addEventListener('click', () => switchView(v));
+    chip.appendChild(lbl);
+
+    const ext = document.createElement('a');
+    ext.href = `?view=${encodeURIComponent(v)}`;
+    ext.target = '_blank';
+    ext.rel = 'noopener';
+    ext.textContent = '↗';
+    ext.title = 'Apri questa vista in una nuova scheda del browser';
+    ext.style.cssText = 'font-size:11px;opacity:0.65;color:inherit;text-decoration:none;padding:0 2px';
+    ext.addEventListener('click', e => e.stopPropagation());
+    chip.appendChild(ext);
+
+    if (state.openTabs.length > 1) {
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.textContent = '×';
+      closeBtn.title = 'Chiudi scheda';
+      closeBtn.style.cssText = 'background:transparent;border:none;color:inherit;opacity:0.75;cursor:pointer;font-size:14px;line-height:1;padding:0 2px';
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const idx = state.openTabs.indexOf(v);
+        if (idx >= 0) state.openTabs.splice(idx, 1);
+        state.loadedViews.delete(v);
+        if (state.activeView === v) {
+          const nextView = state.openTabs[Math.max(0, idx - 1)] || state.openTabs[0] || 'ai';
+          switchView(nextView);
+        } else {
+          renderOpenTabsBar();
+        }
+      });
+      chip.appendChild(closeBtn);
+    }
+    bar.appendChild(chip);
+  }
+}
+
 function switchView(view) {
   if (state.activeView) {
     state.viewScroll[state.activeView] = window.scrollY || 0;
   }
   state.activeView = view;
+  if (!state.openTabs.includes(view)) {
+    state.openTabs.push(view);
+  }
+  renderOpenTabsBar();
   document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
   activateDepartmentForView(view);
   syncNavDeptDropdown(view);
@@ -4161,7 +4331,7 @@ function renderGestioneCommesseTable(rows, tbodySelector = '#gc-tbody', isHistor
             ? `<details class="gc-merce-documenti"><summary>Da verificare (${mercePending})</summary><ul>${merceCandidates.map(renderMerceDoc).join('')}</ul></details>`
             : mercePending ? `<div class="muted-small">Da verificare (${mercePending})</div>` : ''}
           <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">
-            <button type="button" class="btn-ghost gc-btn-merce-assoc" data-code="${escapeHtml(r.commessa_key)}" style="font-size:11px;padding:1px 6px" title="Associa o scarta documenti Giobby">🔗 Associa</button>
+            <button type="button" class="btn-ghost gc-btn-merce-assoc" data-code="${escapeHtml(r.commessa_key)}" style="font-size:11px;padding:1px 6px${mercePending > 0 ? ';border-color:#f59e0b;background:rgba(245,158,11,0.14);color:#fbbf24;font-weight:600' : ''}" title="Associa o scarta documenti Giobby">${mercePending > 0 ? `🔗 Associa (${mercePending} proposti)` : '🔗 Associa'}</button>
             <button type="button" class="btn-ghost gc-btn-archive-storico" data-code="${escapeHtml(r.commessa_key)}" style="font-size:11px;padding:1px 6px" title="Sposta questa commessa in Storico AI">📦 Storico AI</button>
             ${isHistoryList
               ? `<button type="button" class="btn-ghost gc-btn-keep-active" data-code="${escapeHtml(r.commessa_key)}" data-keep="1" style="font-size:11px;padding:1px 6px;color:#166534" title="Sposta nell'elenco delle Commesse Aperte">⬆️ Lascia attiva</button>`
@@ -6236,6 +6406,8 @@ async function loadCicloCommessa(queryOverride) {
     if (suggEl) suggEl.innerHTML = '';
     const h = data.header || {};
     if (headEl) {
+      const cxCode = String(h.commessa || '').trim();
+      const hasCxCode = Boolean(cxCode && cxCode !== '-');
       headEl.innerHTML = `
         <div class="summary-card"><span>Cliente / Commessa</span><strong>${escapeHtml(h.cliente)} (<code>${escapeHtml(h.commessa)}</code>)</strong></div>
         <div class="summary-card"><span>Agente / Stato</span><strong>${escapeHtml(h.agente)} · ${escapeHtml(h.stato)}</strong></div>
@@ -6243,7 +6415,37 @@ async function loadCicloCommessa(queryOverride) {
         <div class="summary-card"><span>Fatturato / Incassato</span><strong class="pos">${fmtEur(h.fatturato_ftv)} / ${fmtEur(h.incassato)}</strong></div>
         <div class="summary-card"><span>Da Incassare</span><strong class="${h.da_incassare > 0 ? 'neg' : ''}">${fmtEur(h.da_incassare)}</strong></div>
         <div class="summary-card"><span>Margine</span><strong class="${h.margine_eur >= 0 ? 'pos' : 'neg'}">${fmtEur(h.margine_eur)} (${h.margine_pct}%)</strong></div>
+        ${hasCxCode ? `<div class="summary-card" style="display:flex;flex-direction:column;justify-content:center;gap:4px">
+          <button type="button" id="ciclo-open-conteggio-x" class="btn-primary" style="font-size:12px;padding:6px 10px" data-code="${escapeHtml(cxCode)}">📊 Apri Conteggio X (Excel)</button>
+          <span id="ciclo-cx-status" class="muted-small" style="font-size:10.5px">Precompila con OC + tutti i DDT aggiuntivi</span>
+        </div>` : ''}
       `;
+      const cxBtn = headEl.querySelector('#ciclo-open-conteggio-x');
+      if (cxBtn) {
+        cxBtn.addEventListener('click', async () => {
+          const statusEl = headEl.querySelector('#ciclo-cx-status');
+          cxBtn.disabled = true;
+          if (statusEl) statusEl.textContent = 'Generazione Conteggio X...';
+          try {
+            const res = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(cxBtn.dataset.code)}/conteggio-x/open`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ forceRefresh: true })
+            });
+            cxBtn.disabled = false;
+            if (!res.ok) {
+              if (statusEl) statusEl.innerHTML = `<span class="badge-err">${escapeHtml(res.error || 'Errore apertura Excel')}</span>`;
+              return;
+            }
+            if (statusEl) {
+              statusEl.innerHTML = `✅ ${res.launched_in_excel ? 'Aperto in Excel' : 'Pronto'} · <a href="${escapeHtml(res.download_url)}" target="_blank" rel="noopener">Scarica</a>`;
+            }
+          } catch (err) {
+            cxBtn.disabled = false;
+            if (statusEl) statusEl.innerHTML = `<span class="badge-err">${escapeHtml(err.message)}</span>`;
+          }
+        });
+      }
     }
 
     gridEl.innerHTML = '';
@@ -6516,11 +6718,15 @@ async function loadCopPipeline() {
         }
         const labelVal = m.etichetta || '';
         const labelHtml = `
-          <select class="cop-pipe-mat-label" data-key="${escapeHtml(m.mat_key)}" style="padding:2px 6px;font-size:11px;max-width:165px">
-            <option value="" ${labelVal === '' ? 'selected' : ''}>Materiale</option>
-            <option value="servizio" ${labelVal === 'servizio' ? 'selected' : ''}>🔧 Servizio (Pronto)</option>
-            <option value="lavorazione_interna" ${labelVal === 'lavorazione_interna' ? 'selected' : ''}>🛠️ Lav. Interna (Pronto)</option>
-          </select>
+          <div style="display:flex;align-items:center;gap:4px">
+            <select class="cop-pipe-mat-label" data-key="${escapeHtml(m.mat_key)}" style="padding:2px 6px;font-size:11px;max-width:165px">
+              <option value="" ${labelVal === '' ? 'selected' : ''}>Materiale</option>
+              <option value="servizio" ${labelVal === 'servizio' ? 'selected' : ''}>🔧 Servizio (Pronto)</option>
+              <option value="lavorazione_interna" ${labelVal === 'lavorazione_interna' ? 'selected' : ''}>🛠️ Lav. Interna (Pronto)</option>
+              <option value="escluso" ${labelVal === 'escluso' ? 'selected' : ''}>🗑️ Escluso (no magazzino)</option>
+            </select>
+            <button type="button" class="btn-ghost cop-pipe-mat-remove" data-key="${escapeHtml(m.mat_key)}" data-desc="${escapeHtml(m.descrizione || '')}" style="padding:2px 6px;font-size:11px;color:#f87171" title="Elimina riga non rilevante per il magazzino">🗑️</button>
+          </div>
         `;
         const fornHtml = `
           <div class="cop-pipe-forn-view" data-key="${escapeHtml(m.mat_key)}">${escapeHtml(m.fornitore || '-')}</div>
@@ -6640,6 +6846,24 @@ async function loadCopPipeline() {
         } catch (err) {
           sel.disabled = false;
           alert(`Errore salvataggio etichetta: ${err.message}`);
+        }
+      });
+    });
+    tbody.querySelectorAll('.cop-pipe-mat-remove').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const key = btn.dataset.key;
+        const desc = btn.dataset.desc || 'questa riga';
+        if (!window.confirm(`Rimuovere "${desc}" dal magazzino?\nLa riga non sarà più conteggiata tra i materiali da ordinare o pronti.`)) return;
+        btn.disabled = true;
+        try {
+          await api('/api/hub/cruscotto-operativo/material-override', {
+            method: 'POST',
+            body: JSON.stringify({ mat_key: key, etichetta: 'escluso', da_ordinare: false })
+          });
+          await loadCopPipeline();
+        } catch (err) {
+          btn.disabled = false;
+          alert(`Errore rimozione riga: ${err.message}`);
         }
       });
     });
