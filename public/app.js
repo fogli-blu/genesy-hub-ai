@@ -4047,12 +4047,18 @@ function renderGestioneCommesseTable(rows) {
   }
 
   const merceOpts = [
-    ['ordinata', 'Ordinata'],
-    ['in_attesa', 'In attesa'],
-    ['a_magazzino', 'A magazzino'],
-    ['consegna_parziale', 'Consegna parziale'],
+    ['ripristino', 'Ripristino'],
+    ['in_attesa', 'In attesa (OC)'],
+    ['ordinata', 'Ordinata (OdA/OF)'],
     ['in_lavorazione', 'In lavorazione'],
-    ['consegnata', 'Consegnata']
+    ['entrata_parziale', 'Entrata parziale (EM)'],
+    ['entrata_da_verificare', 'In magazzino · da verificare (EM)'],
+    ['a_magazzino', 'In magazzino (EM)'],
+    ['consegna_parziale', 'Consegna parziale (DDT)'],
+    ['consegna_da_verificare', 'Consegnata · da verificare (DDT)'],
+    ['consegnata', 'Consegnata (DDT)'],
+    ['da_verificare', 'Associazione da verificare'],
+    ['documenti_non_associati', 'Nessun documento associato']
   ];
 
   tbody.innerHTML = rows.map(r => {
@@ -4064,6 +4070,53 @@ function renderGestioneCommesseTable(rows) {
       ...(r.is_ripristino ? [] : [['fine_esecuzione_pavimento', 'Fine esecuzione pavimento']]),
       ['lavori_finiti', 'Lavori finiti']
     ];
+    const autoMerceLabel = merceOpts.find(([value]) => value === r.merce_auto)?.[1] || '';
+    const merceDocLabels = { OC: 'OC', OF: 'OF/OdA', EM: 'EM', DDT: 'DDT uscita' };
+    const merceDocStyles = {
+      OC: 'background:#f1f5f9;color:#334155',
+      OF: 'background:#fef3c7;color:#92400e',
+      EM: 'background:#dbeafe;color:#1e40af',
+      DDT: 'background:#dcfce7;color:#166534'
+    };
+    const merceDocs = Array.isArray(r.merce_documenti) ? r.merce_documenti : [];
+    const merceSuppliers = Array.isArray(r.merce_fornitori) ? r.merce_fornitori : [];
+    const mercePending = Number(r.merce_da_verificare) || 0;
+    const merceCandidates = Array.isArray(r.merce_candidati) ? r.merce_candidati : [];
+    const renderMerceDocChip = doc => {
+      const shortLabel = escapeHtml([merceDocLabels[doc.type] || doc.type, doc.number].filter(Boolean).join(' '));
+      const tip = escapeHtml([
+        [merceDocLabels[doc.type] || doc.type, doc.number, doc.date].filter(Boolean).join(' '),
+        doc.supplier ? `Fornitore: ${doc.supplier}` : '',
+        doc.reference ? `Rif: ${doc.reference}` : '',
+        doc.reason ? `Abbinamento: ${doc.reason}` : ''
+      ].filter(Boolean).join(' | '));
+      const style = `display:inline-block;padding:1px 6px;border-radius:10px;font-size:11px;text-decoration:none;margin:1px 2px 1px 0;${merceDocStyles[doc.type] || 'background:#f1f5f9;color:#334155'}`;
+      return doc.url
+        ? `<a href="${escapeHtml(doc.url)}" target="_blank" rel="noopener noreferrer" title="${tip}" style="${style}">${shortLabel} ↗</a>`
+        : `<span title="${tip}" style="${style}">${shortLabel}</span>`;
+    };
+    const renderMerceDoc = doc => {
+      const parts = [merceDocLabels[doc.type] || doc.type, doc.number, doc.date].filter(Boolean).join(' ');
+      const label = escapeHtml(parts);
+      const supplierText = doc.supplier && (doc.type === 'OF' || doc.type === 'EM') ? ` <span class="muted-small">· ${escapeHtml(doc.supplier)}</span>` : '';
+      const link = doc.url ? `<a href="${escapeHtml(doc.url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : label;
+      return `<li title="${escapeHtml(doc.reference || '')}">${link}${supplierText} <span class="muted-small">· ${escapeHtml(doc.reason)}</span></li>`;
+    };
+    const supplierStatusLabels = {
+      complete: 'EM completa',
+      partial: 'EM parziale',
+      ordered: 'In attesa EM',
+      unknown: 'EM da verificare'
+    };
+    const renderSuppliers = () => {
+      if (merceSuppliers.length < 2) return '';
+      const items = merceSuppliers.map(s => {
+        const ofList = (s.of_numbers || []).length ? `OF ${s.of_numbers.join(', ')}` : `${s.of_count} OF`;
+        const emList = (s.em_numbers || []).length ? ` → EM ${s.em_numbers.join(', ')}` : '';
+        return `<li><strong>${escapeHtml(s.supplier)}</strong>: ${escapeHtml(ofList + emList)} <span class="muted-small">(${escapeHtml(supplierStatusLabels[s.status] || s.status)})</span></li>`;
+      }).join('');
+      return `<details class="gc-merce-documenti"><summary>Fornitori OC (${merceSuppliers.length})</summary><ul>${items}</ul></details>`;
+    };
     const salCount = Number(r.fatturazione?.saldate_count || 0);
     const totFat = Number(r.fatturazione?.totale_da_emettere || 4);
     const reqPaid = Math.min(2, totFat);
@@ -4079,9 +4132,21 @@ function renderGestioneCommesseTable(rows) {
           <span class="muted-small">${escapeHtml(r.agente)}${r.is_ripristino ? ' · 🔧 Ripristino' : ''}</span>
         </td>
         <td>
-          <select class="gc-select-merce" data-code="${escapeHtml(r.commessa_key)}">
-            ${merceOpts.map(([v, l]) => `<option value="${v}" ${r.merce === v ? 'selected' : ''}>${l}</option>`).join('')}
+          <select class="gc-select-merce" style="max-width: 245px" data-code="${escapeHtml(r.commessa_key)}">
+            <option value="" ${!r.merce_manual ? 'selected' : ''}>Automatico · ${escapeHtml(autoMerceLabel)}</option>
+            ${merceOpts.map(([v, l]) => `<option value="${v}" ${r.merce_manual && r.merce === v ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
+          ${r.merce_auto_advanced ? '<div class="muted-small" style="font-size:10px;color:#166534;margin-top:2px">↻ Avanzato automaticamente da nuovo documento Giobby</div>' : ''}
+          ${merceDocs.length ? `<div style="margin-top:4px;line-height:1.5">${merceDocs.map(renderMerceDocChip).join('')}</div>` : (r.is_ripristino ? '<div style="margin-top:4px"><span class="badge" style="background:#f3e8ff;color:#6b21a8;font-size:11px">🔧 Ripristino</span></div>' : '')}
+          ${renderSuppliers()}
+          ${merceDocs.length ? `<details class="gc-merce-documenti"><summary>Dettaglio documenti (${merceDocs.length})</summary><ul>${merceDocs.map(renderMerceDoc).join('')}</ul></details>` : ''}
+          ${merceCandidates.length
+            ? `<details class="gc-merce-documenti"><summary>Da verificare (${mercePending})</summary><ul>${merceCandidates.map(renderMerceDoc).join('')}</ul></details>`
+            : mercePending ? `<div class="muted-small">Da verificare (${mercePending})</div>` : ''}
+          <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">
+            <button type="button" class="btn-ghost gc-btn-merce-assoc" data-code="${escapeHtml(r.commessa_key)}" style="font-size:11px;padding:1px 6px" title="Associa o scarta documenti Giobby">🔗 Associa</button>
+            <button type="button" class="btn-ghost gc-btn-archive-storico" data-code="${escapeHtml(r.commessa_key)}" style="font-size:11px;padding:1px 6px" title="Sposta questa commessa in Storico AI">📦 Storico</button>
+          </div>
         </td>
         <td>
           <select class="gc-select-contratto" data-code="${escapeHtml(r.commessa_key)}">
@@ -4149,6 +4214,14 @@ function renderGestioneCommesseTable(rows) {
       });
       loadGestioneCommesse();
     });
+  });
+
+  tbody.querySelectorAll('.gc-btn-merce-assoc').forEach(btn => {
+    btn.addEventListener('click', () => openGcMerceAssocModal(btn.dataset.code));
+  });
+
+  tbody.querySelectorAll('.gc-btn-archive-storico').forEach(btn => {
+    btn.addEventListener('click', () => archiveGcCommessaPrompt(btn.dataset.code));
   });
 
   tbody.querySelectorAll('.gc-select-contratto').forEach(el => {
@@ -4348,6 +4421,187 @@ $('#gc-agente')?.addEventListener('change', loadGestioneCommesse);
 $('#gc-merce')?.addEventListener('change', loadGestioneCommesse);
 $('#gc-avanzamento')?.addEventListener('change', loadGestioneCommesse);
 $('#gc-year')?.addEventListener('change', loadGestioneCommesse);
+
+let gcMaCurrentCode = '';
+
+async function archiveGcCommessaPrompt(code) {
+  const row = gcRowsCache.find(x => x.commessa_key === code);
+  if (!row) return;
+  const note = window.prompt(`Spostare ${row.riferimento} (${row.cliente}) nello Storico AI?\nNota opzionale:`, '');
+  if (note === null) return;
+  try {
+    const res = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(code)}/archive-storico`, {
+      method: 'POST',
+      body: JSON.stringify({ cliente: row.cliente || '', note: note.trim() })
+    });
+    if (!res.ok) {
+      alert(res.error || 'Errore archiviazione nello Storico.');
+      return;
+    }
+    $('#gc-merce-assoc-modal')?.classList.add('hidden');
+    await loadGestioneCommesse();
+  } catch (err) {
+    alert(err.message || 'Errore archiviazione nello Storico.');
+  }
+}
+
+async function applyGcMerceLink(code, payload) {
+  try {
+    const res = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(code)}/merce-link`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      alert(res.error || 'Errore aggiornamento associazione.');
+      return;
+    }
+    await loadGestioneCommesse();
+    if (!$('#gc-merce-assoc-modal')?.classList.contains('hidden')) {
+      renderGcMerceAssocModalBody(code);
+    }
+  } catch (err) {
+    alert(err.message || 'Errore aggiornamento associazione.');
+  }
+}
+
+function renderGcMerceAssocModalBody(code) {
+  const row = gcRowsCache.find(x => x.commessa_key === code);
+  if (!row) return;
+  const docLabels = { OC: 'OC', OF: 'OF/OdA', EM: 'EM', DDT: 'DDT uscita' };
+  const manualLinks = Array.isArray(row.merce_manual_links) ? row.merce_manual_links : [];
+  const candidates = Array.isArray(row.merce_candidati) ? row.merce_candidati : [];
+  if ($('#gc-ma-title')) $('#gc-ma-title').textContent = `🔗 Associa documenti — ${row.riferimento}`;
+  if ($('#gc-ma-subtitle')) $('#gc-ma-subtitle').textContent = `${row.cliente} · ${row.agente || ''}`;
+
+  const manualBox = $('#gc-ma-manual-box');
+  if (manualBox) {
+    manualBox.innerHTML = manualLinks.length
+      ? `<div style="font-weight:600;margin-bottom:4px">Associazioni/esclusioni manuali (${manualLinks.length})</div>
+         <div class="table-wrap"><table class="data-table" style="font-size:12px"><tbody>
+         ${manualLinks.map(ml => {
+           const label = escapeHtml([docLabels[ml.doc_type] || ml.doc_type, ml.doc_number, ml.doc_date].filter(Boolean).join(' '));
+           const badge = ml.status === 'rejected'
+             ? '<span class="badge-err">Escluso</span>'
+             : '<span class="badge-ok">Associato</span>';
+           return `<tr>
+             <td>${label}</td>
+             <td>${escapeHtml(ml.supplier || ml.reference || '')}</td>
+             <td>${badge}</td>
+             <td style="text-align:right"><button type="button" class="btn-ghost gc-ma-remove" data-link-id="${escapeHtml(ml.id || '')}" data-type="${escapeHtml(ml.doc_type || '')}" data-gid="${escapeHtml(ml.giobby_id || '')}" data-did="${escapeHtml(ml.doc_id || '')}" style="font-size:11px;padding:1px 6px">Rimuovi</button></td>
+           </tr>`;
+         }).join('')}
+         </tbody></table></div>`
+      : '';
+    manualBox.querySelectorAll('.gc-ma-remove').forEach(btn => {
+      btn.addEventListener('click', () => applyGcMerceLink(code, {
+        action: 'remove',
+        link_id: btn.dataset.linkId,
+        type: btn.dataset.type,
+        giobby_id: btn.dataset.gid,
+        doc_id: btn.dataset.did
+      }));
+    });
+  }
+
+  const candBox = $('#gc-ma-candidates-box');
+  if (candBox) {
+    candBox.innerHTML = candidates.length
+      ? `<div style="font-weight:600;margin-bottom:4px">Documenti da verificare (${candidates.length})</div>
+         <div class="table-wrap"><table class="data-table" style="font-size:12px"><tbody>
+         ${candidates.map(c => {
+           const label = escapeHtml([docLabels[c.type] || c.type, c.number, c.date].filter(Boolean).join(' '));
+           const link = c.url ? `<a href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>` : label;
+           return `<tr>
+             <td>${link}</td>
+             <td>${escapeHtml(c.supplier || '')}${c.reference ? `<div class="muted-small">${escapeHtml(c.reference)}</div>` : ''}</td>
+             <td style="text-align:right;white-space:nowrap">
+               <button type="button" class="btn-primary gc-ma-cand-add" data-type="${escapeHtml(c.type)}" data-gid="${escapeHtml(c.id || '')}" data-num="${escapeHtml(c.number || '')}" data-date="${escapeHtml(c.date || '')}" data-sup="${escapeHtml(c.supplier || '')}" data-ref="${escapeHtml(c.reference || '')}" data-sede="${escapeHtml(c.sede || 'ROMAGNA')}" style="font-size:11px;padding:2px 8px">Associa</button>
+               <button type="button" class="btn-ghost gc-ma-cand-rej" data-type="${escapeHtml(c.type)}" data-gid="${escapeHtml(c.id || '')}" data-num="${escapeHtml(c.number || '')}" data-date="${escapeHtml(c.date || '')}" data-sup="${escapeHtml(c.supplier || '')}" data-ref="${escapeHtml(c.reference || '')}" data-sede="${escapeHtml(c.sede || 'ROMAGNA')}" style="font-size:11px;padding:2px 8px">Scarta</button>
+             </td>
+           </tr>`;
+         }).join('')}
+         </tbody></table></div>`
+      : '';
+    const bindCand = (selector, status) => {
+      candBox.querySelectorAll(selector).forEach(btn => {
+        btn.addEventListener('click', () => applyGcMerceLink(code, {
+          action: 'add',
+          status,
+          type: btn.dataset.type,
+          giobby_id: btn.dataset.gid,
+          number: btn.dataset.num,
+          date: btn.dataset.date,
+          supplier: btn.dataset.sup,
+          reference: btn.dataset.ref,
+          sede: btn.dataset.sede
+        }));
+      });
+    };
+    bindCand('.gc-ma-cand-add', 'active');
+    bindCand('.gc-ma-cand-rej', 'rejected');
+  }
+}
+
+async function runGcMerceDocSearch() {
+  const q = $('#gc-ma-query')?.value?.trim() || '';
+  const docType = $('#gc-ma-type')?.value || 'all';
+  const box = $('#gc-ma-results');
+  if (!box) return;
+  box.innerHTML = 'Ricerca documenti Giobby...';
+  try {
+    const params = new URLSearchParams({ q, doc_type: docType, commessa_key: gcMaCurrentCode, limit: '30' });
+    const res = await api(`/api/commerciale/gestione-commesse/search-merce-docs?${params.toString()}`);
+    if (!res.ok || !Array.isArray(res.items) || !res.items.length) {
+      box.innerHTML = '<span class="muted-small">Nessun documento trovato.</span>';
+      return;
+    }
+    const docLabels = { OC: 'OC', OF: 'OF/OdA', EM: 'EM', DDT: 'DDT uscita' };
+    box.innerHTML = `<div class="table-wrap" style="max-height:260px;overflow:auto"><table class="data-table" style="font-size:12px"><tbody>
+      ${res.items.map(d => {
+        const label = escapeHtml([docLabels[d.type] || d.type, d.number, d.date].filter(Boolean).join(' '));
+        const link = d.url ? `<a href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>` : label;
+        return `<tr>
+          <td style="white-space:nowrap">${link}</td>
+          <td>${escapeHtml(d.supplier || '')}${d.reference ? `<div class="muted-small">${escapeHtml(d.reference)}</div>` : ''}</td>
+          <td style="text-align:right"><button type="button" class="btn-primary gc-ma-pick" data-type="${escapeHtml(d.type)}" data-gid="${escapeHtml(d.giobby_id || '')}" data-did="${escapeHtml(d.doc_id || '')}" data-num="${escapeHtml(d.number || '')}" data-date="${escapeHtml(d.date || '')}" data-sup="${escapeHtml(d.supplier || '')}" data-ref="${escapeHtml(d.reference || '')}" data-sede="${escapeHtml(d.sede || 'ROMAGNA')}" style="font-size:11px;padding:2px 8px">Associa</button></td>
+        </tr>`;
+      }).join('')}
+    </tbody></table></div>`;
+    box.querySelectorAll('.gc-ma-pick').forEach(btn => {
+      btn.addEventListener('click', () => applyGcMerceLink(gcMaCurrentCode, {
+        action: 'add',
+        status: 'active',
+        type: btn.dataset.type,
+        giobby_id: btn.dataset.gid,
+        doc_id: btn.dataset.did,
+        number: btn.dataset.num,
+        date: btn.dataset.date,
+        supplier: btn.dataset.sup,
+        reference: btn.dataset.ref,
+        sede: btn.dataset.sede
+      }));
+    });
+  } catch (err) {
+    box.innerHTML = `<span class="error-msg">${escapeHtml(err.message)}</span>`;
+  }
+}
+
+function openGcMerceAssocModal(code) {
+  gcMaCurrentCode = code;
+  const row = gcRowsCache.find(x => x.commessa_key === code);
+  if (!row) return;
+  renderGcMerceAssocModalBody(code);
+  if ($('#gc-ma-query')) $('#gc-ma-query').value = row.cliente || row.riferimento || '';
+  if ($('#gc-ma-type')) $('#gc-ma-type').value = 'all';
+  $('#gc-merce-assoc-modal')?.classList.remove('hidden');
+  runGcMerceDocSearch();
+}
+
+$('#gc-ma-close')?.addEventListener('click', () => $('#gc-merce-assoc-modal')?.classList.add('hidden'));
+$('#gc-ma-search')?.addEventListener('click', runGcMerceDocSearch);
+$('#gc-ma-type')?.addEventListener('change', runGcMerceDocSearch);
+$('#gc-ma-query')?.addEventListener('keydown', e => { if (e.key === 'Enter') runGcMerceDocSearch(); });
+$('#gc-ma-archive')?.addEventListener('click', () => { if (gcMaCurrentCode) archiveGcCommessaPrompt(gcMaCurrentCode); });
 
 async function loadCalendarioPose() {
   const q = $('#cal-search').value.trim();
@@ -4598,7 +4852,14 @@ async function loadStoricoAiArchived() {
         <td><strong>${escapeHtml(it.cliente || '-')}</strong></td>
         <td>${escapeHtml(it.tipo_lavoro || '-')}</td>
         <td><code>${escapeHtml(it.saldo_code || '-')}</code></td>
-        <td>${fmtDocLink(it.ftv_number || '-', it.giobby_url)}</td>
+        <td>
+          ${fmtDocLink(it.ftv_number || '-', it.giobby_url)}
+          ${it.closure_source === 'saldo_emesso' && Array.isArray(it.evidence)
+            ? `<details><summary>Riscontri (${it.evidence.length})</summary><ul>${it.evidence.map(e =>
+              `<li>${escapeHtml([e.number, e.date, ...(e.source || []), e.method].filter(Boolean).join(' · '))}</li>`
+            ).join('')}</ul></details>`
+            : ''}
+        </td>
         <td>${escapeHtml(it.ftv_date || '-')}</td>
         <td>${fmtEur(it.ftv_amount)}</td>
         <td class="muted-small">${escapeHtml(String(it.archived_at || '').slice(0, 10))}</td>

@@ -2378,6 +2378,1268 @@
       "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=10872&ftrID=c_inv_2_v",
       "archived_at": "2026-12-07T07:14:26.174Z",
       "archived_by": "Auto (INTSAL/ESTSAL pagato)"
+    },
+    {
+      "quote_code": "37SR",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "830",
+      "ftv_date": "2026-12-10",
+      "ftv_amount": 1874.8,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=12062&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "830",
+          "date": "2026-12-10",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "37sr",
+      "cliente": "Lisac srl",
+      "archived_at": "2026-12-12T08:23:58.943Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "G3F4",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "809",
+      "ftv_date": "2026-12-02",
+      "ftv_amount": 1561.38,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11941&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "809",
+          "date": "2026-12-02",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "g3f4",
+      "cliente": "FILIPPO LORENZET",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "E8PE",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "806",
+      "ftv_date": "2026-12-02",
+      "ftv_amount": 3226.26,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11938&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "806",
+          "date": "2026-12-02",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "e8pe",
+      "cliente": "LUDOVICA VERSARI",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "33X5",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "825",
+      "ftv_date": "2026-12-10",
+      "ftv_amount": 1786.71,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=12057&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "825",
+          "date": "2026-12-10",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "33x5",
+      "cliente": "VARAGO CHIARA",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "O09I",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "812",
+      "ftv_date": "2026-12-02",
+      "ftv_amount": 768.79,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11944&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "812",
+          "date": "2026-12-02",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "o09i",
+      "cliente": "DEBORA CAPACCI",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "K0WP",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "829",
+      "ftv_date": "2026-12-10",
+      "ftv_amount": 1319.89,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=12061&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "829",
+          "date": "2026-12-10",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "k0wp",
+      "cliente": "Alessandro Ronconi",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "S5Y6",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "798",
+      "ftv_date": "2026-12-01",
+      "ftv_amount": 2970.66,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11930&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "798",
+          "date": "2026-12-01",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "s5y6",
+      "cliente": "BALESTRA MARZIA",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "Z5EY",
+      "zona": "romagna",
+      "tipo_lavoro": "esterno",
+      "saldo_code": "ESTSAL",
+      "ftv_number": "654",
+      "ftv_date": "2026-10-12",
+      "ftv_amount": 1515.7,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11568&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "654",
+          "date": "2026-10-12",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Manuale",
+          "codes": [
+            "ESTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "z5ey",
+      "cliente": "ESTETICA SUNFLOWERS SRLS",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "E89O",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "757",
+      "ftv_date": "2026-11-12",
+      "ftv_amount": 1088.89,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11887&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "757",
+          "date": "2026-11-12",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "e89o",
+      "cliente": "MARISA GALLI",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "R46V",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "770",
+      "ftv_date": "2026-11-18",
+      "ftv_amount": 2394.6,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11900&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "770",
+          "date": "2026-11-18",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "r46v",
+      "cliente": "MAURO STEFANO",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "86FK",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "810",
+      "ftv_date": "2026-12-02",
+      "ftv_amount": 1540.99,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11942&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "810",
+          "date": "2026-12-02",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "86fk",
+      "cliente": "DENTAL TREY SRL",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "A7CI",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "608",
+      "ftv_date": "2026-09-28",
+      "ftv_amount": 604.89,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11499&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "608",
+          "date": "2026-09-28",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "a7ci",
+      "cliente": "PAOLO GUERZONI",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "N53U",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "823",
+      "ftv_date": "2026-12-10",
+      "ftv_amount": 3600,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=12055&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "823",
+          "date": "2026-12-10",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "n53u",
+      "cliente": "STUDIO TASINATO GESTIONI IMMOBILIARI SAS",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "K3M2",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "607",
+      "ftv_date": "2026-09-28",
+      "ftv_amount": 1506.89,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11498&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "607",
+          "date": "2026-09-28",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "k3m2",
+      "cliente": "ANDREA GARAVINI",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "Z9VQ",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "618",
+      "ftv_date": "2026-09-30",
+      "ftv_amount": 1374.89,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11528&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "618",
+          "date": "2026-09-30",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "z9vq",
+      "cliente": "MANOJ BRONZATO",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "V6BU",
+      "zona": "romagna",
+      "tipo_lavoro": "esterno",
+      "saldo_code": "ESTSAL",
+      "ftv_number": "506",
+      "ftv_date": "2026-08-08",
+      "ftv_amount": 824.3,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11234&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "506",
+          "date": "2026-08-08",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "ESTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "v6bu",
+      "cliente": "EAT ME SRL",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "37IV",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "766",
+      "ftv_date": "2026-11-18",
+      "ftv_amount": 1854.89,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11896&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "766",
+          "date": "2026-11-18",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "37iv",
+      "cliente": "GRECA SCALI",
+      "archived_at": "2026-12-12T08:23:58.954Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "O0WR",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "819",
+      "ftv_date": "2026-12-09",
+      "ftv_amount": 859.3,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=12044&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "819",
+          "date": "2026-12-09",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "o0wr",
+      "cliente": "Lacinox SRL",
+      "archived_at": "2026-12-12T08:23:58.955Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "Q2YV",
+      "zona": "romagna",
+      "tipo_lavoro": "misto",
+      "saldo_code": "ESTSAL",
+      "ftv_number": "826",
+      "ftv_date": "2026-12-10",
+      "ftv_amount": 1484.89,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=12058&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "826",
+          "date": "2026-12-10",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "ESTSAL"
+          ],
+          "doc_status": "CREATED"
+        },
+        {
+          "number": "663",
+          "date": "2026-10-13",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "q2yv",
+      "cliente": "MASSIMO ROMUALDI",
+      "archived_at": "2026-12-12T08:23:58.955Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "B064",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "767",
+      "ftv_date": "2026-11-18",
+      "ftv_amount": 2564.21,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11897&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "767",
+          "date": "2026-11-18",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "b064",
+      "cliente": "GIADA RAVAIOLI",
+      "archived_at": "2026-12-12T08:23:58.955Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "V4AE",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "797",
+      "ftv_date": "2026-12-01",
+      "ftv_amount": 1814.89,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11929&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "797",
+          "date": "2026-12-01",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "v4ae",
+      "cliente": "BALESTRA MARZIA",
+      "archived_at": "2026-12-12T08:23:58.955Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "V7X1",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "775",
+      "ftv_date": "2026-11-19",
+      "ftv_amount": 1359.49,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11905&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "775",
+          "date": "2026-11-19",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "v7x1",
+      "cliente": "VALENTINA CAVALLUCCI",
+      "archived_at": "2026-12-12T08:23:58.955Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "W3N9",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "429",
+      "ftv_date": "2026-07-09",
+      "ftv_amount": 1172.77,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11073&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "429",
+          "date": "2026-07-09",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "w3n9",
+      "cliente": "MAGNANI SIMONETTA",
+      "archived_at": "2026-12-12T08:23:58.955Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "P917",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "623",
+      "ftv_date": "2026-09-30",
+      "ftv_amount": 1581.14,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11533&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "623",
+          "date": "2026-09-30",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "p917",
+      "cliente": "Luca Tamburini",
+      "archived_at": "2026-12-12T08:23:58.955Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "E18U",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "540",
+      "ftv_date": "2026-08-31",
+      "ftv_amount": 1121.89,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11321&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "540",
+          "date": "2026-08-31",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "e18u",
+      "cliente": "GIULIA PERINI",
+      "archived_at": "2026-12-12T08:23:58.955Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "T3S3",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "348",
+      "ftv_date": "2026-06-16",
+      "ftv_amount": 503.42,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=10872&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "348",
+          "date": "2026-06-16",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "t3s3",
+      "cliente": "CLEMENTINA DALMONTE",
+      "archived_at": "2026-12-12T08:23:58.955Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "Z99T",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "472",
+      "ftv_date": "2026-07-23",
+      "ftv_amount": 8429.35,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11159&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "472",
+          "date": "2026-07-23",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "z99t",
+      "cliente": "DENTAL TREY SRL",
+      "archived_at": "2026-12-12T08:23:58.955Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "I8L6",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "324",
+      "ftv_date": "2026-06-04",
+      "ftv_amount": 3497.89,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=10800&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "324",
+          "date": "2026-06-04",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "i8l6",
+      "cliente": "DILETTA TASSERA",
+      "archived_at": "2026-12-12T08:23:58.955Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "U2JU",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "116",
+      "ftv_date": "2026-03-09",
+      "ftv_amount": 1792.89,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=10252&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "116",
+          "date": "2026-03-09",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "u2ju",
+      "cliente": "DIAMOND ITALY SRL Integrazione",
+      "archived_at": "2026-12-12T08:23:58.955Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "J1J5",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "786",
+      "ftv_date": "2026-11-24",
+      "ftv_amount": 4741.05,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11918&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "786",
+          "date": "2026-11-24",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "j1j5",
+      "cliente": "SAMORANI SAS",
+      "archived_at": "2026-12-12T08:23:58.961Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "S0LJ",
+      "zona": "romagna",
+      "tipo_lavoro": "esterno",
+      "saldo_code": "ESTSAL",
+      "ftv_number": "307",
+      "ftv_date": "2026-05-27",
+      "ftv_amount": 2145.66,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=10709&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "307",
+          "date": "2026-05-27",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "ESTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "s0lj",
+      "cliente": "MICHELE MANCINELLI",
+      "archived_at": "2026-12-12T08:23:58.961Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "80O4",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "787",
+      "ftv_date": "2026-11-25",
+      "ftv_amount": 1705.77,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11919&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "787",
+          "date": "2026-11-25",
+          "source": [
+            "Giobby"
+          ],
+          "method": "Riferimento OC e nominativo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "80o4",
+      "cliente": "Valentina Grassi",
+      "archived_at": "2026-12-12T08:23:58.961Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "57JP",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "247",
+      "ftv_date": "2026-05-06",
+      "ftv_amount": 6002.97,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=10538&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "247",
+          "date": "2026-05-06",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        },
+        {
+          "number": "185",
+          "date": "2026-04-15",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "57jp",
+      "cliente": "ANDRI GREEN BUILDING",
+      "archived_at": "2026-12-12T08:23:58.961Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "P77J",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "234",
+      "ftv_date": "2026-04-29",
+      "ftv_amount": 5067.59,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=10525&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "234",
+          "date": "2026-04-29",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "p77j",
+      "cliente": "FILIPPO SARAGONI",
+      "archived_at": "2026-12-12T08:23:58.961Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "Z4NK",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "387",
+      "ftv_date": "2026-06-30",
+      "ftv_amount": 1320.66,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=10914&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "387",
+          "date": "2026-06-30",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED"
+        }
+      ],
+      "commessa_key": "z4nk",
+      "cliente": "DONATELLA TOSI BRANDI BANDINI",
+      "archived_at": "2026-12-12T08:23:58.961Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "C6DT",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "633",
+      "ftv_date": "2026-09-30",
+      "ftv_amount": 3580,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11545&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "633",
+          "date": "2026-09-30",
+          "source": [
+            "Giobby"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "c6dt",
+      "cliente": "edilarredo",
+      "archived_at": "2026-12-12T08:23:58.961Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "A0MD",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "504",
+      "ftv_date": "2025-11-04",
+      "ftv_amount": 15403.3,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=9465&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "504",
+          "date": "2025-11-04",
+          "source": [
+            "Giobby",
+            "XML"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "a0md",
+      "cliente": "AMADORI PAVIMENTI DI AMADORI DENIS",
+      "archived_at": "2026-12-12T08:23:58.961Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "721G",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "511",
+      "ftv_date": "2025-11-06",
+      "ftv_amount": 2199.89,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=9506&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "511",
+          "date": "2025-11-06",
+          "source": [
+            "Giobby",
+            "XML"
+          ],
+          "method": "intestazione o nominativo + indirizzo",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS"
+        }
+      ],
+      "commessa_key": "721g",
+      "cliente": "Casa e Giardino SRL",
+      "archived_at": "2026-12-12T08:23:58.961Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "05WG",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "447",
+      "ftv_date": "2026-07-16",
+      "ftv_amount": 692.89,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11096&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "447",
+          "date": "2026-07-16",
+          "source": [
+            "Giobby",
+            "XML"
+          ],
+          "method": "Codice nel riferimento OC, cliente e riscontro documentale coincidenti",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED",
+          "oc_number": "159"
+        }
+      ],
+      "commessa_key": "05wg",
+      "cliente": "STEFANIA CAMISA",
+      "archived_at": "2026-12-12T08:23:58.961Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "K94P",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "600",
+      "ftv_date": "2026-09-23",
+      "ftv_amount": 381.4,
+      "doc_status": "CREATED",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11461&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "600",
+          "date": "2026-09-23",
+          "source": [
+            "Giobby",
+            "XML"
+          ],
+          "method": "Codice nel riferimento OC, cliente e riscontro documentale coincidenti",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "CREATED",
+          "oc_number": "334"
+        }
+      ],
+      "commessa_key": "k94p",
+      "cliente": "CLINICA STIFTUNG SRL STP",
+      "archived_at": "2026-12-12T08:23:58.961Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
+    },
+    {
+      "quote_code": "P2UD",
+      "zona": "romagna",
+      "tipo_lavoro": "interno",
+      "saldo_code": "INTSAL",
+      "ftv_number": "659",
+      "ftv_date": "2026-10-12",
+      "ftv_amount": 2371.61,
+      "doc_status": "PAID_STATUS",
+      "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11581&ftrID=c_inv_2_v",
+      "closure_source": "saldo_emesso",
+      "evidence": [
+        {
+          "number": "659",
+          "date": "2026-10-12",
+          "source": [
+            "Giobby",
+            "XML"
+          ],
+          "method": "Codice nel riferimento OC, cliente e riscontro documentale coincidenti",
+          "codes": [
+            "INTSAL"
+          ],
+          "doc_status": "PAID_STATUS",
+          "oc_number": "265"
+        }
+      ],
+      "commessa_key": "p2ud",
+      "cliente": "LUCA GALASSI",
+      "archived_at": "2026-12-12T08:23:58.962Z",
+      "archived_by": "Pulizia saldi verificati 2025–2026"
     }
   ],
   "inventario_rettifiche": {

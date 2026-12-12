@@ -391,14 +391,20 @@
         <select id="gc-agente" style="max-width:190px">
           <option value="all">Tutti i commerciali</option>
         </select>
-        <select id="gc-merce" style="max-width:180px">
+        <select id="gc-merce" style="max-width:210px">
           <option value="all">Merce: tutti</option>
-          <option value="ordinata">Ordinata</option>
-          <option value="in_attesa">In attesa</option>
-          <option value="a_magazzino">A magazzino</option>
-          <option value="consegna_parziale">Consegna parziale</option>
+          <option value="ripristino">Ripristino</option>
+          <option value="in_attesa">In attesa (OC)</option>
+          <option value="ordinata">Ordinata (OdA/OF)</option>
           <option value="in_lavorazione">In lavorazione</option>
-          <option value="consegnata">Consegnata</option>
+          <option value="entrata_parziale">Entrata parziale (EM)</option>
+          <option value="entrata_da_verificare">In magazzino · da verificare (EM)</option>
+          <option value="a_magazzino">In magazzino (EM)</option>
+          <option value="consegna_parziale">Consegna parziale (DDT)</option>
+          <option value="consegna_da_verificare">Consegnata · da verificare (DDT)</option>
+          <option value="consegnata">Consegnata (DDT)</option>
+          <option value="da_verificare">Associazione da verificare</option>
+          <option value="documenti_non_associati">Nessun documento associato</option>
         </select>
         <select id="gc-avanzamento" style="max-width:210px">
           <option value="all">Avanzamento: tutti</option>
@@ -442,6 +448,38 @@
             </thead>
             <tbody id="gc-tbody"></tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- POP-UP ASSOCIAZIONE MANUALE DOCUMENTI MERCE -->
+      <div id="gc-merce-assoc-modal" class="modal hidden" style="position:fixed;left:0;right:0;bottom:0;top:62px;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:1220">
+        <div class="card" style="max-width:780px;width:95%;max-height:86vh;overflow:auto;padding:18px;box-shadow:0 12px 32px rgba(0,0,0,0.35)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <h3 id="gc-ma-title" style="margin:0">🔗 Associa documenti Giobby</h3>
+            <button id="gc-ma-close" type="button" class="btn-ghost" style="font-size:12px;padding:4px 10px">Chiudi</button>
+          </div>
+          <p id="gc-ma-subtitle" class="muted-small" style="margin:6px 0 10px"></p>
+          <div id="gc-ma-manual-box" style="margin-bottom:12px"></div>
+          <div id="gc-ma-candidates-box" style="margin-bottom:12px"></div>
+          <div style="border-top:1px solid var(--border);padding-top:10px">
+            <div style="font-weight:600;margin-bottom:6px">Cerca documento Giobby (OC, OF/OdA, EM, DDT uscita)</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+              <select id="gc-ma-type" style="max-width:140px">
+                <option value="all">Tutti i tipi</option>
+                <option value="OC">OC</option>
+                <option value="OF">OF / OdA</option>
+                <option value="EM">EM</option>
+                <option value="DDT">DDT uscita</option>
+              </select>
+              <input id="gc-ma-query" type="search" placeholder="Numero, cliente, fornitore, riferimento..." style="flex:1;min-width:200px" />
+              <button id="gc-ma-search" type="button" class="btn-primary">Cerca</button>
+            </div>
+            <div id="gc-ma-results" class="muted-small">Inserisci una ricerca e clicca "Cerca".</div>
+          </div>
+          <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="muted-small">Se l'OC è già concluso o non associabile, puoi spostarlo nello Storico AI.</span>
+            <button id="gc-ma-archive" type="button" class="btn-ghost" style="color:#92400e;border-color:#f59e0b">📦 Sposta in Storico</button>
+          </div>
         </div>
       </div>
 
@@ -1578,6 +1616,6 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261209i"></script>
+  <script src="/app.js?v=20261211-storico"></script>
 </body>
 </html>

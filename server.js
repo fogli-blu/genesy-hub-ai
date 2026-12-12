@@ -131,7 +131,10 @@ import {
   setConteggioXRowPriceOverride,
   setConteggioXConflictChoice,
   savePlaudPdfForCommessa,
-  getPlaudPdfFilePath
+  getPlaudPdfFilePath,
+  searchMerceDocsForCommessa,
+  setManualMerceDocLink,
+  archiveGestioneCommessaToStorico
 } from './lib/gestione-commesse.js';
 import { isSupabasePillarReady, sbSelect, sbInsert, sbDelete } from './lib/supabase-genesy-hub.js';
 import { writeJsonAtomic, readJsonRecover } from './lib/safe-json.js';
@@ -1752,6 +1755,30 @@ const server = http.createServer(async (req, res) => {
           'Content-Disposition': `inline; filename="${path.basename(filePath)}"`
         });
         return fs.createReadStream(filePath).pipe(res);
+      }
+
+      if (urlPath === '/api/commerciale/gestione-commesse/search-merce-docs' && req.method === 'GET') {
+        const result = searchMerceDocsForCommessa({
+          q: parsedUrl.searchParams.get('q') || '',
+          docType: parsedUrl.searchParams.get('doc_type') || '',
+          commessaKey: parsedUrl.searchParams.get('commessa_key') || '',
+          limit: Number(parsedUrl.searchParams.get('limit')) || 30
+        }, user, config);
+        return sendJson(res, result.ok ? 200 : 400, result);
+      }
+
+      if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/merce-link') && req.method === 'POST') {
+        const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/merce-link'.length)).trim();
+        const body = await readJsonBody(req);
+        const result = setManualMerceDocLink(code, body || {}, user, config);
+        return sendJson(res, result.ok ? 200 : 400, result);
+      }
+
+      if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/archive-storico') && req.method === 'POST') {
+        const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/archive-storico'.length)).trim();
+        const body = await readJsonBody(req);
+        const result = archiveGestioneCommessaToStorico(code, body || {}, user, config);
+        return sendJson(res, result.ok ? 200 : 400, result);
       }
 
       if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && req.method === 'POST') {
