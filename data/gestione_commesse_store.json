@@ -135,7 +135,24 @@
       },
       "updatedBy": "Fulvio",
       "updatedAt": "2026-12-12T13:42:07.376Z"
+    },
+    "Y78I": {
+      "conteggio_x": {
+        "stato": "no",
+        "inviato_amm": false,
+        "file_path": "C:\\Users\\Magazzino\\Il mio Drive\\drive\\Antigravity\\AI\\data\\conteggi_x\\Conteggio_X_Y78I.ods",
+        "file_name": "Conteggio_X_Y78I.ods",
+        "opened_at": "2026-12-13T15:03:48.049Z",
+        "initial_mtime": 1797174228027.777,
+        "saved_confirmed": false,
+        "cost_overrides": {
+          "garapa decking sez. mm. 19 x 90 x 900 x 1200 fresato doppia femmina": 36.1,
+          "larice lamellare 40 x 60": 1.77
+        }
+      },
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-13T15:03:48.049Z"
     }
   },
-  "updatedAt": "2026-12-12T13:42:07.376Z"
+  "updatedAt": "2026-12-13T15:03:48.050Z"
 }

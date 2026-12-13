@@ -7421,6 +7421,15 @@
       "nota": "EM 170/2026 (Montecuccoli Rappresentanze)",
       "updated_by": "Fulvio",
       "updated_at": "2026-12-09T22:49:27.729Z"
+    },
+    "estaccclipsaccpz01bor": {
+      "codice": "ESTACCCLIPSACCPZ01BOR",
+      "descrizione": "ESTACCCLIPSACCPZ01BOR",
+      "purchasePrice": 0.384,
+      "salesPrice": 0,
+      "note": "FatturaN° 260005866 Protocollo 1120",
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-13T14:36:07.219Z"
     }
   }
 }

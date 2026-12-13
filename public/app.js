@@ -4658,14 +4658,34 @@ async function loadGcConteggioPreview(commessaKey) {
         const originBadge = c.origin_kind
           ? `<span class="${c.origin_kind === 'DDT' ? 'badge-ok' : 'badge-warn'}" style="font-size:10px;padding:1px 4px;border-radius:4px;margin-right:4px">${escapeHtml(c.origin_kind)}</span>`
           : '';
+        const fmtUnit = (v) => {
+          const n = Number(v);
+          if (!Number.isFinite(n)) return '-';
+          return n < 1 && n > 0 ? `${n.toFixed(4)} €` : `${n.toFixed(2)} €`;
+        };
+        const alts = Array.isArray(c.alternatives) ? c.alternatives : [];
+        const altsHtml = alts.length > 0
+          ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">
+              <span class="muted-small" style="font-size:10px">Alternative:</span>
+              ${alts.map(a => {
+                const mprTag = a.kind === 'catalogo_mpr' ? ' · MPR obsoleto' : '';
+                return a.price > 0
+                  ? `<button type="button" class="btn-ghost gc-btn-apply-alt" data-desc="${escapeHtml(c.description)}" data-price="${Number(a.price)}" title="${escapeHtml(a.source || '')} — ${escapeHtml(a.description || '')}" style="font-size:10px;padding:1px 6px;border:1px solid var(--border)">Usa ${a.code ? escapeHtml(a.code) + ' · ' : ''}<strong>${fmtUnit(a.price)}</strong>${mprTag}</button>`
+                  : `<button type="button" class="btn-ghost gc-btn-search-alt" data-desc="${escapeHtml(c.description)}" data-query="${escapeHtml(a.code || a.description || c.description)}" title="${escapeHtml(a.source || '')} (senza prezzo — clicca per cercare fattura)" style="font-size:10px;padding:1px 6px;opacity:0.85">${escapeHtml(a.code || a.description || '')} (0 €${mprTag})</button>`;
+              }).join('')}
+            </div>`
+          : '';
         return `
           <tr>
-            <td>${originBadge}${escapeHtml(c.description)}</td>
+            <td>${originBadge}${escapeHtml(c.description)}${altsHtml}</td>
             <td>${escapeHtml(String(c.qty ?? '-'))}</td>
-            <td>${hasCost ? `<strong>${Number(c.unit_cost).toFixed(2)} €</strong>` : '<span class="badge-err">Mancante</span>'}</td>
+            <td>${hasCost ? `<strong>${fmtUnit(c.unit_cost)}</strong>` : '<span class="badge-err">Mancante</span>'}</td>
             <td>${hasCost ? `<strong>${rowTot.toFixed(2)} €</strong>` : '-'}</td>
             <td class="muted-small">${escapeHtml(c.source || '-')}</td>
-            <td><button type="button" class="btn-ghost gc-btn-find-price" data-desc="${escapeHtml(c.description)}" data-code="${escapeHtml(c.code || '')}" style="font-size:11px;padding:2px 6px">🔍 Cerca</button></td>
+            <td style="white-space:nowrap">
+              <button type="button" class="btn-ghost gc-btn-find-price" data-source="listino" data-desc="${escapeHtml(c.description)}" data-code="${escapeHtml(c.code || '')}" style="font-size:11px;padding:2px 6px" title="Cerca nel Listino Inventario">📦 Listino</button>
+              <button type="button" class="btn-ghost gc-btn-find-price" data-source="fatture" data-desc="${escapeHtml(c.description)}" data-code="${escapeHtml(c.code || '')}" style="font-size:11px;padding:2px 6px" title="Cerca nelle Fatture di Acquisto">🔍 Fattura</button>
+            </td>
           </tr>
         `;
       }).join('');
@@ -4684,13 +4704,67 @@ async function loadGcConteggioPreview(commessaKey) {
         totBar.innerHTML = totRicavi > 0
           ? `Vendita (OC): <strong>${totRicavi.toFixed(2)} €</strong> · Costi materiali: <strong>${totCosti.toFixed(2)} €</strong> · Differenza (escl. posa): <strong>${marg.toFixed(2)} €</strong>`
           : `Totale costi materiali (escl. posa): <strong>${totCosti.toFixed(2)} €</strong>`;
+        const deduped = Array.isArray(d.deduped_items) ? d.deduped_items : [];
+        let ddEl = document.getElementById('gc-cx-deduped-box');
+        if (!ddEl && totBar.parentNode) {
+          ddEl = document.createElement('div');
+          ddEl.id = 'gc-cx-deduped-box';
+          totBar.insertAdjacentElement('afterend', ddEl);
+        }
+        if (ddEl) {
+          if (deduped.length > 0) {
+            ddEl.innerHTML = `
+              <details style="margin-top:6px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:11px">
+                <summary style="cursor:pointer"><strong>🛡️ ${deduped.length} voce/i già coperta/e da altro documento (evitato doppio conteggio)</strong></summary>
+                <ul style="margin:6px 0 0 16px;padding:0">
+                  ${deduped.map(x => `<li><strong>${escapeHtml(x.description || '-')}</strong> (${escapeHtml(String(x.qty ?? '-'))}) — <em>${escapeHtml(x.source || '')}</em>: ${escapeHtml(x.reason || '')}</li>`).join('')}
+                </ul>
+              </details>
+            `;
+          } else {
+            ddEl.innerHTML = '';
+          }
+        }
       }
 
       tbody.querySelectorAll('.gc-btn-find-price').forEach(btn => {
         btn.addEventListener('click', () => {
+          const src = btn.dataset.source || 'all';
           gcPriceTarget = { kind: 'cost', description: btn.dataset.desc, code: btn.dataset.code || '' };
           if ($('#gc-price-query')) $('#gc-price-query').value = btn.dataset.desc;
-          if ($('#gc-price-target-label')) $('#gc-price-target-label').innerHTML = `Target: <strong>${escapeHtml(btn.dataset.desc)}</strong>`;
+          if ($('#gc-price-source')) $('#gc-price-source').value = src;
+          if ($('#gc-price-supplier')) $('#gc-price-supplier').value = '';
+          const lbl = src === 'listino' ? 'Ricerca in Listino Inventario' : (src === 'fatture' ? 'Ricerca Fattura' : 'Target');
+          if ($('#gc-price-target-label')) $('#gc-price-target-label').innerHTML = `${lbl} per: <strong>${escapeHtml(btn.dataset.desc)}</strong>`;
+          runGcPriceSearch();
+        });
+      });
+
+      tbody.querySelectorAll('.gc-btn-apply-alt').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!gcPopupCommessa) return;
+          const saveRes = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(gcPopupCommessa.commessa_key)}/conteggio-x/set-price`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              kind: 'cost',
+              description: btn.dataset.desc,
+              price: Number(btn.dataset.price || 0)
+            })
+          });
+          if (saveRes.ok) {
+            gcForceExcelRefresh = true;
+            await loadGcConteggioPreview(gcPopupCommessa.commessa_key);
+          }
+        });
+      });
+
+      tbody.querySelectorAll('.gc-btn-search-alt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          gcPriceTarget = { kind: 'cost', description: btn.dataset.desc, code: '' };
+          if ($('#gc-price-query')) $('#gc-price-query').value = btn.dataset.query || btn.dataset.desc;
+          if ($('#gc-price-source')) $('#gc-price-source').value = 'fatture';
+          if ($('#gc-price-target-label')) $('#gc-price-target-label').innerHTML = `Ricerca fattura per: <strong>${escapeHtml(btn.dataset.desc)}</strong>`;
           runGcPriceSearch();
         });
       });
@@ -4734,20 +4808,56 @@ async function runGcPriceSearch() {
       return;
     }
     const res = d.results || [];
+    const suggested = Array.isArray(d.suggested_categories) ? d.suggested_categories : [];
+    const lblEl = $('#gc-price-target-label');
+    if (lblEl) {
+      const baseLbl = gcPriceTarget
+        ? `Target: <strong>${escapeHtml(gcPriceTarget.description)}</strong>`
+        : '';
+      const chipsHtml = suggested.length > 0
+        ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">
+            <span class="muted-small" style="font-size:11px">💡 Categoria suggerita:</span>
+            ${suggested.map(s => `<button type="button" class="btn-ghost gc-btn-suggest-term" data-term="${escapeHtml(s.terms?.[0] || s.category)}" title="${escapeHtml(s.reason || '')}" style="font-size:11px;padding:1px 7px;border:1px solid var(--border)"><strong>${escapeHtml(s.category)}</strong></button>`).join('')}
+          </div>`
+        : '';
+      lblEl.innerHTML = `${baseLbl}${chipsHtml}`;
+      lblEl.querySelectorAll('.gc-btn-suggest-term').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if ($('#gc-price-query')) $('#gc-price-query').value = btn.dataset.term || '';
+          if ($('#gc-price-source')) $('#gc-price-source').value = 'listino';
+          runGcPriceSearch();
+        });
+      });
+    }
     if (!res.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="muted-small">Nessun risultato trovato. Prova a rimuovere qualche parola o cambiare fornitore.</td></tr>';
+      const msg = supplier
+        ? `Nessun risultato trovato per il fornitore "${escapeHtml(supplier)}". Prova a selezionare "Tutti i fornitori".`
+        : 'Nessun risultato trovato. Prova a rimuovere qualche parola o cambiare fornitore.';
+      tbody.innerHTML = `<tr><td colspan="6" class="muted-small">${msg}</td></tr>`;
       return;
     }
-    tbody.innerHTML = res.map(r => `
+    tbody.innerHTML = res.map(r => {
+      const pNum = Number(r.price || 0);
+      const pTxt = pNum > 0
+        ? (pNum < 1 ? `${pNum.toFixed(4)} €` : `${pNum.toFixed(2)} €`)
+        : (r.giobby_url ? 'Apri fatt. ↗' : '0.00 €');
+      const srcLabel = `${escapeHtml(r.source || '')} ${r.doc_number ? `#${escapeHtml(r.doc_number)}` : ''}`;
+      const srcHtml = r.giobby_url
+        ? `<a href="${escapeHtml(r.giobby_url)}" target="_blank" rel="noopener">${srcLabel} ↗</a>`
+        : srcLabel;
+      return `
       <tr>
         <td>${escapeHtml(r.supplier || '-')}</td>
-        <td>${escapeHtml(r.source || '')} ${r.doc_number ? `#${escapeHtml(r.doc_number)}` : ''}</td>
+        <td>${srcHtml}</td>
         <td>${escapeHtml(r.doc_date || '-')}</td>
         <td>${escapeHtml(r.description || '-')}</td>
-        <td><strong>${Number(r.price || 0).toFixed(2)} €</strong></td>
-        <td>${gcPriceTarget ? `<button type="button" class="btn-primary gc-btn-apply-price" data-price="${Number(r.price || 0)}" style="font-size:11px;padding:2px 6px">Usa</button>` : ''}</td>
-      </tr>
-    `).join('');
+        <td><strong>${pTxt}</strong></td>
+        <td style="white-space:nowrap">
+          ${gcPriceTarget ? `<button type="button" class="btn-primary gc-btn-apply-price" data-price="${pNum}" style="font-size:11px;padding:2px 6px">Usa</button>` : ''}
+          ${gcPriceTarget && pNum > 0 ? `<button type="button" class="btn-ghost gc-btn-extract-g26" data-code="${escapeHtml(r.code || '')}" data-desc="${escapeHtml(r.description || '')}" data-price="${pNum}" data-source="${escapeHtml(r.source || '')}" style="font-size:11px;padding:2px 6px;margin-left:3px" title="Salva in Magazzino & Listini (pronto per G26 / Giobby) e applica alla commessa">＋ Estrai in G26</button>` : ''}
+        </td>
+      </tr>`;
+    }).join('');
 
     tbody.querySelectorAll('.gc-btn-apply-price').forEach(btn => {
       btn.addEventListener('click', async () => {
@@ -4765,6 +4875,51 @@ async function runGcPriceSearch() {
         if (saveRes.ok) {
           gcForceExcelRefresh = true;
           await loadGcConteggioPreview(gcPopupCommessa.commessa_key);
+        }
+      });
+    });
+
+    tbody.querySelectorAll('.gc-btn-extract-g26').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!gcPopupCommessa || !gcPriceTarget) return;
+        const priceVal = Number(btn.dataset.price || 0);
+        const codeVal = btn.dataset.code || '';
+        const descVal = btn.dataset.desc || gcPriceTarget.description || '';
+        const srcVal = btn.dataset.source || '';
+        btn.disabled = true;
+        btn.textContent = '⏳...';
+        try {
+          const mlRes = await api('/api/hub/magazzino-listini/concilia', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              codice: codeVal,
+              descrizione: descVal,
+              purchase_price: priceVal,
+              note: `Estratto da Conteggio X (${gcPopupCommessa.commessa_key}) verso G26 — origine: ${srcVal}`,
+              sync_giobby: false
+            })
+          });
+          if (!mlRes.ok) {
+            alert(mlRes.error || 'Errore salvataggio in Magazzino & Listini.');
+            return;
+          }
+          const saveRes = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(gcPopupCommessa.commessa_key)}/conteggio-x/set-price`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              kind: gcPriceTarget.kind || 'cost',
+              description: gcPriceTarget.description,
+              price: priceVal
+            })
+          });
+          if (saveRes.ok) {
+            gcForceExcelRefresh = true;
+            await loadGcConteggioPreview(gcPopupCommessa.commessa_key);
+          }
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '＋ Estrai in G26';
         }
       });
     });
@@ -6925,6 +7080,17 @@ function openMlConciliaModal(it) {
   $('#ml-conc-title').textContent = `Concilia: ${it.codice ? it.codice + ' — ' : ''}${it.descrizione}`;
   $('#ml-conc-code').value = it.codice || '';
   $('#ml-conc-desc').value = it.descrizione || '';
+  const mags = String(it.magazzini || '').split(',').map(s => s.trim()).filter(Boolean);
+  const infoEl = $('#ml-conc-warehouses-info');
+  if (infoEl) {
+    infoEl.innerHTML = mags.length > 0
+      ? `Presente in magazzino: <strong>${escapeHtml(mags.join(', '))}</strong>${mags.length > 1 ? ' (il prezzo si applica al codice prodotto su tutti i magazzini elencati)' : ''}`
+      : 'Magazzino non rilevato su Giobby';
+  }
+  const stSel = $('#ml-conc-storage');
+  if (stSel) {
+    stSel.value = mags.length === 1 ? mags[0] : (mags.includes('G26') ? 'G26' : (mags[0] || ''));
+  }
   $('#ml-conc-buy').value = it.prezzo_conciliato > 0 ? it.prezzo_conciliato : (it.prezzo_giobby > 0 ? it.prezzo_giobby : '');
   $('#ml-conc-sell').value = it.prezzo_vendita > 0 ? it.prezzo_vendita : '';
   $('#ml-conc-note').value = '';
@@ -6983,20 +7149,29 @@ async function loadMagazzinoListini() {
       return;
     }
     tbody.innerHTML = '';
+    const fmtUnitMl = (v) => {
+      const n = Number(v) || 0;
+      if (n <= 0) return '-';
+      return n < 1 ? `€ ${n.toFixed(4).replace('.', ',')}` : fmtEur(n);
+    };
     if (grid) grid.innerHTML = '';
     for (const it of items) {
       const tr = document.createElement('tr');
+      const prodUrl = it.codice ? `https://app.giobby.com/Giobby00554/company/Material.xhtml?id=${encodeURIComponent(String(it.codice).trim())}` : '';
+      const codeHtml = prodUrl
+        ? `<a href="${escapeHtml(prodUrl)}" target="_blank" rel="noopener" title="Apri scheda prodotto su Giobby" style="color:inherit;text-decoration:underline dotted"><code>${escapeHtml(it.codice)}</code> ↗</a>`
+        : `<code>${escapeHtml(it.codice || '-')}</code>`;
       if (isMarkup) {
         const basePrice = it.prezzo_conciliato > 0 ? it.prezzo_conciliato : it.prezzo_giobby;
         const listPrice = basePrice > 0 ? Math.round(basePrice * markup * 100) / 100 : 0;
         const margin = basePrice > 0 ? Math.round((listPrice - basePrice) * 100) / 100 : 0;
         tr.innerHTML = `
-          <td><code>${escapeHtml(it.codice || '-')}</code></td>
+          <td>${codeHtml}</td>
           <td><strong>${escapeHtml(it.descrizione)}</strong></td>
           <td><span class="muted-small">${escapeHtml(it.categoria || '-')} · ${escapeHtml(it.fornitore || '-')}</span></td>
           <td>${escapeHtml(it.magazzini || '-')}</td>
           <td><strong>${it.giacenza_giobby}</strong> ${escapeHtml(it.um)}</td>
-          <td>${basePrice > 0 ? fmtEur(basePrice) : '-'}</td>
+          <td>${basePrice > 0 ? fmtUnitMl(basePrice) : '-'}</td>
           <td class="pos"><strong>${listPrice > 0 ? fmtEur(listPrice) : '-'}</strong></td>
           <td>${margin > 0 ? fmtEur(margin) : '-'}</td>
           <td>${fmtEur(it.valore_stimato)}</td>
@@ -7008,13 +7183,13 @@ async function loadMagazzinoListini() {
           ? `${it.diff_prezzo >= 0 ? '+' : ''}${fmtEur(it.diff_prezzo)} (${it.diff_prezzo_pct >= 0 ? '+' : ''}${it.diff_prezzo_pct}%)`
           : '-';
         tr.innerHTML = `
-          <td><code>${escapeHtml(it.codice || '-')}</code></td>
+          <td>${codeHtml}</td>
           <td><strong>${escapeHtml(it.descrizione)}</strong></td>
           <td><span class="muted-small">${escapeHtml(it.categoria || '-')} · ${escapeHtml(it.fornitore || '-')}</span></td>
           <td>${escapeHtml(it.magazzini || '-')}</td>
           <td><strong>${it.giacenza_giobby}</strong> ${escapeHtml(it.um)}</td>
-          <td>${it.prezzo_giobby > 0 ? fmtEur(it.prezzo_giobby) : '-'}</td>
-          <td>${it.prezzo_conciliato > 0 ? fmtEur(it.prezzo_conciliato) : '-'}</td>
+          <td>${it.prezzo_giobby > 0 ? fmtUnitMl(it.prezzo_giobby) : '-'}</td>
+          <td>${it.prezzo_conciliato > 0 ? fmtUnitMl(it.prezzo_conciliato) : '-'}</td>
           <td class="${Math.abs(it.diff_prezzo_pct) >= 1 ? (it.diff_prezzo > 0 ? 'neg' : 'pos') : ''}">${diffTxt}</td>
           <td>${fmtEur(it.valore_stimato)}</td>
           <td>${ML_STATE_BADGE[it.stato_prezzo] || escapeHtml(it.stato_prezzo)}</td>
@@ -7109,6 +7284,7 @@ $('#ml-conc-form')?.addEventListener('submit', async (e) => {
         descrizione: $('#ml-conc-desc').value,
         purchase_price: Number($('#ml-conc-buy').value),
         sales_price: $('#ml-conc-sell').value ? Number($('#ml-conc-sell').value) : 0,
+        storage: $('#ml-conc-storage')?.value || '',
         note: $('#ml-conc-note').value.trim()
       })
     });
