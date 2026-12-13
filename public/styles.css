@@ -1724,3 +1724,41 @@ a:hover {
 a:visited {
   color: #a5b4fc;
 }
+
+/* Contrasto badge, pill, menu e link su tema chiaro */
+:root[data-theme="light"] .pill-user {
+  background: #dbeafe;
+  border-color: #2563eb;
+  color: #1e3a8a;
+  font-weight: 600;
+}
+:root[data-theme="light"] .pill-ok {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #14532d;
+  font-weight: 600;
+}
+:root[data-theme="light"] .pill-warn {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #78350f;
+  font-weight: 600;
+}
+:root[data-theme="light"] .badge-ok { color: #15803d; font-weight: 600; }
+:root[data-theme="light"] .badge-warn { color: #b45309; font-weight: 600; }
+:root[data-theme="light"] .badge-err { color: #b91c1c; font-weight: 600; }
+:root[data-theme="light"] .nav-dept-dropdown {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+:root[data-theme="light"] a {
+  color: #1d4ed8;
+  text-decoration-color: rgba(29, 78, 216, 0.45);
+}
+:root[data-theme="light"] a:hover {
+  color: #1e3a8a;
+}
+:root[data-theme="light"] a:visited {
+  color: #4338ca;
+}

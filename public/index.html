@@ -343,43 +343,262 @@
 
     <!-- VIEW: STATISTICHE GENESY -->
     <section id="view-genesy-stats" class="pillar-view hidden">
-      <div class="toolbar" style="flex-wrap:wrap">
-        <select id="gstats-sede" style="max-width:160px">
+      <div class="toolbar" style="flex-wrap:wrap;gap:6px;margin-bottom:8px" id="gstats-mode-tabs">
+        <button type="button" class="btn-primary gstats-mode-btn" data-mode="overview">📊 Riepilogo Genesy</button>
+        <button type="button" class="btn-ghost gstats-mode-btn" data-mode="bdgt_zona">📍 Bdgt per Zona</button>
+        <button type="button" class="btn-ghost gstats-mode-btn" data-mode="bdgt_prodotto">🪵 Bdgt per Prodotto</button>
+        <button type="button" class="btn-ghost gstats-mode-btn" data-mode="bdgt_contatto">📣 Bdgt per Contatto</button>
+        <button type="button" class="btn-ghost gstats-mode-btn" data-mode="bdgt_conversioni">🎯 Bdgt Conversioni</button>
+        <button type="button" class="btn-ghost gstats-mode-btn" data-mode="assistente_chiusura">🔥 Assistente Chiusura</button>
+        <button type="button" class="btn-ghost gstats-mode-btn" data-mode="concorrenza_zone">⚔️ Concorrenza Zone</button>
+      </div>
+      <div class="toolbar" style="flex-wrap:wrap;gap:8px">
+        <input id="gstats-q" type="search" placeholder="Cerca cliente, codice, zona, materiale..." style="min-width:210px;max-width:260px" title="Ricerca testuale libera" />
+        <select id="gstats-sede" style="max-width:145px">
           <option value="romagna">Sede Romagna</option>
           <option value="bologna">Sede Bologna</option>
         </select>
-        <input id="gstats-from" type="date" style="max-width:160px" title="Da data" />
-        <input id="gstats-to" type="date" style="max-width:160px" title="A data" />
-        <button id="gstats-refresh" class="btn-primary" type="button">Carica Statistiche</button>
+        <select id="gstats-year" style="max-width:110px" title="Anno">
+          <option value="all">Tutti gli anni</option>
+        </select>
+        <input id="gstats-from" type="date" style="max-width:145px" title="Da data" />
+        <input id="gstats-to" type="date" style="max-width:145px" title="A data" />
+        <select id="gstats-agent" style="max-width:170px" title="Venditore">
+          <option value="all">Tutti i venditori</option>
+        </select>
+        <select id="gstats-zone" style="max-width:170px" title="Comune / Zona">
+          <option value="all">Tutte le zone</option>
+        </select>
+        <select id="gstats-material" style="max-width:170px" title="Materiale">
+          <option value="all">Tutti i materiali</option>
+        </select>
+        <select id="gstats-contact" style="max-width:170px" title="Origine contatto">
+          <option value="all">Tutte le origini</option>
+        </select>
+        <select id="gstats-status" style="max-width:130px" title="Stato">
+          <option value="all">Tutti gli stati</option>
+          <option value="chiuso">Chiusi / Venduti</option>
+          <option value="aperto">Aperti</option>
+          <option value="perso">Persi</option>
+        </select>
+        <select id="gstats-groupby" style="max-width:185px" title="Raggruppa per">
+          <option value="">Raggruppa: Automatico</option>
+          <option value="agent">Venditore</option>
+          <option value="zone">Comune / Zona</option>
+          <option value="material">Materiale</option>
+          <option value="contact">Origine Contatto</option>
+          <option value="month">Mese</option>
+          <option value="job_type">Tipo Lavoro</option>
+          <option value="status">Stato Dettagliato</option>
+          <option value="agent_month">Venditore × Mese</option>
+          <option value="zone_month">Zona × Mese</option>
+          <option value="material_agent">Materiale × Venditore</option>
+          <option value="contact_agent">Contatto × Venditore</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer">
+          <input type="checkbox" id="gstats-decking" /> Solo Decking
+        </label>
+        <button id="gstats-refresh" class="btn-primary" type="button">Applica</button>
+        <button id="gstats-reset" class="btn-ghost" type="button">Reset</button>
+        <button id="gstats-export" class="btn-ghost" type="button">📥 Excel</button>
+        <button id="gstats-print" class="btn-ghost" type="button" title="Stampa solo le tabelle con la spunta">🖨️ Stampa selezionate</button>
+        <button id="gstats-ai-analysis" class="btn-primary" type="button" title="Invia i filtri correnti all'Assistente AI per un'analisi concettuale con consigli operativi">🤖 Analisi AI</button>
       </div>
+      <div id="gstats-active-info" class="muted-small" style="margin:6px 0 8px 0"></div>
       <div id="gstats-summary" class="summary-cards"></div>
-      <div class="two-col">
-        <div class="card">
-          <h3>Classifica per Agente</h3>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Agente</th><th>Prev.</th><th>Chiusi</th><th>Conv. %</th><th>Chiuso €</th></tr></thead>
-              <tbody id="gstats-agents"></tbody>
-            </table>
-          </div>
+
+      <div id="gstats-primary-card" class="card gstats-printable-card" style="margin-top:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0">
+            <input type="checkbox" class="gstats-print-check" />
+            <h3 id="gstats-primary-title" style="margin:0">Dettaglio Report</h3>
+          </label>
+          <button type="button" class="btn-ghost gstats-print-one" style="padding:3px 9px;font-size:12px" title="Stampa solo questa tabella">🖨️ Stampa</button>
         </div>
-        <div class="card">
-          <h3>Andamento Mensile</h3>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Mese</th><th>Prev.</th><th>Chiusi</th><th>Preventivato €</th><th>Chiuso €</th></tr></thead>
-              <tbody id="gstats-months"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-      <div class="card" style="margin-top:14px">
-        <h3>Zone Principali</h3>
         <div class="table-wrap">
           <table class="data-table">
-            <thead><tr><th>Zona</th><th>Preventivi</th><th>Chiusi</th><th>Valore Chiuso €</th></tr></thead>
-            <tbody id="gstats-zones"></tbody>
+            <thead>
+              <tr>
+                <th id="gstats-primary-col">Voce</th>
+                <th>Prev. (n)</th>
+                <th>Preventivato €</th>
+                <th>Chiusi (n)</th>
+                <th>Chiuso €</th>
+                <th>Aperti (n)</th>
+                <th>Aperto €</th>
+                <th>Persi (n)</th>
+                <th>Perso €</th>
+                <th>Conv. % (n)</th>
+                <th>Conv. % (€)</th>
+                <th>Quota €</th>
+                <th>Ticket Medio</th>
+              </tr>
+            </thead>
+            <tbody id="gstats-primary-body"></tbody>
           </table>
+        </div>
+      </div>
+
+      <div id="gstats-chiusura-panel" class="hidden" style="margin-top:12px">
+        <div id="gstats-chiusura-list" style="display:grid;gap:10px"></div>
+      </div>
+
+      <div id="appnote-modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px">
+        <div class="card" style="width:100%;max-width:560px;padding:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+            <h3 id="appnote-modal-title" style="margin:0">🎙️ Appuntamento / Nota Vocale</h3>
+            <button id="appnote-close" type="button" class="btn-ghost" style="padding:3px 9px">✕</button>
+          </div>
+          <p class="muted-small" style="margin:0 0 10px 0">
+            <strong>Consigliato per appuntamenti lunghi:</strong> usa la trascrizione gratuita del telefono (iPhone <em>Memo Vocali</em>, Android <em>Registratore</em> / <em>Pixel</em>, o <em>Plaud</em>) e carica il file <strong>.txt</strong> o incolla il testo qui sotto. Supporta anche incontri di più ore in modo veloce ed economico.
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+            <button id="appnote-rec-btn" type="button" class="btn-primary">🎙️ Registra nota rapida</button>
+            <span id="appnote-rec-status" class="muted-small"></span>
+          </div>
+          <div style="margin-bottom:10px">
+            <label class="muted-small" style="display:block;margin-bottom:4px">📎 Carica file audio (.m4a, .mp3, .wav, .ogg) o trascrizione (.txt, .md)</label>
+            <input id="appnote-file" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.txt,.md" />
+          </div>
+          <div style="margin-bottom:10px">
+            <label class="muted-small" style="display:block;margin-bottom:4px">✍️ Oppure incolla appunti / trascrizione Plaud</label>
+            <textarea id="appnote-text" rows="5" style="width:100%" placeholder="Incolla qui cosa è emerso dall'appuntamento..."></textarea>
+          </div>
+          <div id="appnote-status" class="muted-small" style="margin-bottom:10px"></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button id="appnote-cancel" type="button" class="btn-ghost">Annulla</button>
+            <button id="appnote-submit" type="button" class="btn-primary">✨ Analizza e collega</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="gstats-concorrenza-panel" class="hidden" style="margin-top:12px">
+        <div class="card gstats-printable-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0">
+              <input type="checkbox" class="gstats-print-check" />
+              <h3 style="margin:0">Pressione Competitiva per Zona</h3>
+            </label>
+            <button type="button" class="btn-ghost gstats-print-one" style="padding:3px 9px;font-size:12px" title="Stampa solo questa tabella">🖨️ Stampa</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Zona</th>
+                  <th>Abitanti</th>
+                  <th>Chiuso €/1k ab.</th>
+                  <th>Pressione</th>
+                  <th>Definiti</th>
+                  <th>Persi (n / %)</th>
+                  <th>Perso € (%)</th>
+                  <th>Ticket Chiuso</th>
+                  <th>Ticket Perso</th>
+                  <th>Gap (P/C)</th>
+                  <th>Mat. più perso</th>
+                  <th>Canale più perso</th>
+                  <th>Concorrenti Mappati / Perdite</th>
+                  <th>Cerca online</th>
+                </tr>
+              </thead>
+              <tbody id="gstats-concorrenza-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <h3 style="margin:0 0 8px 0">Anagrafica Concorrenti di Zona (incrociata con le perdite)</h3>
+          <div class="toolbar" style="flex-wrap:wrap;gap:6px;margin-bottom:10px">
+            <input id="cz-comp-name" type="text" placeholder="Nome concorrente..." style="min-width:170px" />
+            <input id="cz-comp-zone" type="text" placeholder="Comune sede (es. RIMINI)" style="max-width:160px" />
+            <input id="cz-comp-areas" type="text" placeholder="Zone coperte (virgola)" style="min-width:170px" />
+            <input id="cz-comp-spec" type="text" placeholder="Specialità (PARQUET,DECKING)" style="min-width:175px" />
+            <input id="cz-comp-url" type="text" placeholder="Sito web (opz.)" style="min-width:150px" />
+            <input id="cz-comp-notes" type="text" placeholder="Note (opz.)" style="min-width:150px" />
+            <button id="cz-comp-add" type="button" class="btn-primary">➕ Aggiungi</button>
+          </div>
+          <div id="cz-comp-list" class="muted-small"></div>
+        </div>
+      </div>
+
+      <div id="gstats-overview-panels">
+        <div class="two-col" style="margin-top:14px">
+          <div class="card gstats-printable-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0">
+                <input type="checkbox" class="gstats-print-check" />
+                <h3 style="margin:0">Classifica per Venditore</h3>
+              </label>
+              <button type="button" class="btn-ghost gstats-print-one" style="padding:3px 9px;font-size:12px" title="Stampa solo questa tabella">🖨️ Stampa</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Venditore</th><th>Prev.</th><th>Chiusi</th><th>Persi</th><th>Conv. % (n / €)</th><th>Chiuso €</th></tr></thead>
+                <tbody id="gstats-agents"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card gstats-printable-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0">
+                <input type="checkbox" class="gstats-print-check" />
+                <h3 style="margin:0">Andamento Mensile</h3>
+              </label>
+              <button type="button" class="btn-ghost gstats-print-one" style="padding:3px 9px;font-size:12px" title="Stampa solo questa tabella">🖨️ Stampa</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Mese</th><th>Prev.</th><th>Chiusi</th><th>Preventivato €</th><th>Chiuso €</th><th>Conv. % (€)</th></tr></thead>
+                <tbody id="gstats-months"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="two-col" style="margin-top:14px">
+          <div class="card gstats-printable-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0">
+                <input type="checkbox" class="gstats-print-check" />
+                <h3 style="margin:0">Zone / Comuni Principali</h3>
+              </label>
+              <button type="button" class="btn-ghost gstats-print-one" style="padding:3px 9px;font-size:12px" title="Stampa solo questa tabella">🖨️ Stampa</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Zona</th><th>Prev.</th><th>Chiusi</th><th>Persi</th><th>Chiuso €</th></tr></thead>
+                <tbody id="gstats-zones"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card gstats-printable-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0">
+                <input type="checkbox" class="gstats-print-check" />
+                <h3 style="margin:0">Materiali Venduti</h3>
+              </label>
+              <button type="button" class="btn-ghost gstats-print-one" style="padding:3px 9px;font-size:12px" title="Stampa solo questa tabella">🖨️ Stampa</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Materiale</th><th>Prev.</th><th>Chiusi</th><th>Chiuso €</th><th>Quota %</th></tr></thead>
+                <tbody id="gstats-materials"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="card gstats-printable-card" style="margin-top:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0">
+              <input type="checkbox" class="gstats-print-check" />
+              <h3 style="margin:0">Origine Contatti</h3>
+            </label>
+            <button type="button" class="btn-ghost gstats-print-one" style="padding:3px 9px;font-size:12px" title="Stampa solo questa tabella">🖨️ Stampa</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Origine</th><th>Prev.</th><th>Chiusi</th><th>Persi</th><th>Preventivato €</th><th>Chiuso €</th><th>Conv. % (€)</th></tr></thead>
+              <tbody id="gstats-contacts"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>

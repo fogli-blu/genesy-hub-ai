@@ -3748,59 +3748,821 @@ $('#scad-form')?.addEventListener('submit', async (e) => {
   loadScadenze();
 });
 
-async function loadGenesyStats() {
-  const sede = $('#gstats-sede').value;
-  const from = $('#gstats-from').value;
-  const to = $('#gstats-to').value;
-  $('#gstats-summary').innerHTML = '<div class="muted-small">Caricamento statistiche da Genesy...</div>';
+let gstatsCurrentMode = 'overview';
+
+function gstatsPopulateSelect(el, items, defaultLabel, currentVal) {
+  if (!el) return;
+  const keep = currentVal && currentVal !== 'all' ? currentVal : 'all';
+  const opts = [`<option value="all">${escapeHtml(defaultLabel)}</option>`];
+  for (const it of (items || [])) {
+    const sel = String(it) === String(keep) ? ' selected' : '';
+    opts.push(`<option value="${escapeHtml(it)}"${sel}>${escapeHtml(it)}</option>`);
+  }
+  el.innerHTML = opts.join('');
+}
+
+function gstatsBuildQueryParams() {
+  const params = new URLSearchParams();
+  params.set('sede', $('#gstats-sede')?.value || 'romagna');
+  params.set('mode', gstatsCurrentMode || 'overview');
+  const year = $('#gstats-year')?.value || 'all';
+  const from = $('#gstats-from')?.value || '';
+  const to = $('#gstats-to')?.value || '';
+  const agent = $('#gstats-agent')?.value || 'all';
+  const zone = $('#gstats-zone')?.value || 'all';
+  const material = $('#gstats-material')?.value || 'all';
+  const contact = $('#gstats-contact')?.value || 'all';
+  const status = $('#gstats-status')?.value || 'all';
+  const groupBy = $('#gstats-groupby')?.value || '';
+  const decking = $('#gstats-decking')?.checked ? '1' : '';
+  const q = String($('#gstats-q')?.value || '').trim();
+  if (q) params.set('q', q);
+  if (year && year !== 'all') params.set('year', year);
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
+  if (agent && agent !== 'all') params.set('agent', agent);
+  if (zone && zone !== 'all') params.set('zone', zone);
+  if (material && material !== 'all') params.set('material', material);
+  if (contact && contact !== 'all') params.set('contact', contact);
+  if (status && status !== 'all') params.set('status', status);
+  if (groupBy) params.set('groupBy', groupBy);
+  if (decking) params.set('decking_only', '1');
+  return params;
+}
+
+const GSTATS_MODE_TITLES = {
+  overview: 'Riepilogo Generale Genesy',
+  bdgt_zona: 'Bdgt per Zona (Comuni / Mese)',
+  bdgt_prodotto: 'Bdgt per Prodotto / Materiale',
+  bdgt_contatto: 'Bdgt per Origine Contatto',
+  bdgt_conversioni: 'Bdgt Conversioni & Analisi Ritmo',
+  assistente_chiusura: 'Assistente Chiusura (Preventivi Aperti)',
+  concorrenza_zone: 'Concorrenza & Pressione Zone'
+};
+
+const GSTATS_DIM_LABELS = {
+  agent: 'Venditore',
+  zone: 'Comune / Zona',
+  material: 'Materiale',
+  contact: 'Origine Contatto',
+  month: 'Mese',
+  job_type: 'Tipo Lavoro',
+  status: 'Stato',
+  agent_month: 'Venditore × Mese',
+  zone_month: 'Zona × Mese',
+  material_agent: 'Materiale × Venditore',
+  contact_agent: 'Contatto × Venditore'
+};
+
+async function loadAssistenteChiusura() {
+  const params = gstatsBuildQueryParams();
+  const sumEl = $('#gstats-summary');
+  const listEl = $('#gstats-chiusura-list');
+  const primaryCard = $('#gstats-primary-card');
+  const ovPanels = $('#gstats-overview-panels');
+  const chPanel = $('#gstats-chiusura-panel');
+  if (primaryCard) primaryCard.classList.add('hidden');
+  if (ovPanels) ovPanels.style.display = 'none';
+  if (chPanel) chPanel.classList.remove('hidden');
+  if (sumEl) sumEl.innerHTML = '<div class="muted-small">Analisi preventivi aperti e priorità di chiusura...</div>';
+  if (listEl) listEl.innerHTML = '';
+
   try {
-    const d = await api(`/api/genesy/stats?sede=${encodeURIComponent(sede)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+    const d = await api(`/api/genesy/stats/assistente-chiusura?${params.toString()}`);
+    if (!d.ok) {
+      if (sumEl) sumEl.innerHTML = `<div class="error-msg">${escapeHtml(d.error || 'Errore')}</div>`;
+      return;
+    }
+    const s = d.summary || {};
+    if (sumEl) {
+      sumEl.innerHTML = `
+        <div class="sum-card"><div class="sum-label">Preventivi Aperti</div><div class="sum-val">${s.aperti_n || 0}</div></div>
+        <div class="sum-card"><div class="sum-label">Valore Aperto Tot.</div><div class="sum-val">${fmtEur(s.aperti_eur)}</div></div>
+        <div class="sum-card"><div class="sum-label">Valore Atteso (pesato)</div><div class="sum-val badge-ok">${fmtEur(s.valore_atteso_eur)}</div></div>
+        <div class="sum-card"><div class="sum-label">Priorità ALTA</div><div class="sum-val badge-ok">${s.priorita_alta_n || 0}</div></div>
+        <div class="sum-card"><div class="sum-label">Fermi &gt; 30 gg</div><div class="sum-val neg">${s.fermi_oltre_30gg_n || 0}</div></div>
+      `;
+    }
+    const infoEl = $('#gstats-active-info');
+    if (infoEl) {
+      infoEl.textContent = `Assistente Chiusura · Preventivi aperti analizzati: ${s.aperti_n || 0} · Ordinati per priorità (valore atteso × probabilità storica × freschezza) · Ambito: ${d.scope || ''}`;
+    }
+
+    const items = d.items || [];
+    if (items.length === 0) {
+      if (listEl) listEl.innerHTML = '<div class="card muted-small">Nessun preventivo aperto trovato per i filtri selezionati.</div>';
+      return;
+    }
+
+    if (listEl) {
+      listEl.innerHTML = items.map((it, idx) => {
+        const badgeCls = it.priority_level === 'ALTA' ? 'pill-ok' : (it.priority_level === 'MEDIA' ? 'pill-warn' : 'pill');
+        const adviceHtml = (it.advice || []).map(a => `<li>${escapeHtml(a)}</li>`).join('');
+        return `
+          <div class="card" style="padding:12px 14px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <span class="pill ${badgeCls}">${escapeHtml(it.priority_level)} · ${it.priority_score}/100</span>
+                  <strong style="font-size:15px">${escapeHtml(it.cliente)}</strong>
+                  <code class="muted-small">${escapeHtml(it.quote_code || ('#' + (it.number || '')))}</code>
+                  <span class="muted-small">· ${it.days_open} gg fa (${escapeHtml(it.date || '-')})</span>
+                </div>
+                <div class="muted-small" style="margin-top:4px">
+                  Venditore: <strong>${escapeHtml(it.agent)}</strong> · Zona: ${escapeHtml(it.zone)} · Materiale: ${escapeHtml(it.material)} · Origine: ${escapeHtml(it.contact)}
+                  ${it.main_description ? `<br/>Voce principale: ${escapeHtml(it.main_description)}` : ''}
+                </div>
+              </div>
+              <div style="text-align:right;min-width:150px">
+                <div style="font-size:16px;font-weight:700">${fmtEur(it.value)}</div>
+                <div class="muted-small">Prob. storica: <strong>${it.estimated_conv_pct}%</strong> · Atteso: ${fmtEur(it.expected_value)}</div>
+                <div class="muted-small">Margine manovra: ${escapeHtml(it.suggested_discount)}</div>
+              </div>
+            </div>
+            <ul style="margin:8px 0 8px 18px;padding:0;font-size:12.5px;line-height:1.45">${adviceHtml}</ul>
+            ${(it.appointment_notes || []).length > 0 ? `
+              <div style="margin:6px 0 8px;padding:8px 10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);font-size:12px">
+                ${(it.appointment_notes || []).map(n => `
+                  <div style="margin-bottom:6px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                      <strong>${n.source_type === 'audio' ? '🎙️ Audio' : '📝 Nota'} · ${escapeHtml((n.created_at || '').slice(0, 10))} (${escapeHtml(n.created_by || '')})</strong>
+                      <button type="button" class="btn-ghost gstats-del-appnote" data-id="${escapeHtml(n.id)}" style="padding:1px 6px;font-size:11px" title="Elimina nota">🗑️</button>
+                    </div>
+                    ${n.punti_forza?.length ? `<div class="badge-ok">✅ Forza: ${escapeHtml(n.punti_forza.join(' · '))}</div>` : ''}
+                    ${n.blocchi?.length ? `<div class="badge-err">⚠️ Blocchi: ${escapeHtml(n.blocchi.join(' · '))}</div>` : ''}
+                    ${n.prossimi_passi?.length ? `<div>➡️ Prossimi passi: ${escapeHtml(n.prossimi_passi.join(' · '))}</div>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="button" class="btn-ghost gstats-open-appnote" data-idx="${idx}" style="padding:4px 10px;font-size:12px">🎙️ Appuntamento</button>
+              <button type="button" class="btn-ghost gstats-copy-wa" data-idx="${idx}" style="padding:4px 10px;font-size:12px">📋 Copia WhatsApp</button>
+              <button type="button" class="btn-primary gstats-ai-quote" data-idx="${idx}" style="padding:4px 10px;font-size:12px">🤖 Strategia AI</button>
+              ${it.telefono ? `<span class="muted-small">📞 ${escapeHtml(it.telefono)}</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.gstats-open-appnote').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const it = items[Number(btn.dataset.idx)];
+          if (it) openAppnoteModal(it);
+        });
+      });
+
+      listEl.querySelectorAll('.gstats-del-appnote').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Eliminare questa nota appuntamento?')) return;
+          const del = await api(`/api/genesy/stats/assistente-chiusura/notes/${encodeURIComponent(btn.dataset.id)}`, { method: 'DELETE' });
+          if (del.ok) loadAssistenteChiusura();
+        });
+      });
+
+      listEl.querySelectorAll('.gstats-copy-wa').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const it = items[Number(btn.dataset.idx)];
+          if (!it) return;
+          try {
+            await navigator.clipboard.writeText(it.whatsapp_draft || '');
+            const prev = btn.textContent;
+            btn.textContent = '✅ Copiato!';
+            setTimeout(() => { btn.textContent = prev; }, 1800);
+          } catch {
+            prompt('Copia il messaggio WhatsApp:', it.whatsapp_draft || '');
+          }
+        });
+      });
+
+      listEl.querySelectorAll('.gstats-ai-quote').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const it = items[Number(btn.dataset.idx)];
+          if (!it) return;
+          const p = `Aiutami a chiudere il preventivo aperto di "${it.cliente}" (${it.quote_code || '#' + it.number}) da € ${it.value}, venditore ${it.agent}, zona ${it.zone}, materiale ${it.material}, canale ${it.contact}, fermo da ${it.days_open} giorni (usa get_assistente_chiusura con q="${it.quote_code || it.cliente}"). Dammi una strategia concreta di trattativa, possibili obiezioni con risposta, eventuali alternative tecniche/sconto sostenibile e un messaggio di follow-up pronto.`;
+          switchView('ai');
+          const inp = $('#chat-input');
+          if (inp) inp.value = p;
+          if (typeof sendQuestion === 'function') sendQuestion(p);
+        });
+      });
+    }
+  } catch (err) {
+    if (sumEl) sumEl.innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+async function loadConcorrenzaZone() {
+  const params = gstatsBuildQueryParams();
+  const sumEl = $('#gstats-summary');
+  const tbody = $('#gstats-concorrenza-body');
+  const primaryCard = $('#gstats-primary-card');
+  const ovPanels = $('#gstats-overview-panels');
+  const chPanel = $('#gstats-chiusura-panel');
+  const czPanel = $('#gstats-concorrenza-panel');
+  if (primaryCard) primaryCard.classList.add('hidden');
+  if (ovPanels) ovPanels.style.display = 'none';
+  if (chPanel) chPanel.classList.add('hidden');
+  if (czPanel) czPanel.classList.remove('hidden');
+  if (sumEl) sumEl.innerHTML = '<div class="muted-small">Analisi pressione competitiva per zona...</div>';
+
+  try {
+    const d = await api(`/api/genesy/stats/concorrenza-zone?${params.toString()}`);
+    if (!d.ok) {
+      if (sumEl) sumEl.innerHTML = `<div class="error-msg">${escapeHtml(d.error || 'Errore')}</div>`;
+      return;
+    }
+    const s = d.summary || {};
+    if (sumEl) {
+      sumEl.innerHTML = `
+        <div class="sum-card"><div class="sum-label">Zone Analizzate</div><div class="sum-val">${s.zone_analizzate || 0}</div></div>
+        <div class="sum-card"><div class="sum-label">Alta Pressione</div><div class="sum-val neg">${s.zone_alta_pressione || 0}</div></div>
+        <div class="sum-card"><div class="sum-label">Perdita Media (n)</div><div class="sum-val">${s.media_perdita_n_pct || 0}%</div></div>
+        <div class="sum-card"><div class="sum-label">Perdita Media (€)</div><div class="sum-val neg">${s.media_perdita_eur_pct || 0}%</div></div>
+        <div class="sum-card"><div class="sum-label">Valore Perso Tot.</div><div class="sum-val neg">${fmtEur(s.persi_eur)}</div></div>
+        <div class="sum-card"><div class="sum-label">Concorrenti Mappati</div><div class="sum-val">${s.concorrenti_mappati_n || 0}</div></div>
+        <div class="sum-card"><div class="sum-label">Concorrenti su Persi</div><div class="sum-val">${s.concorrenti_tracciati_n || 0}</div></div>
+      `;
+    }
+    const infoEl = $('#gstats-active-info');
+    if (infoEl) {
+      infoEl.textContent = `Concorrenza & Pressione Zone · Solo preventivi definiti (Chiusi + Persi) · Incrociati con ${s.concorrenti_mappati_n || 0} concorrenti mappati · Ambito: ${d.scope || ''}`;
+    }
+    if (tbody) {
+      tbody.innerHTML = (d.zones || []).map(z => {
+        const bCls = z.pressure_level === 'ALTA' ? 'badge-err' : (z.pressure_level === 'MEDIA' ? 'badge-warn' : 'badge-ok');
+        const mappedBadges = (z.mapped_competitors || []).map(mc => {
+          const style = mc.matches_top_lost_material ? 'font-weight:700;text-decoration:underline' : '';
+          const link = mc.url ? `<a href="${escapeHtml(mc.url)}" target="_blank" rel="noopener" style="${style}">${escapeHtml(mc.name)}</a>` : `<span style="${style}">${escapeHtml(mc.name)}</span>`;
+          return link + (mc.matches_top_lost_material ? ' ★' : '');
+        }).join(', ');
+        const trackedPart = [z.top_competitor !== '—' ? `Perso a: ${escapeHtml(z.top_competitor)}` : '', z.top_reason !== '—' ? `Motivo: ${escapeHtml(z.top_reason)}` : ''].filter(Boolean).join(' · ');
+        const qCity = encodeURIComponent(`parquet decking ${z.zone}`);
+        const qCitySimple = encodeURIComponent(`${z.zone} parquet`);
+        const searchLinks = [
+          `<a href="https://www.google.com/search?q=${qCity}" target="_blank" rel="noopener" title="Cerca su Google">G</a>`,
+          `<a href="https://www.google.com/maps/search/${qCity}" target="_blank" rel="noopener" title="Cerca su Google Maps">Maps</a>`,
+          `<a href="https://www.facebook.com/search/pages/?q=${qCitySimple}" target="_blank" rel="noopener" title="Cerca pagine su Facebook">FB</a>`,
+          `<a href="https://www.instagram.com/explore/tags/${encodeURIComponent(z.zone.toLowerCase().replace(/[^a-z0-9]/g, '') + 'parquet')}/" target="_blank" rel="noopener" title="Cerca su Instagram">IG</a>`
+        ].join(' · ');
+        return `
+          <tr>
+            <td><strong>${escapeHtml(z.zone)}</strong>${z.is_turistico ? ' <span title="Comune turistico/costiero: residenti sottostimano il mercato" style="font-size:10px">🏖️</span>' : ''}</td>
+            <td>${z.popolazione ? Number(z.popolazione).toLocaleString('it-IT') : '—'}</td>
+            <td>${z.chiuso_per_1k_ab !== null && z.chiuso_per_1k_ab !== undefined ? fmtEur(z.chiuso_per_1k_ab) : '—'}</td>
+            <td class="${bCls}">${escapeHtml(z.pressure_level)} (${z.pressure_score})</td>
+            <td>${z.definiti_n}</td>
+            <td>${z.persi_n} (${z.loss_rate_n_pct}%)</td>
+            <td class="neg">${fmtEur(z.persi_eur)} (${z.loss_rate_eur_pct}%)</td>
+            <td>${fmtEur(z.avg_closed_eur)}</td>
+            <td>${fmtEur(z.avg_lost_eur)}</td>
+            <td>${z.price_pressure_ratio ? `${z.price_pressure_ratio}×` : '—'}</td>
+            <td>${escapeHtml(z.top_lost_material)}</td>
+            <td>${escapeHtml(z.top_lost_contact)}</td>
+            <td style="font-size:11.5px">${mappedBadges || '—'}${trackedPart ? `<br/><span class="muted-small">${trackedPart}</span>` : ''}</td>
+            <td style="white-space:nowrap;font-size:11.5px">${searchLinks}</td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="12" class="muted-small">Nessuna zona trovata per i filtri selezionati.</td></tr>';
+    }
+    const compListEl = $('#cz-comp-list');
+    if (compListEl) {
+      const allMapped = d.mapped_competitors_all || [];
+      compListEl.innerHTML = allMapped.length === 0
+        ? 'Nessun concorrente mappato.'
+        : allMapped.map(mc => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border)">
+              <span>
+                <strong>${escapeHtml(mc.name)}</strong> (${escapeHtml(mc.zone)})
+                ${(mc.specialties || []).length ? `· <code>${escapeHtml(mc.specialties.join(', '))}</code>` : ''}
+                ${mc.notes ? `· ${escapeHtml(mc.notes)}` : ''}
+                ${mc.url ? `· <a href="${escapeHtml(mc.url)}" target="_blank" rel="noopener">sito</a>` : ''}
+              </span>
+              <button type="button" class="btn-ghost cz-comp-del" data-id="${escapeHtml(mc.id)}" style="padding:2px 8px;font-size:11px">🗑️</button>
+            </div>
+          `).join('');
+      compListEl.querySelectorAll('.cz-comp-del').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Rimuovere questo concorrente dalla mappa?')) return;
+          const del = await api(`/api/genesy/stats/concorrenza-zone/competitors/${encodeURIComponent(btn.dataset.id)}`, { method: 'DELETE' });
+          if (del.ok) loadConcorrenzaZone();
+        });
+      });
+    }
+  } catch (err) {
+    if (sumEl) sumEl.innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+$('#cz-comp-add')?.addEventListener('click', async () => {
+  const name = String($('#cz-comp-name')?.value || '').trim();
+  const zone = String($('#cz-comp-zone')?.value || '').trim();
+  if (!name || !zone) {
+    alert('Inserisci almeno Nome concorrente e Comune sede.');
+    return;
+  }
+  const res = await api('/api/genesy/stats/concorrenza-zone/competitors', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name,
+      zone,
+      areas: $('#cz-comp-areas')?.value || '',
+      specialties: $('#cz-comp-spec')?.value || '',
+      url: $('#cz-comp-url')?.value || '',
+      notes: $('#cz-comp-notes')?.value || ''
+    })
+  });
+  if (!res.ok) {
+    alert(res.error || 'Errore salvataggio concorrente.');
+    return;
+  }
+  ['#cz-comp-name', '#cz-comp-zone', '#cz-comp-areas', '#cz-comp-spec', '#cz-comp-url', '#cz-comp-notes'].forEach(sel => {
+    const el = $(sel);
+    if (el) el.value = '';
+  });
+  loadConcorrenzaZone();
+});
+
+async function loadGenesyStats() {
+  if (gstatsCurrentMode === 'assistente_chiusura') {
+    if ($('#gstats-concorrenza-panel')) $('#gstats-concorrenza-panel').classList.add('hidden');
+    return loadAssistenteChiusura();
+  }
+  if (gstatsCurrentMode === 'concorrenza_zone') {
+    return loadConcorrenzaZone();
+  }
+  if ($('#gstats-primary-card')) $('#gstats-primary-card').classList.remove('hidden');
+  if ($('#gstats-chiusura-panel')) $('#gstats-chiusura-panel').classList.add('hidden');
+  if ($('#gstats-concorrenza-panel')) $('#gstats-concorrenza-panel').classList.add('hidden');
+  const params = gstatsBuildQueryParams();
+  $('#gstats-summary').innerHTML = '<div class="muted-small">Caricamento reportistica da Genesy...</div>';
+  try {
+    const d = await api(`/api/genesy/stats/reportistica?${params.toString()}`);
     if (!d.ok) {
       $('#gstats-summary').innerHTML = `<div class="error-msg">${escapeHtml(d.error || 'Errore')}</div>`;
       return;
     }
+
+    const f = d.facets || {};
+    gstatsPopulateSelect($('#gstats-year'), f.years, 'Tutti gli anni', $('#gstats-year')?.value);
+    gstatsPopulateSelect($('#gstats-agent'), f.agents, 'Tutti i venditori', $('#gstats-agent')?.value);
+    gstatsPopulateSelect($('#gstats-zone'), f.zones, 'Tutte le zone', $('#gstats-zone')?.value);
+    gstatsPopulateSelect($('#gstats-material'), f.materials, 'Tutti i materiali', $('#gstats-material')?.value);
+    gstatsPopulateSelect($('#gstats-contact'), f.contacts, 'Tutte le origini', $('#gstats-contact')?.value);
+
     const s = d.summary || {};
     $('#gstats-summary').innerHTML = `
-      <div class="sum-card"><div class="sum-label">Preventivi Validi</div><div class="sum-val">${s.totale_preventivi || 0}</div></div>
-      <div class="sum-card"><div class="sum-label">Valore Preventivato</div><div class="sum-val">${fmtEur(s.valore_preventivato)}</div></div>
-      <div class="sum-card"><div class="sum-label">Ordini Chiusi</div><div class="sum-val badge-ok">${s.ordini_chiusi || 0}</div></div>
-      <div class="sum-card"><div class="sum-label">Valore Chiuso</div><div class="sum-val badge-ok">${fmtEur(s.valore_chiuso)}</div></div>
-      <div class="sum-card"><div class="sum-label">Tasso Conversione</div><div class="sum-val">${s.tasso_conversione_pct || 0}%</div></div>
+      <div class="sum-card"><div class="sum-label">Preventivi (n)</div><div class="sum-val">${s.fatti_n || 0}</div></div>
+      <div class="sum-card"><div class="sum-label">Preventivato €</div><div class="sum-val">${fmtEur(s.fatti_eur)}</div></div>
+      <div class="sum-card"><div class="sum-label">Chiusi (n / €)</div><div class="sum-val badge-ok">${s.chiusi_n || 0} · ${fmtEur(s.chiusi_eur)}</div></div>
+      <div class="sum-card"><div class="sum-label">Aperti (n / €)</div><div class="sum-val">${s.aperti_n || 0} · ${fmtEur(s.aperti_eur)}</div></div>
+      <div class="sum-card"><div class="sum-label">Persi (n / €)</div><div class="sum-val neg">${s.persi_n || 0} · ${fmtEur(s.persi_eur)}</div></div>
+      <div class="sum-card"><div class="sum-label">Conv. % (n / €)</div><div class="sum-val">${s.conv_n_pct || 0}% / ${s.conv_eur_pct || 0}%</div></div>
       <div class="sum-card"><div class="sum-label">Ticket Medio Chiuso</div><div class="sum-val">${fmtEur(s.ticket_medio_chiuso)}</div></div>
     `;
-    $('#gstats-agents').innerHTML = (d.by_agent || []).map(a => `
+
+    const af = d.applied_filters || {};
+    const statusLabels = { chiuso: 'Chiusi', sold: 'Chiusi', aperto: 'Aperti', open: 'Aperti', perso: 'Persi', lost: 'Persi' };
+    const activeFilterParts = [];
+    if (af.agent && af.agent !== 'all') activeFilterParts.push(`Venditore: ${af.agent}`);
+    if (af.zone && af.zone !== 'all') activeFilterParts.push(`Zona: ${af.zone}`);
+    if (af.material && af.material !== 'all') activeFilterParts.push(`Materiale: ${af.material}`);
+    if (af.contact && af.contact !== 'all') activeFilterParts.push(`Origine: ${af.contact}`);
+    if (af.year && af.year !== 'all') activeFilterParts.push(`Anno: ${af.year}`);
+    if (af.from || af.to) activeFilterParts.push(`Periodo: ${af.from || '...'} → ${af.to || '...'}`);
+    if (af.status && af.status !== 'all') activeFilterParts.push(`Stato: ${statusLabels[af.status] || af.status}`);
+    if (af.decking_only) activeFilterParts.push('Solo Decking');
+    if (af.q) activeFilterParts.push(`Ricerca: "${af.q}"`);
+    const filtersSuffix = activeFilterParts.length > 0 ? ` — ${activeFilterParts.join(' · ')}` : '';
+
+    const infoEl = $('#gstats-active-info');
+    if (infoEl) {
+      infoEl.textContent = `${GSTATS_MODE_TITLES[d.mode] || d.mode} · Raggruppamento: ${GSTATS_DIM_LABELS[d.group_by] || d.group_by} · Preventivi filtrati: ${d.quotes_count || 0} · Ambito: ${d.scope || ''}${activeFilterParts.length > 0 ? ` · Filtri: ${activeFilterParts.join(', ')}` : ''}`;
+    }
+
+    const titleEl = $('#gstats-primary-title');
+    if (titleEl) titleEl.textContent = `${GSTATS_MODE_TITLES[d.mode] || 'Dettaglio Report'} — per ${GSTATS_DIM_LABELS[d.group_by] || d.group_by}${filtersSuffix}`;
+    const colEl = $('#gstats-primary-col');
+    if (colEl) colEl.textContent = GSTATS_DIM_LABELS[d.group_by] || 'Voce';
+
+    const rowsHtml = (d.rows || []).map(r => `
       <tr>
-        <td><strong>${escapeHtml(a.agent)}</strong></td>
-        <td>${a.preventivi}</td>
-        <td>${a.chiusi}</td>
-        <td>${a.conversione_pct}%</td>
-        <td>${fmtEur(a.valore_chiuso)}</td>
+        <td><strong>${escapeHtml(r.label)}</strong></td>
+        <td>${r.fatti_n}</td>
+        <td>${fmtEur(r.fatti_eur)}</td>
+        <td class="badge-ok">${r.chiusi_n}</td>
+        <td class="badge-ok">${fmtEur(r.chiusi_eur)}</td>
+        <td>${r.aperti_n}</td>
+        <td>${fmtEur(r.aperti_eur)}</td>
+        <td class="neg">${r.persi_n}</td>
+        <td class="neg">${fmtEur(r.persi_eur)}</td>
+        <td>${r.conv_n_pct}%</td>
+        <td><strong>${r.conv_eur_pct}%</strong></td>
+        <td>${r.quota_chiuso_pct}%</td>
+        <td>${fmtEur(r.ticket_medio_chiuso)}</td>
       </tr>
     `).join('');
-    $('#gstats-months').innerHTML = (d.by_month || []).map(m => `
-      <tr>
-        <td><code>${escapeHtml(m.month)}</code></td>
-        <td>${m.preventivi}</td>
-        <td>${m.chiusi}</td>
-        <td>${fmtEur(m.valore_totale)}</td>
-        <td>${fmtEur(m.valore_chiuso)}</td>
+
+    const totalRow = `
+      <tr style="font-weight:700;background:rgba(255,255,255,0.06)">
+        <td>TOTALE</td>
+        <td>${s.fatti_n || 0}</td>
+        <td>${fmtEur(s.fatti_eur)}</td>
+        <td>${s.chiusi_n || 0}</td>
+        <td>${fmtEur(s.chiusi_eur)}</td>
+        <td>${s.aperti_n || 0}</td>
+        <td>${fmtEur(s.aperti_eur)}</td>
+        <td>${s.persi_n || 0}</td>
+        <td>${fmtEur(s.persi_eur)}</td>
+        <td>${s.conv_n_pct || 0}%</td>
+        <td>${s.conv_eur_pct || 0}%</td>
+        <td>100%</td>
+        <td>${fmtEur(s.ticket_medio_chiuso)}</td>
       </tr>
-    `).join('');
-    $('#gstats-zones').innerHTML = (d.by_zone || []).map(z => `
-      <tr>
-        <td>${escapeHtml(z.zone)}</td>
-        <td>${z.preventivi}</td>
-        <td>${z.chiusi}</td>
-        <td>${fmtEur(z.valore_chiuso)}</td>
-      </tr>
-    `).join('');
+    `;
+    const primaryBody = $('#gstats-primary-body');
+    if (primaryBody) primaryBody.innerHTML = (rowsHtml || '<tr><td colspan="13" class="muted-small">Nessun dato per i filtri selezionati.</td></tr>') + (rowsHtml ? totalRow : '');
+
+    const ovPanels = $('#gstats-overview-panels');
+    if (ovPanels) ovPanels.style.display = d.mode === 'overview' ? '' : 'none';
+
+    const b = d.breakdowns || {};
+    if ($('#gstats-agents')) {
+      $('#gstats-agents').innerHTML = (b.by_agent || []).map(a => `
+        <tr>
+          <td><strong>${escapeHtml(a.label)}</strong></td>
+          <td>${a.fatti_n}</td>
+          <td>${a.chiusi_n}</td>
+          <td>${a.persi_n}</td>
+          <td>${a.conv_n_pct}% / ${a.conv_eur_pct}%</td>
+          <td>${fmtEur(a.chiusi_eur)}</td>
+        </tr>
+      `).join('');
+    }
+    if ($('#gstats-months')) {
+      $('#gstats-months').innerHTML = (b.by_month || []).slice(0, 12).map(m => `
+        <tr>
+          <td><code>${escapeHtml(m.label)}</code></td>
+          <td>${m.fatti_n}</td>
+          <td>${m.chiusi_n}</td>
+          <td>${fmtEur(m.fatti_eur)}</td>
+          <td>${fmtEur(m.chiusi_eur)}</td>
+          <td>${m.conv_eur_pct}%</td>
+        </tr>
+      `).join('');
+    }
+    if ($('#gstats-zones')) {
+      $('#gstats-zones').innerHTML = (b.by_zone || []).slice(0, 20).map(z => `
+        <tr>
+          <td>${escapeHtml(z.label)}</td>
+          <td>${z.fatti_n}</td>
+          <td>${z.chiusi_n}</td>
+          <td>${z.persi_n}</td>
+          <td>${fmtEur(z.chiusi_eur)}</td>
+        </tr>
+      `).join('');
+    }
+    if ($('#gstats-materials')) {
+      $('#gstats-materials').innerHTML = (b.by_material || []).map(m => `
+        <tr>
+          <td>${escapeHtml(m.label)}</td>
+          <td>${m.fatti_n}</td>
+          <td>${m.chiusi_n}</td>
+          <td>${fmtEur(m.chiusi_eur)}</td>
+          <td>${m.quota_chiuso_pct}%</td>
+        </tr>
+      `).join('');
+    }
+    if ($('#gstats-contacts')) {
+      $('#gstats-contacts').innerHTML = (b.by_contact || []).map(c => `
+        <tr>
+          <td>${escapeHtml(c.label)}</td>
+          <td>${c.fatti_n}</td>
+          <td>${c.chiusi_n}</td>
+          <td>${c.persi_n}</td>
+          <td>${fmtEur(c.fatti_eur)}</td>
+          <td>${fmtEur(c.chiusi_eur)}</td>
+          <td>${c.conv_eur_pct}%</td>
+        </tr>
+      `).join('');
+    }
   } catch (err) {
     $('#gstats-summary').innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
   }
 }
 
+document.querySelectorAll('.gstats-mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    gstatsCurrentMode = btn.dataset.mode || 'overview';
+    document.querySelectorAll('.gstats-mode-btn').forEach(b => {
+      b.classList.toggle('btn-primary', b === btn);
+      b.classList.toggle('btn-ghost', b !== btn);
+    });
+    if ($('#gstats-groupby')) $('#gstats-groupby').value = '';
+    loadGenesyStats();
+  });
+});
+
 $('#gstats-refresh')?.addEventListener('click', loadGenesyStats);
+$('#gstats-q')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadGenesyStats(); });
 $('#gstats-sede')?.addEventListener('change', loadGenesyStats);
+$('#gstats-year')?.addEventListener('change', loadGenesyStats);
+$('#gstats-agent')?.addEventListener('change', loadGenesyStats);
+$('#gstats-zone')?.addEventListener('change', loadGenesyStats);
+$('#gstats-material')?.addEventListener('change', loadGenesyStats);
+$('#gstats-contact')?.addEventListener('change', loadGenesyStats);
+$('#gstats-status')?.addEventListener('change', loadGenesyStats);
+$('#gstats-groupby')?.addEventListener('change', loadGenesyStats);
+$('#gstats-decking')?.addEventListener('change', loadGenesyStats);
+
+$('#gstats-reset')?.addEventListener('click', () => {
+  if ($('#gstats-year')) $('#gstats-year').value = 'all';
+  if ($('#gstats-from')) $('#gstats-from').value = '';
+  if ($('#gstats-to')) $('#gstats-to').value = '';
+  if ($('#gstats-agent')) $('#gstats-agent').value = 'all';
+  if ($('#gstats-zone')) $('#gstats-zone').value = 'all';
+  if ($('#gstats-material')) $('#gstats-material').value = 'all';
+  if ($('#gstats-contact')) $('#gstats-contact').value = 'all';
+  if ($('#gstats-status')) $('#gstats-status').value = 'all';
+  if ($('#gstats-groupby')) $('#gstats-groupby').value = '';
+  if ($('#gstats-decking')) $('#gstats-decking').checked = false;
+  if ($('#gstats-q')) $('#gstats-q').value = '';
+  loadGenesyStats();
+});
+
+$('#gstats-export')?.addEventListener('click', () => {
+  const params = gstatsBuildQueryParams();
+  window.open(`/api/genesy/stats/reportistica/export.xlsx?${params.toString()}`, '_blank');
+});
+
+function gstatsPrintCards(cards) {
+  const visibleCards = (cards || []).filter(c => c && c.offsetParent !== null);
+  if (visibleCards.length === 0) {
+    alert('Seleziona almeno una tabella visibile da stampare.');
+    return;
+  }
+
+  const infoText = $('#gstats-active-info')?.textContent || '';
+  const summaryHtml = Array.from(document.querySelectorAll('#gstats-summary .sum-card'))
+    .map(el => {
+      const label = el.querySelector('.sum-label')?.textContent || '';
+      const val = el.querySelector('.sum-val')?.textContent || '';
+      return `<div class="kpi"><span class="kpi-l">${escapeHtml(label)}</span><strong>${escapeHtml(val)}</strong></div>`;
+    }).join('');
+
+  const sectionsHtml = visibleCards.map(card => {
+    const title = card.querySelector('h3')?.textContent || 'Tabella';
+    const table = card.querySelector('table');
+    if (!table) return '';
+    return `<section class="print-block"><h2>${escapeHtml(title)}</h2>${table.outerHTML}</section>`;
+  }).join('');
+
+  const win = window.open('', '_blank', 'width=1100,height=800');
+  if (!win) {
+    alert('Popup bloccato dal browser: consenti i popup per stampare.');
+    return;
+  }
+
+  win.document.write(`<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<title>Stampa Reportistica Genesy — Nexus</title>
+<style>
+  @page { size: landscape; margin: 12mm; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #111; background: #fff; margin: 0; font-size: 11px; }
+  header { border-bottom: 2px solid #1e3a5f; padding-bottom: 8px; margin-bottom: 12px; }
+  header h1 { margin: 0 0 4px 0; font-size: 16px; color: #1e3a5f; }
+  header .meta { color: #444; font-size: 10.5px; }
+  .kpis { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .kpi { border: 1px solid #cbd5e1; border-radius: 4px; padding: 5px 9px; min-width: 115px; }
+  .kpi-l { display: block; font-size: 9px; color: #555; text-transform: uppercase; }
+  .kpi strong { font-size: 12px; color: #111; }
+  .print-block { margin-bottom: 16px; page-break-inside: avoid; }
+  h2 { font-size: 13px; color: #1e3a5f; margin: 0 0 6px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 10px; }
+  th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: left; }
+  th { background: #1e3a5f; color: #fff; font-weight: 600; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .badge-ok { color: #15803d; font-weight: 600; }
+  .neg { color: #b91c1c; }
+  code { font-family: monospace; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Nexus — Reportistica Genesy</h1>
+    <div class="meta">${escapeHtml(infoText)} · Stampato il ${new Date().toLocaleString('it-IT')}</div>
+  </header>
+  ${summaryHtml ? `<div class="kpis">${summaryHtml}</div>` : ''}
+  ${sectionsHtml}
+</body>
+</html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(() => { win.print(); }, 250);
+}
+
+$('#gstats-print')?.addEventListener('click', () => {
+  const selected = Array.from(document.querySelectorAll('#view-genesy-stats .gstats-printable-card'))
+    .filter(card => card.querySelector('.gstats-print-check')?.checked);
+  gstatsPrintCards(selected);
+});
+
+document.querySelectorAll('#view-genesy-stats .gstats-print-one').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const card = btn.closest('.gstats-printable-card');
+    if (card) gstatsPrintCards([card]);
+  });
+});
+
+$('#gstats-ai-analysis')?.addEventListener('click', () => {
+  const sede = $('#gstats-sede')?.value || 'romagna';
+  const mode = GSTATS_MODE_TITLES[gstatsCurrentMode] || gstatsCurrentMode;
+  const year = $('#gstats-year')?.value || 'all';
+  const from = $('#gstats-from')?.value || '';
+  const to = $('#gstats-to')?.value || '';
+  const agent = $('#gstats-agent')?.value || 'all';
+  const zone = $('#gstats-zone')?.value || 'all';
+  const material = $('#gstats-material')?.value || 'all';
+  const contact = $('#gstats-contact')?.value || 'all';
+  const status = $('#gstats-status')?.value || 'all';
+  const groupBy = $('#gstats-groupby')?.value || '';
+  const decking = $('#gstats-decking')?.checked;
+  const q = String($('#gstats-q')?.value || '').trim();
+
+  const filters = [`sede ${sede}`];
+  if (agent !== 'all') filters.push(`venditore "${agent}"`);
+  if (zone !== 'all') filters.push(`zona "${zone}"`);
+  if (material !== 'all') filters.push(`materiale "${material}"`);
+  if (contact !== 'all') filters.push(`origine contatto "${contact}"`);
+  if (year !== 'all') filters.push(`anno ${year}`);
+  if (from || to) filters.push(`periodo dal ${from || '...'} al ${to || '...'}`);
+  if (status !== 'all') filters.push(`stato "${status}"`);
+  if (groupBy) filters.push(`raggruppamento "${groupBy}"`);
+  if (decking) filters.push('solo Decking');
+  if (q) filters.push(`ricerca "${q}"`);
+
+  let toolHint = 'get_reportistica_budget e get_concorrenza_zone';
+  let goalText = 'Evidenzia punti di forza, criticità, confronto tra conversione a numero e a importo, andamento mensile, zone/materiali/contatti chiave, integra la pressione competitiva per zona (tasso di perdita, gap ticket persi/chiusi, materiale/canale più perso ed eventuali concorrenti/motivi registrati) e dai 3-5 consigli operativi concreti per migliorare la performance.';
+  if (gstatsCurrentMode === 'concorrenza_zone') {
+    toolHint = 'get_concorrenza_zone';
+    goalText = 'Analizza la pressione competitiva delle zone selezionate (tasso di perdita n° e €, gap ticket medio persi vs chiusi, materiale e canale più perso, concorrenti/motivi tracciati) e dai 3-5 azioni concrete per contrastare la concorrenza.';
+  } else if (gstatsCurrentMode === 'assistente_chiusura') {
+    toolHint = 'get_assistente_chiusura';
+    goalText = 'Analizza i preventivi aperti selezionati in ordine di priorità, segnala quelli fermi o fuori media e suggerisci le mosse operative migliori per chiuderli.';
+  }
+  const prompt = `Fai un'analisi concettuale e operativa del report "${mode}" (usa ${toolHint} con i filtri: ${filters.join(', ')}). ${goalText}`;
+
+  switchView('ai');
+  const chatInput = $('#chat-input');
+  if (chatInput) chatInput.value = prompt;
+  if (typeof sendQuestion === 'function') {
+    sendQuestion(prompt);
+  }
+});
+
+let appnoteCurrentQuote = null;
+let appnoteMediaRecorder = null;
+let appnoteRecordedChunks = [];
+let appnoteRecordedBlob = null;
+let appnoteWakeLock = null;
+
+function stopAppnoteRecording() {
+  if (appnoteMediaRecorder && appnoteMediaRecorder.state !== 'inactive') {
+    appnoteMediaRecorder.stop();
+  }
+  if (appnoteWakeLock) {
+    appnoteWakeLock.release().catch(() => {});
+    appnoteWakeLock = null;
+  }
+  const btn = $('#appnote-rec-btn');
+  if (btn) btn.textContent = '🎙️ Registra nota rapida';
+}
+
+function openAppnoteModal(it) {
+  appnoteCurrentQuote = it;
+  appnoteRecordedBlob = null;
+  appnoteRecordedChunks = [];
+  if ($('#appnote-modal-title')) $('#appnote-modal-title').textContent = `🎙️ Appuntamento — ${it.cliente} (${it.quote_code || '#' + (it.number || '')})`;
+  if ($('#appnote-text')) $('#appnote-text').value = '';
+  if ($('#appnote-file')) $('#appnote-file').value = '';
+  if ($('#appnote-status')) $('#appnote-status').textContent = '';
+  if ($('#appnote-rec-status')) $('#appnote-rec-status').textContent = '';
+  $('#appnote-modal')?.classList.remove('hidden');
+}
+
+function closeAppnoteModal() {
+  stopAppnoteRecording();
+  $('#appnote-modal')?.classList.add('hidden');
+}
+
+$('#appnote-close')?.addEventListener('click', closeAppnoteModal);
+$('#appnote-cancel')?.addEventListener('click', closeAppnoteModal);
+
+$('#appnote-rec-btn')?.addEventListener('click', async () => {
+  const btn = $('#appnote-rec-btn');
+  const st = $('#appnote-rec-status');
+  if (appnoteMediaRecorder && appnoteMediaRecorder.state === 'recording') {
+    stopAppnoteRecording();
+    if (st) st.textContent = 'Registrazione completata.';
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    if (st) st.textContent = 'Microfono browser non disponibile: usa Carica file.';
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (navigator.wakeLock?.request) {
+      appnoteWakeLock = await navigator.wakeLock.request('screen').catch(() => null);
+    }
+    appnoteRecordedChunks = [];
+    appnoteRecordedBlob = null;
+    appnoteMediaRecorder = new MediaRecorder(stream);
+    appnoteMediaRecorder.ondataavailable = e => {
+      if (e.data && e.data.size > 0) appnoteRecordedChunks.push(e.data);
+    };
+    appnoteMediaRecorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      appnoteRecordedBlob = new Blob(appnoteRecordedChunks, { type: appnoteMediaRecorder.mimeType || 'audio/webm' });
+      if (st) st.textContent = `Audio pronto (${Math.round(appnoteRecordedBlob.size / 1024)} KB).`;
+    };
+    appnoteMediaRecorder.start();
+    if (btn) btn.textContent = '⏹️ Ferma registrazione';
+    if (st) st.textContent = 'In registrazione... (tieni lo schermo acceso)';
+  } catch (err) {
+    if (st) st.textContent = `Errore microfono: ${err.message}`;
+  }
+});
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(String(reader.result || ''));
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+$('#appnote-submit')?.addEventListener('click', async () => {
+  if (!appnoteCurrentQuote) return;
+  const st = $('#appnote-status');
+  const submitBtn = $('#appnote-submit');
+  const textVal = String($('#appnote-text')?.value || '').trim();
+  const fileEl = $('#appnote-file');
+  const file = fileEl?.files?.[0] || null;
+
+  let payload = {
+    quote_key: appnoteCurrentQuote.quote_code || appnoteCurrentQuote.id,
+    quote_id: appnoteCurrentQuote.id,
+    cliente: appnoteCurrentQuote.cliente,
+    text: textVal
+  };
+
+  if (submitBtn) submitBtn.disabled = true;
+  if (st) st.textContent = 'Preparazione e analisi AI in corso...';
+
+  try {
+    if (file) {
+      payload.source_filename = file.name;
+      if (/\.(txt|md)$/i.test(file.name) || (file.type || '').startsWith('text/')) {
+        const fText = await file.text();
+        payload.text = [payload.text, fText].filter(Boolean).join('\n\n');
+      } else {
+        payload.audio_base64 = await blobToBase64(file);
+        payload.audio_mime = file.type || 'audio/mp4';
+      }
+    } else if (appnoteRecordedBlob) {
+      payload.source_filename = 'nota_vocale_browser.webm';
+      payload.audio_base64 = await blobToBase64(appnoteRecordedBlob);
+      payload.audio_mime = appnoteRecordedBlob.type || 'audio/webm';
+    }
+
+    if (!payload.text && !payload.audio_base64) {
+      if (st) st.innerHTML = '<span class="badge-err">Registra una nota, carica un file oppure inserisci del testo.</span>';
+      if (submitBtn) submitBtn.disabled = false;
+      return;
+    }
+
+    const res = await api('/api/genesy/stats/assistente-chiusura/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (submitBtn) submitBtn.disabled = false;
+    if (!res.ok) {
+      if (st) st.innerHTML = `<span class="badge-err">${escapeHtml(res.error || 'Errore analisi')}</span>`;
+      return;
+    }
+    closeAppnoteModal();
+    loadAssistenteChiusura();
+  } catch (err) {
+    if (submitBtn) submitBtn.disabled = false;
+    if (st) st.innerHTML = `<span class="badge-err">${escapeHtml(err.message)}</span>`;
+  }
+});
 
 let gcRowsCache = [];
 let gcPopupCommessa = null;

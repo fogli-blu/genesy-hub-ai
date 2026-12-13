@@ -1,0 +1,83 @@
+[
+  {
+    "id": "comp-pagnoni-riccione",
+    "zone": "RICCIONE",
+    "areas": ["RICCIONE", "RIMINI", "CATTOLICA", "MISANO ADRIATICO", "CORIANO"],
+    "name": "Pagnoni Tutto Parquet",
+    "specialties": ["PARQUET", "POSA", "RIPRISTINO"],
+    "url": "https://pagnonituttoparquet.it",
+    "notes": "Rivenditore ufficiale Listone Giordano, posa e levigatura dal 1975."
+  },
+  {
+    "id": "comp-armony-coriano",
+    "zone": "CORIANO",
+    "areas": ["CORIANO", "RICCIONE", "RIMINI", "CATTOLICA"],
+    "name": "Armony Floor",
+    "specialties": ["PARQUET", "DECKING", "BAMBU"],
+    "url": "https://www.armonyfloor.com",
+    "notes": "Vendita diretta showroom (bambù, rovere, decking), forte leva prezzo."
+  },
+  {
+    "id": "comp-woods-rimini",
+    "zone": "RIMINI",
+    "areas": ["RIMINI", "RICCIONE", "CESENATICO", "SANTARCANGELO DI ROMAGNA"],
+    "name": "Wood’s Essences Srl",
+    "specialties": ["PARQUET", "DECKING", "CONTRACT"],
+    "url": "https://www.wessrl.it",
+    "notes": "Forniture interne, decking esterni e grandi realizzazioni contract."
+  },
+  {
+    "id": "comp-lalegnami-savignano",
+    "zone": "SAVIGNANO SUL RUBICONE",
+    "areas": ["SAVIGNANO SUL RUBICONE", "CESENATICO", "CESENA", "RIMINI", "GATTEO", "GAMBETTOLA"],
+    "name": "La Legnami / Legnotec",
+    "specialties": ["DECKING", "WPC", "PARQUET"],
+    "url": "https://www.legnamisavignano.it",
+    "notes": "Molto forte su decking esotici (Teak, Ipè, Garapa) e WPC Legnotec."
+  },
+  {
+    "id": "comp-rossi-cesena",
+    "zone": "CESENA",
+    "areas": ["CESENA", "CESENATICO", "FORLÌ", "FORLI"],
+    "name": "Rossi Abitare",
+    "specialties": ["PARQUET", "DECKING", "INTERNI"],
+    "url": "https://www.archiproducts.com",
+    "notes": "Showroom finiture d'interni, pavimenti e soluzioni esterne."
+  },
+  {
+    "id": "comp-francesconi-meldola",
+    "zone": "FORLÌ",
+    "areas": ["FORLÌ", "FORLI", "MELDOLA", "CESENA", "BERTINORO"],
+    "name": "Francesconi 78",
+    "specialties": ["DECKING", "WPC", "PARQUET"],
+    "url": "https://www.francesconi78.it",
+    "notes": "Showroom attivo in tutta la Romagna su pavimenti e decking/WPC."
+  },
+  {
+    "id": "comp-arteparquet-ravenna",
+    "zone": "RAVENNA",
+    "areas": ["RAVENNA", "RUSSI", "FAENZA", "FORLÌ", "FORLI", "CERVIA"],
+    "name": "Art e Parquet House",
+    "specialties": ["PARQUET", "DECKING", "SCALE"],
+    "url": "https://www.arteparquet.it",
+    "notes": "Showroom a Godo di Russi (anche BO/MO), linea Deck Experience."
+  },
+  {
+    "id": "comp-madeinwood-ravenna",
+    "zone": "RAVENNA",
+    "areas": ["RAVENNA", "FAENZA", "FORLÌ", "FORLI", "CESENA"],
+    "name": "Made in Wood",
+    "specialties": ["PARQUET", "DECKING", "POSA"],
+    "url": "https://www.madeinwoodweb.it",
+    "notes": "Posatori autorizzati Original Parquet (interni ed esterni)."
+  },
+  {
+    "id": "comp-parquetdesign-ravenna",
+    "zone": "RAVENNA",
+    "areas": ["RAVENNA", "CERVIA"],
+    "name": "Parquet Design",
+    "specialties": ["PARQUET"],
+    "url": "https://www.parquetdesign.it",
+    "notes": "Showroom focalizzato su essenze rovere e pavimenti in legno."
+  }
+]

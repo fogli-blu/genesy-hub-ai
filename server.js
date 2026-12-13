@@ -120,6 +120,10 @@ import {
 } from './lib/genesy-hub-engine.js';
 import { resetPurchasePriceCache } from './lib/connectors/purchase-prices.js';
 import { getGenesyStatistiche } from './lib/connectors/genesy-stats.js';
+import { getReportisticaBudget, exportReportisticaBudgetXlsx } from './lib/reportistica-budget.js';
+import { getAssistenteChiusura } from './lib/assistente-chiusura.js';
+import { getConcorrenzaZone, addConcorrenteZone, deleteConcorrenteZone } from './lib/concorrenza-zone.js';
+import { analyzeAndSaveAppointmentNote, deleteAppointmentNote } from './lib/appuntamenti-notes.js';
 import {
   getGestioneCommesse,
   updateGestioneCommessa,
@@ -1672,6 +1676,128 @@ const server = http.createServer(async (req, res) => {
         const fromDate = parsedUrl.searchParams.get('from') || '';
         const toDate = parsedUrl.searchParams.get('to') || '';
         return sendJson(res, 200, await getGenesyStatistiche({ sede, fromDate, toDate }, user, config));
+      }
+
+      if (urlPath === '/api/genesy/stats/concorrenza-zone/competitors' && req.method === 'POST') {
+        const body = await readBody(req);
+        const out = addConcorrenteZone(body || {});
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath.startsWith('/api/genesy/stats/concorrenza-zone/competitors/') && req.method === 'DELETE') {
+        const compId = decodeURIComponent(urlPath.slice('/api/genesy/stats/concorrenza-zone/competitors/'.length));
+        const out = deleteConcorrenteZone(compId);
+        return sendJson(res, out.ok ? 200 : 404, out);
+      }
+
+      if (urlPath === '/api/genesy/stats/concorrenza-zone' && req.method === 'GET') {
+        const zoneParam = parsedUrl.searchParams.get('zone') || 'all';
+        const params = {
+          sede: parsedUrl.searchParams.get('sede') || 'romagna',
+          agent: parsedUrl.searchParams.get('agent') || 'all',
+          zone: zoneParam,
+          material: parsedUrl.searchParams.get('material') || 'all',
+          contact: parsedUrl.searchParams.get('contact') || 'all',
+          year: parsedUrl.searchParams.get('year') || 'all',
+          from: parsedUrl.searchParams.get('from') || '',
+          to: parsedUrl.searchParams.get('to') || '',
+          q: parsedUrl.searchParams.get('q') || '',
+          min_quotes: parsedUrl.searchParams.get('min_quotes') || (zoneParam !== 'all' ? '1' : '3')
+        };
+        return sendJson(res, 200, await getConcorrenzaZone(params, user, config));
+      }
+
+      if (urlPath === '/api/genesy/stats/assistente-chiusura/notes' && req.method === 'POST') {
+        const body = await new Promise((resolve, reject) => {
+          let raw = '';
+          let size = 0;
+          const maxBytes = 20 * 1024 * 1024;
+          req.on('data', chunk => {
+            size += chunk.length;
+            if (size > maxBytes) {
+              reject(new Error('Payload audio troppo grande (max 20 MB).'));
+              req.destroy();
+              return;
+            }
+            raw += chunk;
+          });
+          req.on('end', () => {
+            try { resolve(raw ? JSON.parse(raw) : {}); }
+            catch (e) { reject(new Error('JSON non valido.')); }
+          });
+          req.on('error', reject);
+        });
+        const out = await analyzeAndSaveAppointmentNote(body || {}, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath.startsWith('/api/genesy/stats/assistente-chiusura/notes/') && req.method === 'DELETE') {
+        const noteId = decodeURIComponent(urlPath.slice('/api/genesy/stats/assistente-chiusura/notes/'.length));
+        const out = deleteAppointmentNote(noteId);
+        return sendJson(res, out.ok ? 200 : 404, out);
+      }
+
+      if (urlPath === '/api/genesy/stats/assistente-chiusura' && req.method === 'GET') {
+        const params = {
+          sede: parsedUrl.searchParams.get('sede') || 'romagna',
+          agent: parsedUrl.searchParams.get('agent') || 'all',
+          zone: parsedUrl.searchParams.get('zone') || 'all',
+          material: parsedUrl.searchParams.get('material') || 'all',
+          contact: parsedUrl.searchParams.get('contact') || 'all',
+          min_value: parsedUrl.searchParams.get('min_value') || '0',
+          limit: parsedUrl.searchParams.get('limit') || '60',
+          q: parsedUrl.searchParams.get('q') || ''
+        };
+        return sendJson(res, 200, await getAssistenteChiusura(params, user, config));
+      }
+
+      if (urlPath === '/api/genesy/stats/reportistica' && req.method === 'GET') {
+        const params = {
+          sede: parsedUrl.searchParams.get('sede') || 'romagna',
+          mode: parsedUrl.searchParams.get('mode') || 'overview',
+          groupBy: parsedUrl.searchParams.get('groupBy') || '',
+          year: parsedUrl.searchParams.get('year') || 'all',
+          from: parsedUrl.searchParams.get('from') || '',
+          to: parsedUrl.searchParams.get('to') || '',
+          agent: parsedUrl.searchParams.get('agent') || 'all',
+          zone: parsedUrl.searchParams.get('zone') || 'all',
+          material: parsedUrl.searchParams.get('material') || 'all',
+          contact: parsedUrl.searchParams.get('contact') || 'all',
+          job_type: parsedUrl.searchParams.get('job_type') || 'all',
+          status: parsedUrl.searchParams.get('status') || 'all',
+          sortBy: parsedUrl.searchParams.get('sortBy') || 'chiusi_eur',
+          decking_only: parsedUrl.searchParams.get('decking_only') || '',
+          q: parsedUrl.searchParams.get('q') || ''
+        };
+        return sendJson(res, 200, await getReportisticaBudget(params, user, config));
+      }
+
+      if (urlPath === '/api/genesy/stats/reportistica/export.xlsx' && req.method === 'GET') {
+        const params = {
+          sede: parsedUrl.searchParams.get('sede') || 'romagna',
+          mode: parsedUrl.searchParams.get('mode') || 'overview',
+          groupBy: parsedUrl.searchParams.get('groupBy') || '',
+          year: parsedUrl.searchParams.get('year') || 'all',
+          from: parsedUrl.searchParams.get('from') || '',
+          to: parsedUrl.searchParams.get('to') || '',
+          agent: parsedUrl.searchParams.get('agent') || 'all',
+          zone: parsedUrl.searchParams.get('zone') || 'all',
+          material: parsedUrl.searchParams.get('material') || 'all',
+          contact: parsedUrl.searchParams.get('contact') || 'all',
+          job_type: parsedUrl.searchParams.get('job_type') || 'all',
+          status: parsedUrl.searchParams.get('status') || 'all',
+          sortBy: parsedUrl.searchParams.get('sortBy') || 'chiusi_eur',
+          decking_only: parsedUrl.searchParams.get('decking_only') || '',
+          q: parsedUrl.searchParams.get('q') || ''
+        };
+        const out = await exportReportisticaBudgetXlsx(params, user, config);
+        if (!out.ok) return sendJson(res, 400, out);
+        res.writeHead(200, {
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'Content-Disposition': `attachment; filename="${out.filename}"`,
+          'Content-Length': out.buffer.length
+        });
+        return res.end(out.buffer);
       }
 
       if (urlPath === '/api/commerciale/gestione-commesse' && req.method === 'GET') {
