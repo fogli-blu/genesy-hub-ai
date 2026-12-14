@@ -4049,6 +4049,7 @@ async function loadConcorrenzaZone() {
         });
       });
     }
+    reapplyGstatsDomTableSorts();
   } catch (err) {
     if (sumEl) sumEl.innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
   }
@@ -4084,15 +4085,635 @@ $('#cz-comp-add')?.addEventListener('click', async () => {
   loadConcorrenzaZone();
 });
 
+let gstatsPrimaryState = { rows: [], summary: {} };
+let gstatsSortState = { key: null, dir: 'desc' };
+
+function renderGstatsPrimaryTable() {
+  const { rows = [], summary: s = {} } = gstatsPrimaryState;
+  const sortedRows = [...rows];
+  if (gstatsSortState.key) {
+    const k = gstatsSortState.key;
+    const mult = gstatsSortState.dir === 'asc' ? 1 : -1;
+    sortedRows.sort((a, b) => {
+      if (k === 'label') {
+        return String(a.label || '').localeCompare(String(b.label || ''), 'it', { sensitivity: 'base' }) * mult;
+      }
+      return (Number(a[k] || 0) - Number(b[k] || 0)) * mult;
+    });
+  }
+
+  document.querySelectorAll('#gstats-primary-card thead th.gstats-sort-th').forEach(th => {
+    const k = th.dataset.sortKey;
+    if (!th.dataset.baseLabel) th.dataset.baseLabel = th.textContent.replace(/\s*[▲▼⇅]$/, '').trim();
+    const arrow = gstatsSortState.key === k ? (gstatsSortState.dir === 'asc' ? ' ▲' : ' ▼') : ' ⇅';
+    th.textContent = `${th.dataset.baseLabel}${arrow}`;
+  });
+
+  const rowsHtml = sortedRows.map(r => `
+    <tr>
+      <td><strong>${escapeHtml(r.label)}</strong></td>
+      <td>${r.fatti_n}</td>
+      <td>${fmtEur(r.fatti_eur)}</td>
+      <td class="badge-ok">${r.chiusi_n}</td>
+      <td class="badge-ok">${fmtEur(r.chiusi_eur)}</td>
+      <td>${r.aperti_n}</td>
+      <td>${fmtEur(r.aperti_eur)}</td>
+      <td class="neg">${r.persi_n}</td>
+      <td class="neg">${fmtEur(r.persi_eur)}</td>
+      <td>${r.conv_n_pct}%</td>
+      <td><strong>${r.conv_eur_pct}%</strong></td>
+      <td>${r.quota_chiuso_pct}%</td>
+      <td>${fmtEur(r.ticket_medio_chiuso)}</td>
+    </tr>
+  `).join('');
+
+  const totalRow = `
+    <tr style="font-weight:700;background:rgba(255,255,255,0.06)">
+      <td>TOTALE</td>
+      <td>${s.fatti_n || 0}</td>
+      <td>${fmtEur(s.fatti_eur)}</td>
+      <td>${s.chiusi_n || 0}</td>
+      <td>${fmtEur(s.chiusi_eur)}</td>
+      <td>${s.aperti_n || 0}</td>
+      <td>${fmtEur(s.aperti_eur)}</td>
+      <td>${s.persi_n || 0}</td>
+      <td>${fmtEur(s.persi_eur)}</td>
+      <td>${s.conv_n_pct || 0}%</td>
+      <td>${s.conv_eur_pct || 0}%</td>
+      <td>100%</td>
+      <td>${fmtEur(s.ticket_medio_chiuso)}</td>
+    </tr>
+  `;
+  const primaryBody = $('#gstats-primary-body');
+  if (primaryBody) {
+    primaryBody.innerHTML = (rowsHtml || '<tr><td colspan="13" class="muted-small">Nessun dato per i filtri selezionati.</td></tr>') + (rowsHtml ? totalRow : '');
+  }
+  renderGstatsPrimaryChart(sortedRows);
+  refreshGstatsPerTableChart($('#gstats-primary-card'));
+}
+
+const GSTATS_CHART_PALETTE = ['#22c55e', '#38bdf8', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#64748b'];
+
+function fmtCompactEur(v) {
+  const n = Number(v || 0);
+  if (Math.abs(n) >= 1000000) return `${(n / 1000000).toFixed(2)}M €`;
+  if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(1)}k €`;
+  return `${n.toFixed(0)} €`;
+}
+
+function renderGstatsPrimaryChart(rows) {
+  const el = $('#gstats-chart-primary');
+  if (!el) return;
+  const list = (Array.isArray(rows) ? rows : []).slice(0, 12);
+  if (!list.length) {
+    el.innerHTML = '<div class="muted-small" style="padding:18px 0">Nessun dato disponibile per il grafico.</div>';
+    return;
+  }
+  const metric = $('#gstats-chart-metric')?.value || 'stacked_eur';
+  const rowH = 26;
+  const padTop = metric === 'stacked_eur' ? 24 : 8;
+  const labelW = 140;
+  const valW = 78;
+  const svgW = 560;
+  const barAreaW = svgW - labelW - valW - 12;
+  const svgH = padTop + list.length * rowH + 8;
+
+  if (metric === 'stacked_eur') {
+    const maxTot = Math.max(1, ...list.map(r => (Number(r.chiusi_eur) || 0) + (Number(r.aperti_eur) || 0) + (Number(r.persi_eur) || 0)));
+    const bars = list.map((r, i) => {
+      const y = padTop + i * rowH;
+      const ch = Math.max(0, Number(r.chiusi_eur) || 0);
+      const ap = Math.max(0, Number(r.aperti_eur) || 0);
+      const pe = Math.max(0, Number(r.persi_eur) || 0);
+      const wCh = (ch / maxTot) * barAreaW;
+      const wAp = (ap / maxTot) * barAreaW;
+      const wPe = (pe / maxTot) * barAreaW;
+      const tot = ch + ap + pe;
+      const lbl = String(r.label || '-').slice(0, 20);
+      return `
+        <g>
+          <text x="${labelW - 6}" y="${y + 16}" text-anchor="end" fill="#cbd5e1" font-size="11">${escapeHtml(lbl)}</text>
+          <rect x="${labelW}" y="${y + 5}" width="${wCh.toFixed(1)}" height="15" rx="2" fill="#22c55e"><title>${escapeHtml(r.label)} · Chiuso: ${fmtEur(ch)}</title></rect>
+          <rect x="${(labelW + wCh).toFixed(1)}" y="${y + 5}" width="${wAp.toFixed(1)}" height="15" fill="#38bdf8"><title>${escapeHtml(r.label)} · Aperto: ${fmtEur(ap)}</title></rect>
+          <rect x="${(labelW + wCh + wAp).toFixed(1)}" y="${y + 5}" width="${wPe.toFixed(1)}" height="15" rx="2" fill="#f43f5e"><title>${escapeHtml(r.label)} · Perso: ${fmtEur(pe)}</title></rect>
+          <text x="${(labelW + wCh + wAp + wPe + 6).toFixed(1)}" y="${y + 16}" fill="#94a3b8" font-size="10.5">${escapeHtml(fmtCompactEur(tot))}</text>
+        </g>
+      `;
+    }).join('');
+    el.innerHTML = `
+      <svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;height:auto;display:block">
+        <g font-size="10.5" fill="#94a3b8">
+          <rect x="${labelW}" y="4" width="10" height="10" rx="2" fill="#22c55e"/><text x="${labelW + 14}" y="13">Chiuso</text>
+          <rect x="${labelW + 66}" y="4" width="10" height="10" rx="2" fill="#38bdf8"/><text x="${labelW + 80}" y="13">Aperto</text>
+          <rect x="${labelW + 130}" y="4" width="10" height="10" rx="2" fill="#f43f5e"/><text x="${labelW + 144}" y="13">Perso</text>
+        </g>
+        ${bars}
+      </svg>
+    `;
+    return;
+  }
+
+  const isPct = metric === 'conv_eur_pct';
+  const color = isPct ? '#38bdf8' : '#a855f7';
+  const maxVal = isPct ? Math.max(100, ...list.map(r => Number(r[metric]) || 0)) : Math.max(1, ...list.map(r => Number(r[metric]) || 0));
+  const bars = list.map((r, i) => {
+    const y = padTop + i * rowH;
+    const val = Math.max(0, Number(r[metric]) || 0);
+    const w = (val / maxVal) * barAreaW;
+    const lbl = String(r.label || '-').slice(0, 20);
+    const valTxt = isPct ? `${val.toFixed(1)}%` : fmtCompactEur(val);
+    return `
+      <g>
+        <text x="${labelW - 6}" y="${y + 16}" text-anchor="end" fill="#cbd5e1" font-size="11">${escapeHtml(lbl)}</text>
+        <rect x="${labelW}" y="${y + 5}" width="${w.toFixed(1)}" height="15" rx="3" fill="${color}"><title>${escapeHtml(r.label)}: ${escapeHtml(valTxt)}</title></rect>
+        <text x="${(labelW + w + 6).toFixed(1)}" y="${y + 16}" fill="#cbd5e1" font-size="10.5">${escapeHtml(valTxt)}</text>
+      </g>
+    `;
+  }).join('');
+  el.innerHTML = `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;height:auto;display:block">${bars}</svg>`;
+}
+
+function renderGstatsMonthlyChart(months) {
+  const el = $('#gstats-chart-months');
+  if (!el) return;
+  const list = [...(Array.isArray(months) ? months : [])]
+    .slice(0, 14)
+    .sort((a, b) => String(a.label || '').localeCompare(String(b.label || '')));
+  if (!list.length) {
+    el.innerHTML = '<div class="muted-small" style="padding:18px 0">Nessun dato mensile disponibile.</div>';
+    return;
+  }
+  const svgW = 560;
+  const svgH = 240;
+  const padL = 52;
+  const padR = 36;
+  const padT = 26;
+  const padB = 34;
+  const plotW = svgW - padL - padR;
+  const plotH = svgH - padT - padB;
+  const maxEur = Math.max(1, ...list.map(m => Math.max(Number(m.fatti_eur) || 0, Number(m.chiusi_eur) || 0)));
+  const slotW = plotW / list.length;
+  const barW = Math.min(18, Math.max(6, (slotW - 6) / 2));
+
+  const gridLines = [0, 0.5, 1].map(f => {
+    const y = padT + plotH * (1 - f);
+    return `
+      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${svgW - padR}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.16)" />
+      <text x="${padL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9.5">${escapeHtml(fmtCompactEur(maxEur * f))}</text>
+    `;
+  }).join('');
+
+  const linePts = [];
+  const bars = list.map((m, i) => {
+    const cx = padL + i * slotW + slotW / 2;
+    const hPrev = ((Number(m.fatti_eur) || 0) / maxEur) * plotH;
+    const hCh = ((Number(m.chiusi_eur) || 0) / maxEur) * plotH;
+    const yPrev = padT + plotH - hPrev;
+    const yCh = padT + plotH - hCh;
+    const convPct = Math.min(100, Math.max(0, Number(m.conv_eur_pct) || 0));
+    const yLine = padT + plotH - (convPct / 100) * plotH;
+    linePts.push({ x: cx, y: yLine, pct: convPct, label: m.label });
+    const shortLbl = String(m.label || '').replace(/^20(\d{2})-/, '$1/');
+    return `
+      <g>
+        <rect x="${(cx - barW - 1).toFixed(1)}" y="${yPrev.toFixed(1)}" width="${barW.toFixed(1)}" height="${hPrev.toFixed(1)}" rx="2" fill="rgba(148,163,184,0.45)"><title>${escapeHtml(m.label)} · Preventivato: ${fmtEur(m.fatti_eur)}</title></rect>
+        <rect x="${(cx + 1).toFixed(1)}" y="${yCh.toFixed(1)}" width="${barW.toFixed(1)}" height="${hCh.toFixed(1)}" rx="2" fill="#22c55e"><title>${escapeHtml(m.label)} · Chiuso: ${fmtEur(m.chiusi_eur)}</title></rect>
+        <text x="${cx.toFixed(1)}" y="${svgH - 12}" text-anchor="middle" fill="#94a3b8" font-size="9.5">${escapeHtml(shortLbl)}</text>
+      </g>
+    `;
+  }).join('');
+
+  const polyPts = linePts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const dots = linePts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="#f59e0b"><title>${escapeHtml(p.label)} · Conv. % (€): ${p.pct}%</title></circle>`).join('');
+
+  el.innerHTML = `
+    <svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;height:auto;display:block">
+      <g font-size="10.5" fill="#94a3b8">
+        <rect x="${padL}" y="5" width="10" height="10" rx="2" fill="rgba(148,163,184,0.5)"/><text x="${padL + 14}" y="14">Preventivato €</text>
+        <rect x="${padL + 106}" y="5" width="10" height="10" rx="2" fill="#22c55e"/><text x="${padL + 120}" y="14">Chiuso €</text>
+        <circle cx="${padL + 186}" cy="10" r="4" fill="#f59e0b"/><text x="${padL + 194}" y="14">Conv. % (€)</text>
+      </g>
+      ${gridLines}
+      ${bars}
+      ${linePts.length > 1 ? `<polyline fill="none" stroke="#f59e0b" stroke-width="2" points="${polyPts}" />` : ''}
+      ${dots}
+    </svg>
+  `;
+}
+
+function renderGstatsDonutChart(el, items) {
+  if (!el) return;
+  const positives = (Array.isArray(items) ? items : []).filter(x => Number(x.chiusi_eur) > 0);
+  if (!positives.length) {
+    el.innerHTML = '<div class="muted-small" style="padding:18px 0">Nessun dato di chiuso € disponibile.</div>';
+    return;
+  }
+  const sorted = [...positives].sort((a, b) => Number(b.chiusi_eur) - Number(a.chiusi_eur));
+  const top = sorted.slice(0, 6);
+  const rest = sorted.slice(6);
+  if (rest.length > 0) {
+    top.push({ label: 'Altro', chiusi_eur: rest.reduce((acc, x) => acc + Number(x.chiusi_eur || 0), 0) });
+  }
+  const total = top.reduce((acc, x) => acc + Number(x.chiusi_eur || 0), 0) || 1;
+  const r = 56;
+  const circ = 2 * Math.PI * r;
+  let offset = 0;
+  const slices = top.map((it, idx) => {
+    const val = Number(it.chiusi_eur || 0);
+    const seg = (val / total) * circ;
+    const color = GSTATS_CHART_PALETTE[idx % GSTATS_CHART_PALETTE.length];
+    const pct = ((val / total) * 100).toFixed(1);
+    const circle = `<circle cx="80" cy="80" r="${r}" fill="transparent" stroke="${color}" stroke-width="24" stroke-dasharray="${seg.toFixed(2)} ${(circ - seg).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 80 80)"><title>${escapeHtml(it.label)}: ${fmtEur(val)} (${pct}%)</title></circle>`;
+    offset += seg;
+    return { circle, color, label: it.label, val, pct };
+  });
+
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <svg viewBox="0 0 160 160" style="width:150px;height:150px;flex-shrink:0">
+        ${slices.map(s => s.circle).join('')}
+        <text x="80" y="77" text-anchor="middle" fill="#cbd5e1" font-size="10">Totale Chiuso</text>
+        <text x="80" y="92" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">${escapeHtml(fmtCompactEur(total))}</text>
+      </svg>
+      <div style="flex:1;min-width:170px;display:grid;gap:5px;font-size:11.5px">
+        ${slices.map(s => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span style="display:flex;align-items:center;gap:6px;min-width:0">
+              <span style="width:10px;height:10px;border-radius:2px;background:${s.color};flex-shrink:0"></span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(s.label)}</span>
+            </span>
+            <span style="white-space:nowrap"><strong>${escapeHtml(fmtCompactEur(s.val))}</strong> <span class="muted-small">(${s.pct}%)</span></span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+$('#gstats-chart-metric')?.addEventListener('change', () => {
+  renderGstatsPrimaryChart(gstatsPrimaryState.rows || []);
+});
+
+document.querySelectorAll('#gstats-primary-card thead th.gstats-sort-th').forEach(th => {
+  th.addEventListener('click', () => {
+    const k = th.dataset.sortKey;
+    if (!k) return;
+    if (gstatsSortState.key === k) {
+      gstatsSortState.dir = gstatsSortState.dir === 'asc' ? 'desc' : 'asc';
+    } else {
+      gstatsSortState = { key: k, dir: k === 'label' ? 'asc' : 'desc' };
+    }
+    renderGstatsPrimaryTable();
+  });
+});
+
+function parseGstatsCellVal(raw) {
+  const s = String(raw || '').trim();
+  if (!s || s === '-' || s === '—') return { type: 'empty', val: null };
+  const lead = s.split('/')[0].trim();
+  if (/^[+-]?(?:€\s*)?\d[\d.,]*(?:\s*[%€])?(?:\s*(?:ab\.|k))?$/i.test(lead)) {
+    let cleaned = lead.replace(/[€%\s]/g, '');
+    if (cleaned.includes(',')) {
+      cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+    } else if (/^\d{1,3}(\.\d{3})+$/.test(cleaned)) {
+      cleaned = cleaned.replace(/\./g, '');
+    }
+    const n = parseFloat(cleaned);
+    if (Number.isFinite(n)) return { type: 'num', val: n };
+  }
+  return { type: 'str', val: s };
+}
+
+function applyDomTableSort(table) {
+  if (!table) return;
+  const colIdx = Number(table.dataset.sortCol);
+  const dir = table.dataset.sortDir || 'desc';
+  const ths = Array.from(table.querySelectorAll('thead th'));
+  ths.forEach((th, idx) => {
+    if (!th.dataset.baseLabel) th.dataset.baseLabel = th.textContent.replace(/\s*[▲▼⇅]$/, '').trim();
+    const arrow = Number.isInteger(colIdx) && colIdx === idx ? (dir === 'asc' ? ' ▲' : ' ▼') : ' ⇅';
+    th.textContent = `${th.dataset.baseLabel}${arrow}`;
+  });
+  if (!Number.isInteger(colIdx) || colIdx < 0) return;
+
+  const tbody = table.querySelector('tbody');
+  if (!tbody) return;
+  const allRows = Array.from(tbody.querySelectorAll('tr'));
+  const totalRows = [];
+  const dataRows = [];
+  for (const tr of allRows) {
+    const firstTd = tr.querySelector('td');
+    const firstTxt = firstTd ? firstTd.textContent.trim().toUpperCase() : '';
+    if (!firstTd || firstTd.hasAttribute('colspan') || firstTxt === 'TOTALE') {
+      totalRows.push(tr);
+    } else {
+      dataRows.push(tr);
+    }
+  }
+  if (!dataRows.length) return;
+
+  const mult = dir === 'asc' ? 1 : -1;
+  dataRows.sort((trA, trB) => {
+    const tdA = trA.children[colIdx];
+    const tdB = trB.children[colIdx];
+    const a = parseGstatsCellVal(tdA ? tdA.textContent : '');
+    const b = parseGstatsCellVal(tdB ? tdB.textContent : '');
+    if (a.type === 'empty' && b.type === 'empty') return 0;
+    if (a.type === 'empty') return 1;
+    if (b.type === 'empty') return -1;
+    if (a.type === 'num' && b.type === 'num') return (a.val - b.val) * mult;
+    return String(a.val).localeCompare(String(b.val), 'it', { sensitivity: 'base' }) * mult;
+  });
+
+  tbody.innerHTML = '';
+  dataRows.forEach(tr => tbody.appendChild(tr));
+  totalRows.forEach(tr => tbody.appendChild(tr));
+  refreshGstatsPerTableChart(table.closest('.gstats-printable-card'));
+}
+
+function initGstatsDomTableSorting() {
+  document.querySelectorAll('#gstats-concorrenza-panel table.data-table, #gstats-overview-panels table.data-table').forEach(table => {
+    const ths = Array.from(table.querySelectorAll('thead th'));
+    ths.forEach((th, idx) => {
+      th.style.cursor = 'pointer';
+      th.style.userSelect = 'none';
+      if (!th.title) th.title = 'Ordina crescente/decrescente';
+      if (!th.dataset.baseLabel) th.dataset.baseLabel = th.textContent.replace(/\s*[▲▼⇅]$/, '').trim();
+      th.textContent = `${th.dataset.baseLabel} ⇅`;
+      th.addEventListener('click', () => {
+        const prevCol = Number(table.dataset.sortCol);
+        if (Number.isInteger(prevCol) && prevCol === idx) {
+          table.dataset.sortDir = table.dataset.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          table.dataset.sortCol = String(idx);
+          table.dataset.sortDir = idx === 0 ? 'asc' : 'desc';
+        }
+        applyDomTableSort(table);
+      });
+    });
+  });
+}
+
+function reapplyGstatsDomTableSorts() {
+  document.querySelectorAll('#gstats-concorrenza-panel table.data-table, #gstats-overview-panels table.data-table').forEach(table => {
+    applyDomTableSort(table);
+  });
+  refreshAllGstatsTableCharts();
+}
+
+function getGstatsTableNumericColumns(table) {
+  const ths = Array.from(table.querySelectorAll('thead th'));
+  const tbody = table.querySelector('tbody');
+  const firstDataTr = tbody ? Array.from(tbody.querySelectorAll('tr')).find(tr => {
+    const td = tr.querySelector('td');
+    return td && !td.hasAttribute('colspan') && td.textContent.trim().toUpperCase() !== 'TOTALE';
+  }) : null;
+  const cols = [];
+  ths.forEach((th, idx) => {
+    if (idx === 0) return;
+    const label = th.dataset.baseLabel || th.textContent.replace(/\s*[▲▼⇅]$/, '').trim();
+    if (/cerca online|concorrenti mappati/i.test(label)) return;
+    if (firstDataTr && firstDataTr.children[idx]) {
+      const parsed = parseGstatsCellVal(firstDataTr.children[idx].textContent);
+      if (parsed.type === 'str') return;
+    }
+    cols.push({ idx, label });
+  });
+  return cols;
+}
+
+function formatGstatsChartVal(v, colLabel) {
+  const n = Number(v || 0);
+  if (/€|ticket/i.test(colLabel) && !/%/.test(colLabel)) return fmtCompactEur(n);
+  if (/%/.test(colLabel)) return `${n.toFixed(1)}%`;
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+
+function renderGstatsTableChartSvg(box, type, rows, colLabel) {
+  if (!rows.length) {
+    box.innerHTML = '<div class="muted-small" style="padding:10px 0">Nessun dato disponibile per il grafico.</div>';
+    return;
+  }
+  const list = rows.slice(0, 12);
+  if (type === 'donut') {
+    const donutItems = list.map(r => ({ label: r.label, chiusi_eur: Math.max(0, r.val) }));
+    const positives = donutItems.filter(x => x.chiusi_eur > 0);
+    if (!positives.length) {
+      box.innerHTML = '<div class="muted-small" style="padding:10px 0">Nessun valore positivo da mostrare a ciambella.</div>';
+      return;
+    }
+    const sorted = [...positives].sort((a, b) => b.chiusi_eur - a.chiusi_eur);
+    const top = sorted.slice(0, 6);
+    const rest = sorted.slice(6);
+    if (rest.length > 0) top.push({ label: 'Altro', chiusi_eur: rest.reduce((a, x) => a + x.chiusi_eur, 0) });
+    const total = top.reduce((a, x) => a + x.chiusi_eur, 0) || 1;
+    const r = 52;
+    const circ = 2 * Math.PI * r;
+    let offset = 0;
+    const slices = top.map((it, idx) => {
+      const seg = (it.chiusi_eur / total) * circ;
+      const color = GSTATS_CHART_PALETTE[idx % GSTATS_CHART_PALETTE.length];
+      const pct = ((it.chiusi_eur / total) * 100).toFixed(1);
+      const valTxt = formatGstatsChartVal(it.chiusi_eur, colLabel);
+      const circle = `<circle cx="74" cy="74" r="${r}" fill="transparent" stroke="${color}" stroke-width="22" stroke-dasharray="${seg.toFixed(2)} ${(circ - seg).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 74 74)"><title>${escapeHtml(it.label)}: ${escapeHtml(valTxt)} (${pct}%)</title></circle>`;
+      offset += seg;
+      return { circle, color, label: it.label, valTxt, pct };
+    });
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <svg viewBox="0 0 148 148" style="width:140px;height:140px;flex-shrink:0">
+          ${slices.map(s => s.circle).join('')}
+          <text x="74" y="71" text-anchor="middle" fill="#cbd5e1" font-size="9.5">${escapeHtml(colLabel.slice(0, 16))}</text>
+          <text x="74" y="85" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">${escapeHtml(formatGstatsChartVal(total, colLabel))}</text>
+        </svg>
+        <div style="flex:1;min-width:170px;display:grid;gap:4px;font-size:11.5px">
+          ${slices.map(s => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <span style="display:flex;align-items:center;gap:6px;min-width:0">
+                <span style="width:10px;height:10px;border-radius:2px;background:${s.color};flex-shrink:0"></span>
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(s.label)}</span>
+              </span>
+              <span style="white-space:nowrap"><strong>${escapeHtml(s.valTxt)}</strong> <span class="muted-small">(${s.pct}%)</span></span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (type === 'vbar') {
+    const svgW = 560;
+    const svgH = 220;
+    const padL = 50;
+    const padR = 14;
+    const padT = 18;
+    const padB = 42;
+    const plotW = svgW - padL - padR;
+    const plotH = svgH - padT - padB;
+    const maxVal = Math.max(1, ...list.map(r => r.val));
+    const slotW = plotW / list.length;
+    const barW = Math.min(28, Math.max(8, slotW - 8));
+    const grid = [0, 0.5, 1].map(f => {
+      const y = padT + plotH * (1 - f);
+      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${svgW - padR}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.16)" /><text x="${padL - 5}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9.5">${escapeHtml(formatGstatsChartVal(maxVal * f, colLabel))}</text>`;
+    }).join('');
+    const bars = list.map((r, i) => {
+      const cx = padL + i * slotW + slotW / 2;
+      const h = (Math.max(0, r.val) / maxVal) * plotH;
+      const y = padT + plotH - h;
+      const valTxt = formatGstatsChartVal(r.val, colLabel);
+      const shortLbl = String(r.label || '-').slice(0, 10);
+      return `
+        <g>
+          <rect x="${(cx - barW / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="#38bdf8"><title>${escapeHtml(r.label)} · ${escapeHtml(colLabel)}: ${escapeHtml(valTxt)}</title></rect>
+          <text x="${cx.toFixed(1)}" y="${svgH - 22}" text-anchor="middle" fill="#94a3b8" font-size="9">${escapeHtml(shortLbl)}</text>
+          <text x="${cx.toFixed(1)}" y="${Math.max(11, y - 3).toFixed(1)}" text-anchor="middle" fill="#cbd5e1" font-size="9">${escapeHtml(valTxt)}</text>
+        </g>
+      `;
+    }).join('');
+    box.innerHTML = `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;height:auto;display:block">${grid}${bars}</svg>`;
+    return;
+  }
+
+  // hbar
+  const rowH = 24;
+  const labelW = 140;
+  const valW = 74;
+  const svgW = 560;
+  const barAreaW = svgW - labelW - valW - 10;
+  const svgH = list.length * rowH + 10;
+  const maxVal = Math.max(1, ...list.map(r => r.val));
+  const bars = list.map((r, i) => {
+    const y = 4 + i * rowH;
+    const w = (Math.max(0, r.val) / maxVal) * barAreaW;
+    const valTxt = formatGstatsChartVal(r.val, colLabel);
+    const lbl = String(r.label || '-').slice(0, 20);
+    return `
+      <g>
+        <text x="${labelW - 6}" y="${y + 15}" text-anchor="end" fill="#cbd5e1" font-size="11">${escapeHtml(lbl)}</text>
+        <rect x="${labelW}" y="${y + 4}" width="${w.toFixed(1)}" height="14" rx="3" fill="#22c55e"><title>${escapeHtml(r.label)} · ${escapeHtml(colLabel)}: ${escapeHtml(valTxt)}</title></rect>
+        <text x="${(labelW + w + 6).toFixed(1)}" y="${y + 15}" fill="#cbd5e1" font-size="10.5">${escapeHtml(valTxt)}</text>
+      </g>
+    `;
+  }).join('');
+  box.innerHTML = `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;height:auto;display:block">${bars}</svg>`;
+}
+
+function refreshGstatsPerTableChart(card) {
+  if (!card) return;
+  const typeSel = card.querySelector('.gstats-tbl-chart-type');
+  const colSel = card.querySelector('.gstats-tbl-chart-col');
+  const box = card.querySelector('.gstats-tbl-chart-box');
+  const table = card.querySelector('table.data-table');
+  if (!typeSel || !colSel || !box || !table) return;
+
+  const type = typeSel.value || 'none';
+  if (type === 'none') {
+    box.classList.add('hidden');
+    colSel.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+
+  const numCols = getGstatsTableNumericColumns(table);
+  if (!numCols.length) {
+    box.classList.remove('hidden');
+    box.innerHTML = '<div class="muted-small">Nessuna colonna numerica disponibile per il grafico.</div>';
+    return;
+  }
+  const prevCol = Number(colSel.value);
+  colSel.innerHTML = numCols.map(c => `<option value="${c.idx}">${escapeHtml(c.label)}</option>`).join('');
+  if (numCols.some(c => c.idx === prevCol)) {
+    colSel.value = String(prevCol);
+  } else {
+    const pref = numCols.find(c => /chiuso\s*€/i.test(c.label)) || numCols.find(c => /€/.test(c.label)) || numCols[0];
+    colSel.value = String(pref.idx);
+  }
+  colSel.classList.remove('hidden');
+  box.classList.remove('hidden');
+
+  const colIdx = Number(colSel.value);
+  const colLabel = numCols.find(c => c.idx === colIdx)?.label || 'Valore';
+  const tbody = table.querySelector('tbody');
+  const rows = [];
+  if (tbody) {
+    for (const tr of Array.from(tbody.querySelectorAll('tr'))) {
+      const firstTd = tr.querySelector('td');
+      const firstTxt = firstTd ? firstTd.textContent.trim() : '';
+      if (!firstTd || firstTd.hasAttribute('colspan') || firstTxt.toUpperCase() === 'TOTALE') continue;
+      const cell = tr.children[colIdx];
+      const parsed = parseGstatsCellVal(cell ? cell.textContent : '');
+      rows.push({
+        label: firstTxt,
+        val: parsed.type === 'num' ? parsed.val : 0
+      });
+    }
+  }
+  renderGstatsTableChartSvg(box, type, rows, colLabel);
+}
+
+function refreshAllGstatsTableCharts() {
+  document.querySelectorAll('#view-genesy-stats .gstats-printable-card').forEach(card => {
+    if (card.querySelector('table.data-table')) refreshGstatsPerTableChart(card);
+  });
+}
+
+function initGstatsPerTableCharts() {
+  document.querySelectorAll('#view-genesy-stats .gstats-printable-card').forEach(card => {
+    const table = card.querySelector('table.data-table');
+    const printBtn = card.querySelector('.gstats-print-one');
+    const tableWrap = card.querySelector('.table-wrap');
+    if (!table || !printBtn || !tableWrap || card.querySelector('.gstats-tbl-chart-type')) return;
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap';
+    const typeSel = document.createElement('select');
+    typeSel.className = 'gstats-tbl-chart-type';
+    typeSel.style.cssText = 'font-size:11.5px;padding:2px 6px';
+    typeSel.title = 'Mostra grafico per questa tabella';
+    typeSel.innerHTML = `
+      <option value="none">📊 Grafico: Off</option>
+      <option value="hbar">📊 Barre orizzontali</option>
+      <option value="vbar">📈 Barre verticali</option>
+      <option value="donut">🍩 Ciambella</option>
+    `;
+    const colSel = document.createElement('select');
+    colSel.className = 'gstats-tbl-chart-col hidden';
+    colSel.style.cssText = 'font-size:11.5px;padding:2px 6px';
+    colSel.title = 'Metrica da visualizzare nel grafico';
+
+    const parent = printBtn.parentNode;
+    parent.insertBefore(wrap, printBtn);
+    wrap.appendChild(typeSel);
+    wrap.appendChild(colSel);
+    wrap.appendChild(printBtn);
+
+    const chartBox = document.createElement('div');
+    chartBox.className = 'gstats-tbl-chart-box hidden';
+    chartBox.style.cssText = 'margin-bottom:10px;padding:8px;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,0.02)';
+    tableWrap.parentNode.insertBefore(chartBox, tableWrap);
+
+    typeSel.addEventListener('change', () => refreshGstatsPerTableChart(card));
+    colSel.addEventListener('change', () => refreshGstatsPerTableChart(card));
+  });
+}
+
+initGstatsDomTableSorting();
+initGstatsPerTableCharts();
+
 async function loadGenesyStats() {
   if (gstatsCurrentMode === 'assistente_chiusura') {
     if ($('#gstats-concorrenza-panel')) $('#gstats-concorrenza-panel').classList.add('hidden');
+    if ($('#gstats-charts-panel')) $('#gstats-charts-panel').classList.add('hidden');
     return loadAssistenteChiusura();
   }
   if (gstatsCurrentMode === 'concorrenza_zone') {
+    if ($('#gstats-charts-panel')) $('#gstats-charts-panel').classList.add('hidden');
     return loadConcorrenzaZone();
   }
   if ($('#gstats-primary-card')) $('#gstats-primary-card').classList.remove('hidden');
+  if ($('#gstats-charts-panel')) $('#gstats-charts-panel').classList.remove('hidden');
   if ($('#gstats-chiusura-panel')) $('#gstats-chiusura-panel').classList.add('hidden');
   if ($('#gstats-concorrenza-panel')) $('#gstats-concorrenza-panel').classList.add('hidden');
   const params = gstatsBuildQueryParams();
@@ -4144,50 +4765,29 @@ async function loadGenesyStats() {
     const titleEl = $('#gstats-primary-title');
     if (titleEl) titleEl.textContent = `${GSTATS_MODE_TITLES[d.mode] || 'Dettaglio Report'} — per ${GSTATS_DIM_LABELS[d.group_by] || d.group_by}${filtersSuffix}`;
     const colEl = $('#gstats-primary-col');
-    if (colEl) colEl.textContent = GSTATS_DIM_LABELS[d.group_by] || 'Voce';
+    if (colEl) {
+      colEl.dataset.baseLabel = GSTATS_DIM_LABELS[d.group_by] || 'Voce';
+      colEl.textContent = colEl.dataset.baseLabel;
+    }
 
-    const rowsHtml = (d.rows || []).map(r => `
-      <tr>
-        <td><strong>${escapeHtml(r.label)}</strong></td>
-        <td>${r.fatti_n}</td>
-        <td>${fmtEur(r.fatti_eur)}</td>
-        <td class="badge-ok">${r.chiusi_n}</td>
-        <td class="badge-ok">${fmtEur(r.chiusi_eur)}</td>
-        <td>${r.aperti_n}</td>
-        <td>${fmtEur(r.aperti_eur)}</td>
-        <td class="neg">${r.persi_n}</td>
-        <td class="neg">${fmtEur(r.persi_eur)}</td>
-        <td>${r.conv_n_pct}%</td>
-        <td><strong>${r.conv_eur_pct}%</strong></td>
-        <td>${r.quota_chiuso_pct}%</td>
-        <td>${fmtEur(r.ticket_medio_chiuso)}</td>
-      </tr>
-    `).join('');
-
-    const totalRow = `
-      <tr style="font-weight:700;background:rgba(255,255,255,0.06)">
-        <td>TOTALE</td>
-        <td>${s.fatti_n || 0}</td>
-        <td>${fmtEur(s.fatti_eur)}</td>
-        <td>${s.chiusi_n || 0}</td>
-        <td>${fmtEur(s.chiusi_eur)}</td>
-        <td>${s.aperti_n || 0}</td>
-        <td>${fmtEur(s.aperti_eur)}</td>
-        <td>${s.persi_n || 0}</td>
-        <td>${fmtEur(s.persi_eur)}</td>
-        <td>${s.conv_n_pct || 0}%</td>
-        <td>${s.conv_eur_pct || 0}%</td>
-        <td>100%</td>
-        <td>${fmtEur(s.ticket_medio_chiuso)}</td>
-      </tr>
-    `;
-    const primaryBody = $('#gstats-primary-body');
-    if (primaryBody) primaryBody.innerHTML = (rowsHtml || '<tr><td colspan="13" class="muted-small">Nessun dato per i filtri selezionati.</td></tr>') + (rowsHtml ? totalRow : '');
+    gstatsPrimaryState = { rows: Array.isArray(d.rows) ? d.rows : [], summary: s };
+    renderGstatsPrimaryTable();
 
     const ovPanels = $('#gstats-overview-panels');
     if (ovPanels) ovPanels.style.display = d.mode === 'overview' ? '' : 'none';
 
     const b = d.breakdowns || {};
+    const monthsCard = $('#gstats-chart-months-card');
+    if (monthsCard) monthsCard.classList.toggle('hidden', !(b.by_month && b.by_month.length));
+    const mixRow = $('#gstats-chart-mix-row');
+    if (mixRow) mixRow.classList.toggle('hidden', d.mode !== 'overview');
+    const chartTitleEl = $('#gstats-chart-primary-title');
+    if (chartTitleEl) chartTitleEl.textContent = `📊 ${GSTATS_MODE_TITLES[d.mode] || 'Confronto Report'} — per ${GSTATS_DIM_LABELS[d.group_by] || d.group_by}`;
+    renderGstatsMonthlyChart(b.by_month || []);
+    if (d.mode === 'overview') {
+      renderGstatsDonutChart($('#gstats-chart-materials'), b.by_material || []);
+      renderGstatsDonutChart($('#gstats-chart-contacts'), b.by_contact || []);
+    }
     if ($('#gstats-agents')) {
       $('#gstats-agents').innerHTML = (b.by_agent || []).map(a => `
         <tr>
@@ -4247,6 +4847,7 @@ async function loadGenesyStats() {
         </tr>
       `).join('');
     }
+    reapplyGstatsDomTableSorts();
   } catch (err) {
     $('#gstats-summary').innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
   }
@@ -4569,19 +5170,95 @@ let gcPopupCommessa = null;
 let gcPriceTarget = null;
 let gcForceExcelRefresh = false;
 
+function bindGcCostActionButtons(containerEl) {
+  if (!containerEl) return;
+  containerEl.querySelectorAll('.gc-btn-find-price').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const src = btn.dataset.source || 'all';
+      gcPriceTarget = { kind: 'cost', description: btn.dataset.desc, code: btn.dataset.code || '' };
+      if ($('#gc-price-query')) $('#gc-price-query').value = btn.dataset.desc;
+      if ($('#gc-price-source')) $('#gc-price-source').value = src;
+      if ($('#gc-price-supplier')) $('#gc-price-supplier').value = '';
+      const lbl = src === 'listino' ? 'Ricerca in Listino Inventario' : (src === 'fatture' ? 'Ricerca Fattura' : 'Target');
+      if ($('#gc-price-target-label')) $('#gc-price-target-label').innerHTML = `${lbl} per: <strong>${escapeHtml(btn.dataset.desc)}</strong>`;
+      runGcPriceSearch();
+    });
+  });
+
+  containerEl.querySelectorAll('.gc-btn-apply-alt').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!gcPopupCommessa) return;
+      const saveRes = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(gcPopupCommessa.commessa_key)}/conteggio-x/set-price`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'cost',
+          description: btn.dataset.desc,
+          price: Number(btn.dataset.price || 0)
+        })
+      });
+      if (saveRes.ok) {
+        gcForceExcelRefresh = true;
+        await loadGcConteggioPreview(gcPopupCommessa.commessa_key);
+      }
+    });
+  });
+
+  containerEl.querySelectorAll('.gc-btn-search-alt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      gcPriceTarget = { kind: 'cost', description: btn.dataset.desc, code: '' };
+      if ($('#gc-price-query')) $('#gc-price-query').value = btn.dataset.query || btn.dataset.desc;
+      if ($('#gc-price-source')) $('#gc-price-source').value = 'fatture';
+      if ($('#gc-price-target-label')) $('#gc-price-target-label').innerHTML = `Ricerca fattura per: <strong>${escapeHtml(btn.dataset.desc)}</strong>`;
+      runGcPriceSearch();
+    });
+  });
+}
+
+function renderGcCostRowCells(c, fmtUnit) {
+  const hasCost = c.unit_cost !== '' && c.unit_cost !== null && c.unit_cost !== undefined;
+  const qtyNum = Number(c.qty || 0);
+  const rowTot = hasCost ? qtyNum * Number(c.unit_cost) : 0;
+  const alts = Array.isArray(c.alternatives) ? c.alternatives : [];
+  const altsHtml = alts.length > 0
+    ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">
+        <span class="muted-small" style="font-size:10px">Alternative:</span>
+        ${alts.map(a => {
+          const mprTag = a.kind === 'catalogo_mpr' ? ' · MPR obsoleto' : '';
+          return a.price > 0
+            ? `<button type="button" class="btn-ghost gc-btn-apply-alt" data-desc="${escapeHtml(c.description)}" data-price="${Number(a.price)}" title="${escapeHtml(a.source || '')} — ${escapeHtml(a.description || '')}" style="font-size:10px;padding:1px 6px;border:1px solid var(--border)">Usa ${a.code ? escapeHtml(a.code) + ' · ' : ''}<strong>${fmtUnit(a.price)}</strong>${mprTag}</button>`
+            : `<button type="button" class="btn-ghost gc-btn-search-alt" data-desc="${escapeHtml(c.description)}" data-query="${escapeHtml(a.code || a.description || c.description)}" title="${escapeHtml(a.source || '')} (senza prezzo — clicca per cercare fattura)" style="font-size:10px;padding:1px 6px;opacity:0.85">${escapeHtml(a.code || a.description || '')} (0 €${mprTag})</button>`;
+        }).join('')}
+      </div>`
+    : '';
+  return { hasCost, rowTot, altsHtml };
+}
+
 async function loadGcConteggioPreview(commessaKey) {
+  const ocTbody = $('#gc-cx-oc-tbody');
+  const ocTitle = $('#gc-cx-oc-title');
+  const ocLinks = $('#gc-cx-oc-links');
+  const ocExcludedWrap = $('#gc-cx-oc-excluded-wrap');
+  const ddtTbody = $('#gc-cx-ddt-tbody');
+  const ddtTfoot = $('#gc-cx-ddt-tfoot');
+  const ddtLinks = $('#gc-cx-ddt-links');
+  const otherWrap = $('#gc-cx-other-costs-wrap');
   const tbody = $('#gc-cx-costs-tbody');
   const tfoot = $('#gc-cx-costs-tfoot');
   const totBar = $('#gc-cx-totals-bar');
   const conflictsBox = $('#gc-cx-conflicts-box');
-  if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="muted-small">Caricamento anteprima costi...</td></tr>';
+  if (ocTbody) ocTbody.innerHTML = '<tr><td colspan="6" class="muted-small">Caricamento OC...</td></tr>';
+  if (ddtTbody) ddtTbody.innerHTML = '<tr><td colspan="7" class="muted-small">Caricamento DDT...</td></tr>';
+  if (ddtTfoot) ddtTfoot.innerHTML = '';
+  if (tbody) tbody.innerHTML = '';
   if (tfoot) tfoot.innerHTML = '';
   if (totBar) totBar.textContent = '';
+  if (ocExcludedWrap) ocExcludedWrap.innerHTML = '';
   if (conflictsBox) { conflictsBox.classList.add('hidden'); conflictsBox.innerHTML = ''; }
   try {
     const d = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(commessaKey)}/conteggio-x/preview`);
     if (!d.ok) {
-      if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="error-msg">${escapeHtml(d.error || 'Errore')}</td></tr>`;
+      if (ddtTbody) ddtTbody.innerHTML = `<tr><td colspan="7" class="error-msg">${escapeHtml(d.error || 'Errore')}</td></tr>`;
       return;
     }
     const previewWrap = $('#gc-cx-preview-wrap');
@@ -4602,6 +5279,90 @@ async function loadGcConteggioPreview(commessaKey) {
         supSel.appendChild(opt);
       });
       if (prevSup) supSel.value = prevSup;
+    }
+
+    const fmtUnit = (v) => {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return '-';
+      return n < 1 && n > 0 ? `${n.toFixed(4)} €` : `${n.toFixed(2)} €`;
+    };
+
+    // 1. TABELLA OC (o più OC accorpate)
+    const ocDocs = Array.isArray(d.oc_docs) ? d.oc_docs : [];
+    const ocRowsAll = Array.isArray(d.oc_rows) ? d.oc_rows : [];
+    const activeOcRows = ocRowsAll.filter(r => !r.excluded);
+    const excludedOcRows = ocRowsAll.filter(r => r.excluded);
+
+    if (ocTitle) {
+      ocTitle.textContent = ocDocs.length > 1
+        ? `1. Ordini Cliente Accorpati (${ocDocs.length} OC)`
+        : '1. Ordine Cliente (OC)';
+    }
+    if (ocLinks) {
+      ocLinks.innerHTML = ocDocs.length > 0
+        ? ocDocs.map(od => fmtDocLink(`OC ${od.doc_number || ''}`.trim() + (od.doc_date ? ` (${od.doc_date})` : ''), od.giobby_url)).join(' · ')
+        : '';
+    }
+    if (ocTbody) {
+      if (!activeOcRows.length) {
+        ocTbody.innerHTML = '<tr><td colspan="6" class="muted-small">Nessuna riga OC attiva.</td></tr>';
+      } else {
+        ocTbody.innerHTML = activeOcRows.map(r => {
+          const ocBadge = r.oc_number
+            ? fmtDocLink(`OC ${r.oc_number}`, r.oc_giobby_url)
+            : escapeHtml(r.commessa_code || '-');
+          const up = r.unit_price !== '' && r.unit_price != null ? fmtUnit(r.unit_price) : '-';
+          const tot = r.total !== '' && r.total != null ? `${Number(r.total).toFixed(2)} €` : '-';
+          return `
+            <tr>
+              <td style="white-space:nowrap">${ocBadge}</td>
+              <td>${r.code ? `<code style="font-size:10px">${escapeHtml(r.code)}</code> ` : ''}${escapeHtml(r.description)}</td>
+              <td style="white-space:nowrap">${escapeHtml(String(r.qty ?? '-'))}${r.uom ? ` ${escapeHtml(r.uom)}` : ''}</td>
+              <td>${up}</td>
+              <td><strong>${tot}</strong></td>
+              <td style="white-space:nowrap">
+                <button type="button" class="btn-ghost gc-btn-exclude-oc" data-row-key="${escapeHtml(r.row_key)}" title="Elimina riga di servizio non inerente a costi" style="font-size:11px;padding:2px 6px">🗑️ Elimina</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+        ocTbody.querySelectorAll('.gc-btn-exclude-oc').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(commessaKey)}/conteggio-x/toggle-oc-row`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ row_key: btn.dataset.rowKey, excluded: true })
+            });
+            gcForceExcelRefresh = true;
+            await loadGcConteggioPreview(commessaKey);
+          });
+        });
+      }
+    }
+    if (ocExcludedWrap) {
+      if (excludedOcRows.length > 0) {
+        ocExcludedWrap.innerHTML = `
+          <details>
+            <summary style="cursor:pointer">🗑️ ${excludedOcRows.length} rig${excludedOcRows.length === 1 ? 'a' : 'he'} di servizio eliminat${excludedOcRows.length === 1 ? 'a' : 'e'} (clicca per ripristinare)</summary>
+            <div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:6px">
+              ${excludedOcRows.map(r => `<button type="button" class="btn-ghost gc-btn-restore-oc" data-row-key="${escapeHtml(r.row_key)}" style="font-size:11px;padding:2px 6px;border:1px solid var(--border)">↩ ${escapeHtml(r.description)}</button>`).join('')}
+            </div>
+          </details>
+        `;
+        ocExcludedWrap.querySelectorAll('.gc-btn-restore-oc').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(commessaKey)}/conteggio-x/toggle-oc-row`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ row_key: btn.dataset.rowKey, excluded: false })
+            });
+            gcForceExcelRefresh = true;
+            await loadGcConteggioPreview(commessaKey);
+          });
+        });
+      } else {
+        ocExcludedWrap.innerHTML = '';
+      }
     }
 
     const items = d.items || [];
@@ -4642,38 +5403,76 @@ async function loadGcConteggioPreview(commessaKey) {
       });
     }
 
+    // 2. TABELLA TUTTI I DDT DI USCITA COLLEGATI
+    const ddtDocs = Array.isArray(d.ddt_docs) ? d.ddt_docs : [];
+    if (ddtLinks) {
+      ddtLinks.innerHTML = ddtDocs.length > 0
+        ? ddtDocs.map(dd => fmtDocLink(`DDT ${dd.doc_number || ''}`.trim() + (dd.doc_date ? ` (${dd.doc_date})` : ''), dd.giobby_url)).join(' · ')
+        : '';
+    }
+    let totDdtCosti = 0;
+    const flatDdtRows = ddtDocs.flatMap(dd => (dd.rows || []).map(r => ({
+      ...r,
+      _ddt_number: dd.doc_number || '',
+      _ddt_date: dd.doc_date || '',
+      _ddt_url: dd.giobby_url || ''
+    })));
+    if (ddtTbody) {
+      if (!flatDdtRows.length) {
+        ddtTbody.innerHTML = '<tr><td colspan="7" class="muted-small">Nessun DDT di uscita collegato alla commessa.</td></tr>';
+      } else {
+        ddtTbody.innerHTML = flatDdtRows.map(c => {
+          const { hasCost, rowTot, altsHtml } = renderGcCostRowCells(c, fmtUnit);
+          if (hasCost && Number.isFinite(rowTot)) totDdtCosti += rowTot;
+          const ddtBadge = fmtDocLink(`DDT ${c._ddt_number || '-'}`.trim(), c._ddt_url);
+          return `
+            <tr>
+              <td style="white-space:nowrap">${ddtBadge}${c._ddt_date ? `<div class="muted-small" style="font-size:10px">${escapeHtml(c._ddt_date)}</div>` : ''}</td>
+              <td>${c.code ? `<code style="font-size:10px">${escapeHtml(c.code)}</code> ` : ''}${escapeHtml(c.description)}${altsHtml}</td>
+              <td style="white-space:nowrap">${escapeHtml(String(c.qty ?? '-'))}${c.uom ? ` ${escapeHtml(c.uom)}` : ''}</td>
+              <td>${hasCost ? `<strong>${fmtUnit(c.unit_cost)}</strong>` : '<span class="badge-err">Mancante</span>'}</td>
+              <td>${hasCost ? `<strong>${rowTot.toFixed(2)} €</strong>` : '-'}</td>
+              <td class="muted-small">${escapeHtml(c.source || '-')}</td>
+              <td style="white-space:nowrap">
+                <button type="button" class="btn-ghost gc-btn-find-price" data-source="listino" data-desc="${escapeHtml(c.description)}" data-code="${escapeHtml(c.code || '')}" style="font-size:11px;padding:2px 6px" title="Cerca nel Listino Inventario">📦 Listino</button>
+                <button type="button" class="btn-ghost gc-btn-find-price" data-source="fatture" data-desc="${escapeHtml(c.description)}" data-code="${escapeHtml(c.code || '')}" style="font-size:11px;padding:2px 6px" title="Cerca nelle Fatture di Acquisto">🔍 Fattura</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+        if (ddtTfoot) {
+          ddtTfoot.innerHTML = `
+            <tr>
+              <td colspan="4" style="text-align:right"><strong>Totale DDT Uscita:</strong></td>
+              <td><strong>${totDdtCosti.toFixed(2)} €</strong></td>
+              <td colspan="2"></td>
+            </tr>
+          `;
+        }
+        bindGcCostActionButtons(ddtTbody);
+      }
+    }
+
     const costs = d.material_costs || [];
-    if (!costs.length) {
-      if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="muted-small">Nessun costo materiale rilevato.</td></tr>';
-      if (totBar && totRicavi > 0) totBar.textContent = `Totale vendita (OC): ${totRicavi.toFixed(2)} €`;
-      return;
+    const nonDdtCosts = costs.filter(c => c.origin_kind !== 'DDT');
+    if (otherWrap) {
+      otherWrap.classList.toggle('hidden', nonDdtCosts.length === 0);
     }
     let totCosti = 0;
-    if (tbody) {
-      tbody.innerHTML = costs.map(c => {
-        const hasCost = c.unit_cost !== '' && c.unit_cost !== null && c.unit_cost !== undefined;
-        const qtyNum = Number(c.qty || 0);
-        const rowTot = hasCost ? qtyNum * Number(c.unit_cost) : 0;
-        if (hasCost && Number.isFinite(rowTot)) totCosti += rowTot;
+    for (const c of costs) {
+      const hasCost = c.unit_cost !== '' && c.unit_cost !== null && c.unit_cost !== undefined;
+      const qtyNum = Number(c.qty || 0);
+      const rowTot = hasCost ? qtyNum * Number(c.unit_cost) : 0;
+      if (hasCost && Number.isFinite(rowTot)) totCosti += rowTot;
+    }
+
+    if (tbody && nonDdtCosts.length > 0) {
+      let totOther = 0;
+      tbody.innerHTML = nonDdtCosts.map(c => {
+        const { hasCost, rowTot, altsHtml } = renderGcCostRowCells(c, fmtUnit);
+        if (hasCost && Number.isFinite(rowTot)) totOther += rowTot;
         const originBadge = c.origin_kind
-          ? `<span class="${c.origin_kind === 'DDT' ? 'badge-ok' : 'badge-warn'}" style="font-size:10px;padding:1px 4px;border-radius:4px;margin-right:4px">${escapeHtml(c.origin_kind)}</span>`
-          : '';
-        const fmtUnit = (v) => {
-          const n = Number(v);
-          if (!Number.isFinite(n)) return '-';
-          return n < 1 && n > 0 ? `${n.toFixed(4)} €` : `${n.toFixed(2)} €`;
-        };
-        const alts = Array.isArray(c.alternatives) ? c.alternatives : [];
-        const altsHtml = alts.length > 0
-          ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">
-              <span class="muted-small" style="font-size:10px">Alternative:</span>
-              ${alts.map(a => {
-                const mprTag = a.kind === 'catalogo_mpr' ? ' · MPR obsoleto' : '';
-                return a.price > 0
-                  ? `<button type="button" class="btn-ghost gc-btn-apply-alt" data-desc="${escapeHtml(c.description)}" data-price="${Number(a.price)}" title="${escapeHtml(a.source || '')} — ${escapeHtml(a.description || '')}" style="font-size:10px;padding:1px 6px;border:1px solid var(--border)">Usa ${a.code ? escapeHtml(a.code) + ' · ' : ''}<strong>${fmtUnit(a.price)}</strong>${mprTag}</button>`
-                  : `<button type="button" class="btn-ghost gc-btn-search-alt" data-desc="${escapeHtml(c.description)}" data-query="${escapeHtml(a.code || a.description || c.description)}" title="${escapeHtml(a.source || '')} (senza prezzo — clicca per cercare fattura)" style="font-size:10px;padding:1px 6px;opacity:0.85">${escapeHtml(a.code || a.description || '')} (0 €${mprTag})</button>`;
-              }).join('')}
-            </div>`
+          ? `<span class="badge-warn" style="font-size:10px;padding:1px 4px;border-radius:4px;margin-right:4px">${escapeHtml(c.origin_kind)}</span>`
           : '';
         return `
           <tr>
@@ -4689,96 +5488,56 @@ async function loadGcConteggioPreview(commessaKey) {
           </tr>
         `;
       }).join('');
-
       if (tfoot) {
         tfoot.innerHTML = `
           <tr>
-            <td colspan="3" style="text-align:right"><strong>Totale Costi Materiali (escl. posa):</strong></td>
-            <td><strong>${totCosti.toFixed(2)} €</strong></td>
+            <td colspan="3" style="text-align:right"><strong>Totale altri costi:</strong></td>
+            <td><strong>${totOther.toFixed(2)} €</strong></td>
             <td colspan="2"></td>
           </tr>
         `;
       }
-      if (totBar) {
-        const marg = totRicavi - totCosti;
-        totBar.innerHTML = totRicavi > 0
-          ? `Vendita (OC): <strong>${totRicavi.toFixed(2)} €</strong> · Costi materiali: <strong>${totCosti.toFixed(2)} €</strong> · Differenza (escl. posa): <strong>${marg.toFixed(2)} €</strong>`
-          : `Totale costi materiali (escl. posa): <strong>${totCosti.toFixed(2)} €</strong>`;
-        const deduped = Array.isArray(d.deduped_items) ? d.deduped_items : [];
-        let ddEl = document.getElementById('gc-cx-deduped-box');
-        if (!ddEl && totBar.parentNode) {
-          ddEl = document.createElement('div');
-          ddEl.id = 'gc-cx-deduped-box';
-          totBar.insertAdjacentElement('afterend', ddEl);
-        }
-        if (ddEl) {
-          if (deduped.length > 0) {
-            ddEl.innerHTML = `
-              <details style="margin-top:6px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:11px">
-                <summary style="cursor:pointer"><strong>🛡️ ${deduped.length} voce/i già coperta/e da altro documento (evitato doppio conteggio)</strong></summary>
-                <ul style="margin:6px 0 0 16px;padding:0">
-                  ${deduped.map(x => `<li><strong>${escapeHtml(x.description || '-')}</strong> (${escapeHtml(String(x.qty ?? '-'))}) — <em>${escapeHtml(x.source || '')}</em>: ${escapeHtml(x.reason || '')}</li>`).join('')}
-                </ul>
-              </details>
-            `;
-          } else {
-            ddEl.innerHTML = '';
-          }
-        }
+      bindGcCostActionButtons(tbody);
+    }
+
+    if (totBar) {
+      const marg = totRicavi - totCosti;
+      totBar.innerHTML = totRicavi > 0
+        ? `Vendita (OC): <strong>${totRicavi.toFixed(2)} €</strong> · Costi materiali: <strong>${totCosti.toFixed(2)} €</strong> · Differenza (escl. posa): <strong>${marg.toFixed(2)} €</strong>`
+        : `Totale costi materiali (escl. posa): <strong>${totCosti.toFixed(2)} €</strong>`;
+      const deduped = Array.isArray(d.deduped_items) ? d.deduped_items : [];
+      let ddEl = document.getElementById('gc-cx-deduped-box');
+      if (!ddEl && totBar.parentNode) {
+        ddEl = document.createElement('div');
+        ddEl.id = 'gc-cx-deduped-box';
+        totBar.insertAdjacentElement('afterend', ddEl);
       }
-
-      tbody.querySelectorAll('.gc-btn-find-price').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const src = btn.dataset.source || 'all';
-          gcPriceTarget = { kind: 'cost', description: btn.dataset.desc, code: btn.dataset.code || '' };
-          if ($('#gc-price-query')) $('#gc-price-query').value = btn.dataset.desc;
-          if ($('#gc-price-source')) $('#gc-price-source').value = src;
-          if ($('#gc-price-supplier')) $('#gc-price-supplier').value = '';
-          const lbl = src === 'listino' ? 'Ricerca in Listino Inventario' : (src === 'fatture' ? 'Ricerca Fattura' : 'Target');
-          if ($('#gc-price-target-label')) $('#gc-price-target-label').innerHTML = `${lbl} per: <strong>${escapeHtml(btn.dataset.desc)}</strong>`;
-          runGcPriceSearch();
-        });
-      });
-
-      tbody.querySelectorAll('.gc-btn-apply-alt').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          if (!gcPopupCommessa) return;
-          const saveRes = await api(`/api/commerciale/gestione-commesse/${encodeURIComponent(gcPopupCommessa.commessa_key)}/conteggio-x/set-price`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              kind: 'cost',
-              description: btn.dataset.desc,
-              price: Number(btn.dataset.price || 0)
-            })
-          });
-          if (saveRes.ok) {
-            gcForceExcelRefresh = true;
-            await loadGcConteggioPreview(gcPopupCommessa.commessa_key);
-          }
-        });
-      });
-
-      tbody.querySelectorAll('.gc-btn-search-alt').forEach(btn => {
-        btn.addEventListener('click', () => {
-          gcPriceTarget = { kind: 'cost', description: btn.dataset.desc, code: '' };
-          if ($('#gc-price-query')) $('#gc-price-query').value = btn.dataset.query || btn.dataset.desc;
-          if ($('#gc-price-source')) $('#gc-price-source').value = 'fatture';
-          if ($('#gc-price-target-label')) $('#gc-price-target-label').innerHTML = `Ricerca fattura per: <strong>${escapeHtml(btn.dataset.desc)}</strong>`;
-          runGcPriceSearch();
-        });
-      });
-
-      const firstMissing = costs.find(c => c.unit_cost === '' || c.unit_cost === null || c.unit_cost === undefined);
-      if (firstMissing && !gcPriceTarget) {
-        gcPriceTarget = { kind: 'cost', description: firstMissing.description, code: firstMissing.code || '' };
-        if ($('#gc-price-query')) $('#gc-price-query').value = firstMissing.description;
-        if ($('#gc-price-target-label')) $('#gc-price-target-label').innerHTML = `Prezzo mancante per: <strong>${escapeHtml(firstMissing.description)}</strong>`;
-        runGcPriceSearch();
+      if (ddEl) {
+        if (deduped.length > 0) {
+          ddEl.innerHTML = `
+            <details style="margin-top:6px;padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-size:11px">
+              <summary style="cursor:pointer"><strong>🛡️ ${deduped.length} voce/i già coperta/e da altro documento (evitato doppio conteggio)</strong></summary>
+              <ul style="margin:6px 0 0 16px;padding:0">
+                ${deduped.map(x => `<li><strong>${escapeHtml(x.description || '-')}</strong> (${escapeHtml(String(x.qty ?? '-'))}) — <em>${escapeHtml(x.source || '')}</em>: ${escapeHtml(x.reason || '')}</li>`).join('')}
+              </ul>
+            </details>
+          `;
+        } else {
+          ddEl.innerHTML = '';
+        }
       }
     }
+
+    const firstMissing = flatDdtRows.find(c => c.unit_cost === '' || c.unit_cost === null || c.unit_cost === undefined)
+      || costs.find(c => c.unit_cost === '' || c.unit_cost === null || c.unit_cost === undefined);
+    if (firstMissing && !gcPriceTarget) {
+      gcPriceTarget = { kind: 'cost', description: firstMissing.description, code: firstMissing.code || '' };
+      if ($('#gc-price-query')) $('#gc-price-query').value = firstMissing.description;
+      if ($('#gc-price-target-label')) $('#gc-price-target-label').innerHTML = `Prezzo mancante per: <strong>${escapeHtml(firstMissing.description)}</strong>`;
+      runGcPriceSearch();
+    }
   } catch (err) {
-    if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+    if (ddtTbody) ddtTbody.innerHTML = `<tr><td colspan="7" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
@@ -7393,7 +8152,7 @@ async function loadCicloCommessa(queryOverride) {
       const rowsHtml = (st.items || []).length > 0
         ? st.items.map(it => `
             <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px">
-              <span>${escapeHtml(it.label)}${it.date ? ` <span class="muted-small">(${escapeHtml(it.date)})</span>` : ''}</span>
+              <span>${it.giobby_url ? fmtDocLink(it.label, it.giobby_url) : escapeHtml(it.label)}${it.date ? ` <span class="muted-small">(${escapeHtml(it.date)})</span>` : ''}</span>
               <strong>${it.amount ? fmtEur(it.amount) : escapeHtml(it.status || '')}</strong>
             </div>
           `).join('')

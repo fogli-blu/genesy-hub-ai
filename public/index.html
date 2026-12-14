@@ -419,23 +419,81 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th id="gstats-primary-col">Voce</th>
-                <th>Prev. (n)</th>
-                <th>Preventivato €</th>
-                <th>Chiusi (n)</th>
-                <th>Chiuso €</th>
-                <th>Aperti (n)</th>
-                <th>Aperto €</th>
-                <th>Persi (n)</th>
-                <th>Perso €</th>
-                <th>Conv. % (n)</th>
-                <th>Conv. % (€)</th>
-                <th>Quota €</th>
-                <th>Ticket Medio</th>
+                <th id="gstats-primary-col" class="gstats-sort-th" data-sort-key="label" style="cursor:pointer;user-select:none" title="Ordina per voce">Voce</th>
+                <th class="gstats-sort-th" data-sort-key="fatti_n" style="cursor:pointer;user-select:none" title="Ordina crescente/decrescente">Prev. (n)</th>
+                <th class="gstats-sort-th" data-sort-key="fatti_eur" style="cursor:pointer;user-select:none" title="Ordina crescente/decrescente">Preventivato €</th>
+                <th class="gstats-sort-th" data-sort-key="chiusi_n" style="cursor:pointer;user-select:none" title="Ordina crescente/decrescente">Chiusi (n)</th>
+                <th class="gstats-sort-th" data-sort-key="chiusi_eur" style="cursor:pointer;user-select:none" title="Ordina crescente/decrescente">Chiuso €</th>
+                <th class="gstats-sort-th" data-sort-key="aperti_n" style="cursor:pointer;user-select:none" title="Ordina crescente/decrescente">Aperti (n)</th>
+                <th class="gstats-sort-th" data-sort-key="aperti_eur" style="cursor:pointer;user-select:none" title="Ordina crescente/decrescente">Aperto €</th>
+                <th class="gstats-sort-th" data-sort-key="persi_n" style="cursor:pointer;user-select:none" title="Ordina crescente/decrescente">Persi (n)</th>
+                <th class="gstats-sort-th" data-sort-key="persi_eur" style="cursor:pointer;user-select:none" title="Ordina crescente/decrescente">Perso €</th>
+                <th class="gstats-sort-th" data-sort-key="conv_n_pct" style="cursor:pointer;user-select:none" title="Ordina crescente/decrescente">Conv. % (n)</th>
+                <th class="gstats-sort-th" data-sort-key="conv_eur_pct" style="cursor:pointer;user-select:none" title="Ordina crescente/decrescente">Conv. % (€)</th>
+                <th class="gstats-sort-th" data-sort-key="quota_chiuso_pct" style="cursor:pointer;user-select:none" title="Ordina crescente/decrescente">Quota €</th>
+                <th class="gstats-sort-th" data-sort-key="ticket_medio_chiuso" style="cursor:pointer;user-select:none" title="Ordina crescente/decrescente">Ticket Medio</th>
               </tr>
             </thead>
             <tbody id="gstats-primary-body"></tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- GRAFICI STATISTICHE GENESY -->
+      <div id="gstats-charts-panel" style="margin-top:12px">
+        <div class="two-col">
+          <div class="card gstats-printable-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0">
+                <input type="checkbox" class="gstats-print-check" />
+                <h3 id="gstats-chart-primary-title" style="margin:0">📊 Confronto Report</h3>
+              </label>
+              <div style="display:flex;gap:6px;align-items:center">
+                <select id="gstats-chart-metric" style="font-size:11.5px;padding:3px 6px">
+                  <option value="stacked_eur">Importi € (Chiuso / Aperto / Perso)</option>
+                  <option value="conv_eur_pct">Conversione % (€)</option>
+                  <option value="ticket_medio_chiuso">Ticket Medio €</option>
+                </select>
+                <button type="button" class="btn-ghost gstats-print-one" style="padding:3px 9px;font-size:12px" title="Stampa grafico">🖨️</button>
+              </div>
+            </div>
+            <div id="gstats-chart-primary" style="min-height:240px"></div>
+          </div>
+
+          <div id="gstats-chart-months-card" class="card gstats-printable-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0">
+                <input type="checkbox" class="gstats-print-check" />
+                <h3 style="margin:0">📈 Andamento Mensile (Preventivato vs Chiuso)</h3>
+              </label>
+              <button type="button" class="btn-ghost gstats-print-one" style="padding:3px 9px;font-size:12px" title="Stampa grafico">🖨️</button>
+            </div>
+            <div id="gstats-chart-months" style="min-height:240px"></div>
+          </div>
+        </div>
+
+        <div id="gstats-chart-mix-row" class="two-col" style="margin-top:12px">
+          <div class="card gstats-printable-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0">
+                <input type="checkbox" class="gstats-print-check" />
+                <h3 style="margin:0">🪵 Ripartizione Materiali (Chiuso €)</h3>
+              </label>
+              <button type="button" class="btn-ghost gstats-print-one" style="padding:3px 9px;font-size:12px" title="Stampa grafico">🖨️</button>
+            </div>
+            <div id="gstats-chart-materials" style="min-height:200px"></div>
+          </div>
+
+          <div class="card gstats-printable-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0">
+                <input type="checkbox" class="gstats-print-check" />
+                <h3 style="margin:0">📣 Origine Contatti (Chiuso €)</h3>
+              </label>
+              <button type="button" class="btn-ghost gstats-print-one" style="padding:3px 9px;font-size:12px" title="Stampa grafico">🖨️</button>
+            </div>
+            <div id="gstats-chart-contacts" style="min-height:200px"></div>
+          </div>
         </div>
       </div>
 
@@ -747,17 +805,52 @@
             </div>
             <div id="gc-popup-file-status" class="muted-small" style="margin-bottom:8px">Apri il file precompilato in Excel, completalo e salvalo prima di poterlo inviare.</div>
 
-            <!-- PREVIEW COSTI & RICERCA PREZZI MANCANTI -->
+            <!-- PREVIEW OC + DDT + RICERCA PREZZI MANCANTI -->
             <div id="gc-cx-preview-wrap" style="margin:10px 0;padding:10px;border:1px solid var(--border);border-radius:8px">
               <div id="gc-cx-conflicts-box" class="hidden" style="margin-bottom:10px;padding:8px 10px;border:1px solid #f59e0b;border-radius:6px;background:rgba(245,158,11,0.12);font-size:12px"></div>
-              <div style="font-weight:600;margin-bottom:6px">Costi materiali (clicca "🔍 Cerca" se un prezzo manca)</div>
-              <div class="table-wrap" style="max-height:190px;overflow:auto">
-                <table class="data-table" style="font-size:12px">
-                  <thead><tr><th>Materiale</th><th>Q.tà</th><th>Costo €</th><th>Totale €</th><th>Fonte</th><th></th></tr></thead>
-                  <tbody id="gc-cx-costs-tbody"></tbody>
-                  <tfoot id="gc-cx-costs-tfoot"></tfoot>
-                </table>
+
+              <!-- 1. TABELLA OC (O PIÙ OC ACCORPATE) -->
+              <div id="gc-cx-oc-section" style="margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                  <div id="gc-cx-oc-title" style="font-weight:600">1. Ordine Cliente (OC)</div>
+                  <div id="gc-cx-oc-links" class="muted-small" style="font-size:11px"></div>
+                </div>
+                <div class="table-wrap" style="max-height:190px;overflow:auto">
+                  <table class="data-table" style="font-size:12px">
+                    <thead><tr><th>OC / Commessa</th><th>Descrizione</th><th>Q.tà</th><th>Prezzo €</th><th>Totale €</th><th></th></tr></thead>
+                    <tbody id="gc-cx-oc-tbody"></tbody>
+                  </table>
+                </div>
+                <div id="gc-cx-oc-excluded-wrap" class="muted-small" style="margin-top:4px;font-size:11px"></div>
               </div>
+
+              <!-- 2. TABELLA TUTTI I DDT DI USCITA COLLEGATI -->
+              <div id="gc-cx-ddt-section" style="margin-bottom:10px">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+                  <div style="font-weight:600">2. DDT di Uscita collegati (conciliazione su fatture o listino)</div>
+                  <div id="gc-cx-ddt-links" class="muted-small" style="font-size:11px"></div>
+                </div>
+                <div class="table-wrap" style="max-height:240px;overflow:auto">
+                  <table class="data-table" style="font-size:12px">
+                    <thead><tr><th>DDT</th><th>Materiale</th><th>Q.tà</th><th>Costo €</th><th>Totale €</th><th>Fonte</th><th>Concilia</th></tr></thead>
+                    <tbody id="gc-cx-ddt-tbody"></tbody>
+                    <tfoot id="gc-cx-ddt-tfoot"></tfoot>
+                  </table>
+                </div>
+              </div>
+
+              <!-- ALTRI COSTI (OF / OC RESIDUI) -->
+              <details id="gc-cx-other-costs-wrap" class="hidden" style="margin-bottom:8px;font-size:12px">
+                <summary style="cursor:pointer;font-weight:600">Altri costi rilevati (OF / OC non coperti da DDT)</summary>
+                <div class="table-wrap" style="max-height:170px;overflow:auto;margin-top:6px">
+                  <table class="data-table" style="font-size:12px">
+                    <thead><tr><th>Materiale</th><th>Q.tà</th><th>Costo €</th><th>Totale €</th><th>Fonte</th><th></th></tr></thead>
+                    <tbody id="gc-cx-costs-tbody"></tbody>
+                    <tfoot id="gc-cx-costs-tfoot"></tfoot>
+                  </table>
+                </div>
+              </details>
+
               <div id="gc-cx-totals-bar" class="muted-small" style="margin-top:6px;font-weight:600"></div>
               <div id="gc-cx-search-box" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
                 <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px">

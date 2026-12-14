@@ -134,6 +134,7 @@ import {
   searchPricesForConteggioX,
   setConteggioXRowPriceOverride,
   setConteggioXConflictChoice,
+  toggleConteggioXExcludedOcRow,
   savePlaudPdfForCommessa,
   getPlaudPdfFilePath,
   searchMerceDocsForCommessa,
@@ -1837,6 +1838,13 @@ const server = http.createServer(async (req, res) => {
         const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/conteggio-x/set-price'.length)).trim();
         const body = await readJsonBody(req);
         const result = setConteggioXRowPriceOverride(code, body || {}, user);
+        return sendJson(res, result.ok ? 200 : 400, result);
+      }
+
+      if (urlPath.startsWith('/api/commerciale/gestione-commesse/') && urlPath.endsWith('/conteggio-x/toggle-oc-row') && req.method === 'POST') {
+        const code = decodeURIComponent(urlPath.slice('/api/commerciale/gestione-commesse/'.length, -'/conteggio-x/toggle-oc-row'.length)).trim();
+        const body = await readJsonBody(req);
+        const result = toggleConteggioXExcludedOcRow(code, body || {}, user);
         return sendJson(res, result.ok ? 200 : 400, result);
       }
 
