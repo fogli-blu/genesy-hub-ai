@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Nexus" />
-  <link rel="stylesheet" href="/styles.css?v=20261209a" />
+  <link rel="stylesheet" href="/styles.css?v=20261214a" />
 </head>
 <body>
   <!-- LOGIN SCREEN -->
@@ -1052,23 +1052,23 @@
 
     <!-- VIEW: RIMANENZE COMMERCIALISTA (COMMESSE SENZA SALDO DAL 2025 + GIACENZA 26) -->
     <section id="view-commercialista-rimanenze" class="pillar-view hidden">
-      <div class="toolbar" style="flex-wrap:wrap;gap:10px;align-items:center">
+      <div class="toolbar" style="flex-wrap:wrap;gap:8px;align-items:center">
         <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px">
           Data taglio:
           <input id="commrim-cutoff" type="date" style="width:auto" />
         </label>
-        <input id="commrim-search" type="search" placeholder="Cerca commessa, cliente, articolo, fornitore, OF..." style="min-width:240px" />
-        <select id="commrim-section" style="max-width:290px">
+        <input id="commrim-search" type="search" placeholder="Cerca commessa, cliente, articolo, fornitore, OF..." style="min-width:190px;flex:1 1 190px;max-width:300px" />
+        <select id="commrim-section" style="max-width:250px">
           <option value="all">Tutte (Commesse senza Saldo 2025+ + G26)</option>
           <option value="commesse">Solo Commesse senza Saldo dal 2025 (OF)</option>
           <option value="g26">Solo Magazzino Giacenza 26 (G26)</option>
         </select>
-        <select id="commrim-val-filter" style="max-width:210px">
+        <select id="commrim-val-filter" style="max-width:185px">
           <option value="all">Tutte le valorizzazioni</option>
           <option value="unvalued">Solo da valorizzare (€ 0)</option>
           <option value="valued">Solo già valorizzate</option>
         </select>
-        <select id="commrim-supplier" style="max-width:230px">
+        <select id="commrim-supplier" style="max-width:195px">
           <option value="">Tutti i fornitori</option>
         </select>
         <button id="commrim-refresh-btn" class="btn-primary" type="button">🔄 Aggiorna Live</button>

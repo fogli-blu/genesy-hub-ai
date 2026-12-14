@@ -8,13 +8,16 @@ import xml.etree.ElementTree as ET
 NS_TABLE = "urn:oasis:names:tc:opendocument:xmlns:table:1.0"
 NS_TEXT = "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
 NS_OFFICE = "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+NS_STYLE = "urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+NS_FO = "urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
 
 
 def register_all_namespaces(xml_bytes):
     # Registra tutti i namespace presenti nel tag root (inclusi quelli usati solo negli attributi come xmlns:of)
     head = xml_bytes[:8192].decode("utf-8", errors="ignore")
     for prefix, uri in re.findall(r'xmlns:([A-Za-z0-9_-]+)="([^"]+)"', head):
-        ET.register_namespace(prefix, uri)
+        if not re.match(r'^ns\d+$', prefix):
+            ET.register_namespace(prefix, uri)
     ET.register_namespace("of", "urn:oasis:names:tc:opendocument:xmlns:of:1.2")
 
 
@@ -181,53 +184,122 @@ def main():
             cell = get_or_create_cell_in_row(rows[idx], col_0based)
             set_cell_value(cell, val, is_number=is_number)
 
+        def write_rc_formula(row_1based, col_0based, formula, cached_val=None):
+            idx = row_1based - 1
+            if idx < 0 or idx >= len(rows):
+                return
+            cell = get_or_create_cell_in_row(rows[idx], col_0based)
+            set_cell_value(cell, cached_val if cached_val is not None else 0, is_number=True)
+            cell.set(f"{{{NS_TABLE}}}formula", formula)
+
+        # Nel modello Admin (conteggi_XOK2.ods) le colonne B=Q.tà e C=Prezzo Unit. spostano le colonne >=1 di +2
+        col_shift = 2 if not data.get("skip_costs") else 0
+
         # Intestazioni commessa su Foglio1
         riferimento_cliente = f"{data.get('cliente', '')} ({data.get('code', '')})".strip()
-        write_rc(2, 1, riferimento_cliente)                 # B2 (usato anche da K4 =[.B2])
+        write_rc(2, 1 + col_shift, riferimento_cliente)                 # B2 / D2
         if data.get("posatore"):
-            write_rc(2, 3, data.get("posatore"))            # D2 accanto a C2='POSATORE'
+            write_rc(2, 3 + col_shift, data.get("posatore"))            # D2 / F2
         if data.get("agente"):
-            write_rc(5, 4, data.get("agente"))              # E5 accanto a D5='commerciale'
-        write_rc(22, 10, data.get("code", ""))              # K22 accanto a J22='RIF:'
+            if not data.get("skip_costs"):
+                write_rc(2, 0, data.get("agente"))                      # A2: agente della commessa
+            write_rc(5, 4 + col_shift, data.get("agente"))              # E5 / G5 accanto a 'commerciale'
+        write_rc(22, 10 + col_shift, data.get("code", ""))              # K22 / M22
 
-        # Materiali / lavorazioni al cliente in righe 24..41 (col A=0 desc, E=4 unità, F=5 qty, G=6 prezzo)
+        # Materiali / lavorazioni al cliente in righe 24..41 (desc=0, uom=4+shift, qty=5+shift, price=6+shift)
         items = data.get("items") or []
         for i, item in enumerate(items[:18]):
             r_num = 24 + i
             write_rc(r_num, 0, item.get("description", ""))
             if item.get("uom"):
-                write_rc(r_num, 4, item.get("uom", ""))
+                write_rc(r_num, 4 + col_shift, item.get("uom", ""))
             qty = item.get("qty")
             if qty is not None and qty != "":
                 try:
-                    write_rc(r_num, 5, float(qty), is_number=True)
+                    write_rc(r_num, 5 + col_shift, float(qty), is_number=True)
                 except (ValueError, TypeError):
                     pass
             price = item.get("unit_price")
             if price is not None and price != "":
                 try:
-                    write_rc(r_num, 6, float(price), is_number=True)
+                    write_rc(r_num, 6 + col_shift, float(price), is_number=True)
                 except (ValueError, TypeError):
                     pass
 
-        # Costi materiali (fatture acquisto / listino magazzino / DDT) in A6:B21 (solo per Admin, mai su file agente)
+        # Costi materiali (DDT valorizzati da fatture acquisto / listino acquisti) in A6:D21 (solo per Admin, mai su file agente)
         if not data.get("skip_costs"):
             costs = data.get("material_costs") or []
-            for i, cost in enumerate(costs[:16]):
+            # Inserisce righe intestazione per ogni DDT se il totale (righe + intestazioni) entra nelle 16 righe A6:D21
+            distinct_ddts = []
+            for c in costs:
+                lbl = (c.get("ddt_label") or "").strip()
+                if lbl and (not distinct_ddts or distinct_ddts[-1] != lbl):
+                    distinct_ddts.append(lbl)
+            use_ddt_headers = bool(distinct_ddts) and (len(costs) + len(distinct_ddts) <= 16)
+
+            excel_rows = []
+            last_ddt = None
+            for c in costs:
+                lbl = (c.get("ddt_label") or "").strip()
+                dt = (c.get("ddt_date") or "").strip()
+                if use_ddt_headers and lbl and lbl != last_ddt:
+                    dt_it = ""
+                    if len(dt) == 10 and dt[4] == "-" and dt[7] == "-":
+                        dt_it = f" del {dt[8:10]}/{dt[5:7]}/{dt[0:4]}"
+                    excel_rows.append({"_header": f"── {lbl}{dt_it} ──"})
+                    last_ddt = lbl
+                excel_rows.append(c)
+
+            for i, cost in enumerate(excel_rows[:16]):
                 r_num = 6 + i
+                if cost.get("_header"):
+                    auto_styles = root.find(f".//{{{NS_OFFICE}}}automatic-styles")
+                    if auto_styles is not None:
+                        for s_name, is_bold in [("ce_ddt_hdr", True), ("ce_ddt_white", False)]:
+                            if not any(el.attrib.get(f"{{{NS_STYLE}}}name") == s_name for el in auto_styles):
+                                st_w = ET.SubElement(auto_styles, f"{{{NS_STYLE}}}style", {
+                                    f"{{{NS_STYLE}}}name": s_name,
+                                    f"{{{NS_STYLE}}}family": "table-cell",
+                                    f"{{{NS_STYLE}}}parent-style-name": "Default",
+                                })
+                                ET.SubElement(st_w, f"{{{NS_STYLE}}}table-cell-properties", {
+                                    f"{{{NS_FO}}}background-color": "#ffffff",
+                                    f"{{{NS_FO}}}border": "0.06pt solid #000000",
+                                })
+                                if is_bold:
+                                    ET.SubElement(st_w, f"{{{NS_STYLE}}}text-properties", {
+                                        f"{{{NS_FO}}}font-weight": "bold",
+                                    })
+                    write_rc(r_num, 0, cost["_header"])
+                    get_or_create_cell_in_row(rows[r_num - 1], 0).set(f"{{{NS_TABLE}}}style-name", "ce_ddt_hdr")
+                    for c_w in (1, 2, 3):
+                        get_or_create_cell_in_row(rows[r_num - 1], c_w).set(f"{{{NS_TABLE}}}style-name", "ce_ddt_white")
+                    continue
                 write_rc(r_num, 0, cost.get("description", ""))
+                q_val = None
+                u_val = None
+                try:
+                    if cost.get("qty") not in (None, ""):
+                        q_val = float(cost.get("qty"))
+                        write_rc(r_num, 1, q_val, is_number=True)
+                except (ValueError, TypeError):
+                    q_val = None
+                try:
+                    if cost.get("unit_cost") not in (None, ""):
+                        u_val = float(cost.get("unit_cost"))
+                        write_rc(r_num, 2, u_val, is_number=True)
+                except (ValueError, TypeError):
+                    u_val = None
+
                 tot_cost = cost.get("total_cost")
-                if tot_cost is None or tot_cost == "":
+                if (tot_cost is None or tot_cost == "") and q_val is not None and u_val is not None:
+                    tot_cost = round(q_val * u_val, 2)
+                if q_val is not None and u_val is not None:
+                    cached = round(float(tot_cost), 2) if tot_cost not in (None, "") else round(q_val * u_val, 2)
+                    write_rc_formula(r_num, 3, f"of:=[.B{r_num}]*[.C{r_num}]", cached_val=cached)
+                elif tot_cost is not None and tot_cost != "":
                     try:
-                        q_val = float(cost.get("qty") or 0)
-                        u_val = float(cost.get("unit_cost") or 0)
-                        if q_val > 0 and u_val > 0:
-                            tot_cost = round(q_val * u_val, 2)
-                    except (ValueError, TypeError):
-                        tot_cost = ""
-                if tot_cost is not None and tot_cost != "":
-                    try:
-                        write_rc(r_num, 1, round(float(tot_cost), 2), is_number=True)
+                        write_rc(r_num, 3, round(float(tot_cost), 2), is_number=True)
                     except (ValueError, TypeError):
                         pass
 
@@ -235,20 +307,21 @@ def main():
         agent_edits = read_agent_edits(data.get("agent_ods_path")) if not data.get("skip_costs") else None
         if agent_edits:
             for r_1, c_0, txt, val_attr in agent_edits.get("cells", []):
+                target_c = c_0 + col_shift if c_0 >= 1 else c_0
                 if val_attr is not None:
                     try:
-                        write_rc(r_1, c_0, float(val_attr), is_number=True)
+                        write_rc(r_1, target_c, float(val_attr), is_number=True)
                         continue
                     except (ValueError, TypeError):
                         pass
                 if txt:
-                    write_rc(r_1, c_0, txt)
+                    write_rc(r_1, target_c, txt)
             for r_1, desc, uom, q_v, p_v in agent_edits.get("sale_rows", []):
                 if desc:
                     write_rc(r_1, 0, desc)
                 if uom:
-                    write_rc(r_1, 4, uom)
-                for c_idx, v in [(5, q_v), (6, p_v)]:
+                    write_rc(r_1, 4 + col_shift, uom)
+                for c_idx, v in [(5 + col_shift, q_v), (6 + col_shift, p_v)]:
                     if v not in (None, ""):
                         try:
                             write_rc(r_1, c_idx, float(str(v).replace(",", ".")), is_number=True)

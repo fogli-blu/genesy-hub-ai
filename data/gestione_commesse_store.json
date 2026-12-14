@@ -152,7 +152,20 @@
       },
       "updatedBy": "Fulvio",
       "updatedAt": "2026-12-13T15:03:48.049Z"
+    },
+    "A2B8": {
+      "conteggio_x": {
+        "stato": "no",
+        "inviato_amm": false,
+        "file_path": "C:\\Users\\Magazzino\\Il mio Drive\\drive\\Antigravity\\AI\\data\\conteggi_x\\Conteggio_X_A2B8.ods",
+        "file_name": "Conteggio_X_A2B8.ods",
+        "opened_at": "2026-12-14T21:36:37.003Z",
+        "initial_mtime": 1797284196987.1655,
+        "saved_confirmed": false
+      },
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-14T21:36:37.003Z"
     }
   },
-  "updatedAt": "2026-12-13T15:03:48.050Z"
+  "updatedAt": "2026-12-14T21:36:37.003Z"
 }

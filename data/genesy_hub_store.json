@@ -7473,6 +7473,20 @@
       "doc_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=8&id=11482&ftrID=v_inv_2_v",
       "updatedBy": "Fulvio",
       "updatedAt": "2026-12-14T16:56:22.416Z"
+    },
+    "T1H1::OF::311": {
+      "valore_eur": 2145.02,
+      "nota": "FTA 260005644 del 20/10/2026 (ITALWOOD TRADING Srl) [Quota commessa]",
+      "doc_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=8&id=11772&ftrID=v_inv_2_v",
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-14T18:08:42.721Z"
+    },
+    "A6N1::OF::254": {
+      "valore_eur": 2129.62,
+      "nota": "FTA 260004661 del 26/08/2026 (ITALWOOD TRADING Srl)",
+      "doc_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=8&id=11387&ftrID=v_inv_2_v",
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-14T18:18:35.551Z"
     }
   }
 }

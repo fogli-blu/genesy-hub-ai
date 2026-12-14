@@ -636,13 +636,13 @@ body.compact-ui.nav-is-collapsed #cop-nc-iframe {
   gap: 10px;
   margin-bottom: 14px;
 }
-.sum-card {
+.sum-card, .summary-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px 14px;
 }
-.sum-card .sum-label { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+.sum-card .sum-label, .summary-card .summary-label { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
 .inline-input {
   width: 92px;
   padding: 4px 6px;
@@ -679,7 +679,7 @@ body.compact-ui.nav-is-collapsed #cop-nc-iframe {
   gap: 8px;
 }
 .econ-section-head h4 { margin: 0; font-size: 14px; }
-.sum-card .sum-val { font-size: 18px; font-weight: 700; }
+.sum-card .sum-val, .summary-card .summary-val { font-size: 18px; font-weight: 700; }
 .toolbar { display: flex; gap: 10px; margin-bottom: 12px; }
 .toolbar input { max-width: 380px; }
 .table-wrap { overflow: auto; max-height: 68vh; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
@@ -1761,4 +1761,153 @@ a:visited {
 }
 :root[data-theme="light"] a:visited {
   color: #4338ca;
+}
+
+/* Rimanenze Commercialista: celle compatte per documenti e fornitori */
+.commrim-docs-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 5px;
+  align-items: center;
+  max-width: 260px;
+  max-height: 74px;
+  overflow-y: auto;
+}
+.commrim-doc-chip {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: #38bdf8;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-decoration: none !important;
+}
+.commrim-doc-chip:hover {
+  background: rgba(56, 189, 248, 0.2);
+}
+.commrim-doc-chip.is-of {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fbbf24;
+  font-weight: 600;
+}
+.commrim-supplier-text {
+  max-width: 240px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Adattamento finestra per schermi laptop / medi (es. 1024px - 1366px) e altezze ridotte */
+@media (max-width: 1366px) {
+  .topbar {
+    padding: 6px 12px;
+    gap: 8px;
+  }
+  .topbar-left {
+    gap: 8px;
+    min-width: 0;
+  }
+  .topbar-left strong {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .topbar-left .muted-small {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+  }
+  .nav-dept-dropdown {
+    max-width: 200px;
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  .topbar-right {
+    gap: 5px;
+  }
+  .topbar-right .btn-ghost,
+  .topbar-right .pill {
+    padding: 4px 8px;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 1180px) {
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .topbar-left {
+    flex: 1 1 auto;
+  }
+  .topbar-right {
+    gap: 4px;
+  }
+  .nav-dept-dropdown {
+    max-width: 185px;
+  }
+  .commrim-docs-cell {
+    max-width: 210px;
+  }
+  .commrim-supplier-text {
+    max-width: 190px;
+  }
+}
+
+@media (max-width: 1366px), (max-height: 760px) {
+  .pillar-view {
+    padding: 8px 10px;
+  }
+  .toolbar {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .toolbar input,
+  .toolbar select,
+  .toolbar button {
+    font-size: 12px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .summary-cards {
+    gap: 8px;
+    margin-bottom: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  }
+  .sum-card, .summary-card {
+    padding: 8px 10px;
+  }
+  .sum-card .sum-val, .summary-card .summary-val {
+    font-size: 15px;
+  }
+  .card {
+    padding: 10px 12px;
+  }
+  .card h3 {
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+  .table-wrap {
+    max-height: 56vh;
+  }
+  .data-table {
+    font-size: 12px;
+  }
+  .data-table th, .data-table td {
+    padding: 6px 8px;
+  }
+}
+
+@media (max-height: 620px) {
+  .table-wrap {
+    max-height: 48vh;
+  }
 }

@@ -11089,31 +11089,34 @@ function renderCommercialistaRimanenze(data, { summaryAlreadyRendered = false } 
           : '';
         const ofLinkHtml = r.of_link
           ? (r.of_link.giobby_url
-              ? `<a href="${escapeHtml(r.of_link.giobby_url)}" target="_blank" rel="noopener" style="color:#fbbf24;text-decoration:underline;display:block;font-weight:600">OF ${escapeHtml(r.of_link.numero)}${r.of_link.data ? ` (${escapeHtml(fmtDateIt(r.of_link.data))})` : ''}</a>`
-              : `<span style="display:block;font-weight:600">OF ${escapeHtml(r.of_link.numero)}</span>`)
+              ? `<a class="commrim-doc-chip is-of" href="${escapeHtml(r.of_link.giobby_url)}" target="_blank" rel="noopener">OF ${escapeHtml(r.of_link.numero)}${r.of_link.data ? ` (${escapeHtml(fmtDateIt(r.of_link.data))})` : ''}</a>`
+              : `<span class="commrim-doc-chip is-of">OF ${escapeHtml(r.of_link.numero)}</span>`)
           : '';
         const ftaLinksHtml = (r.fta_links || []).map(f => {
           const lbl = `FTA ${f.numero} (${fmtEur(f.totale)})`;
           return f.giobby_url
-            ? `<a href="${escapeHtml(f.giobby_url)}" target="_blank" rel="noopener" title="${escapeHtml(f.fornitore)} - ${escapeHtml(fmtDateIt(f.data))}" style="color:#38bdf8;text-decoration:underline;display:block">${escapeHtml(lbl)}</a>`
-            : `<span style="display:block">${escapeHtml(lbl)}</span>`;
+            ? `<a class="commrim-doc-chip" href="${escapeHtml(f.giobby_url)}" target="_blank" rel="noopener" title="${escapeHtml(f.fornitore)} - ${escapeHtml(fmtDateIt(f.data))}">${escapeHtml(lbl)}</a>`
+            : `<span class="commrim-doc-chip">${escapeHtml(lbl)}</span>`;
         }).join('');
         const extraDocLinkHtml = (r.doc_url && r.nota && !(r.fta_links || []).some(f => f.giobby_url === r.doc_url))
-          ? `<a href="${escapeHtml(r.doc_url)}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline;display:block">${escapeHtml(r.nota)}</a>`
+          ? `<a class="commrim-doc-chip" href="${escapeHtml(r.doc_url)}" target="_blank" rel="noopener">${escapeHtml(r.nota)}</a>`
           : '';
-        const docCellHtml = (ofLinkHtml + ftaLinksHtml + extraDocLinkHtml) || escapeHtml(r.dettaglio_doc || '-');
+        const docCellHtml = (ofLinkHtml + ftaLinksHtml + extraDocLinkHtml)
+          ? `<div class="commrim-docs-cell">${ofLinkHtml}${ftaLinksHtml}${extraDocLinkHtml}</div>`
+          : escapeHtml(r.dettaglio_doc || '-');
         const rowStyle = isChecked ? ' style="background:rgba(245,158,11,0.16);box-shadow:inset 3px 0 0 #f59e0b"' : '';
+        const supplierText = escapeHtml(r.fornitore || '-');
 
         html.push(`
           <tr data-item-key="${escapeHtml(r.item_key)}"${rowStyle}>
             <td><input class="commrim-row-check" data-idx="${idx}" type="checkbox" ${isChecked ? 'checked' : ''} style="width:auto" /></td>
             <td style="color:var(--text-muted);font-size:12px">${fmtNumIt(pos + 1)}</td>
-            <td><strong>${escapeHtml(r.codice)}</strong></td>
+            <td style="white-space:nowrap"><strong>${escapeHtml(r.codice)}</strong></td>
             <td>${escapeHtml(r.descrizione)}</td>
-            <td style="font-size:12px">${escapeHtml(r.fornitore || '-')}</td>
-            <td><strong>${fmtEur(r.valore_totale)}</strong></td>
+            <td><div class="commrim-supplier-text" title="${supplierText}">${supplierText}</div></td>
+            <td style="white-space:nowrap"><strong>${fmtEur(r.valore_totale)}</strong></td>
             <td>${statusBadge}${notaSub}</td>
-            <td style="font-size:12px">${docCellHtml}</td>
+            <td>${docCellHtml}</td>
             <td style="white-space:nowrap">
               <button class="btn-ghost commrim-edit-btn" data-idx="${idx}" type="button" style="padding:4px 8px;font-size:12px">
                 ${r.senza_valore ? '💶 Valorizza' : '✏️ Rettifica'}
@@ -11284,7 +11287,7 @@ $('#commrim-bulk-storico-btn')?.addEventListener('click', async () => {
   }
 });
 
-async function openDriveFileWithAuth(year, folder, name) {
+async function fetchDriveFileBlobUrl(year, folder, name) {
   const qs = new URLSearchParams({ year, folder, name }).toString();
   const headers = state.token ? { Authorization: `Bearer ${state.token}` } : {};
   const res = await fetch(`/api/hub/commercialista-rimanenze/drive-file?${qs}`, { headers });
@@ -11294,9 +11297,74 @@ async function openDriveFileWithAuth(year, folder, name) {
     throw new Error(msg);
   }
   const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
+  return URL.createObjectURL(blob);
+}
+
+async function openDriveFileWithAuth(year, folder, name) {
+  const url = await fetchDriveFileBlobUrl(year, folder, name);
   window.open(url, '_blank', 'noopener');
   setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+async function openCommRimCompareDrivePdfModal(year, folder, name) {
+  const modal = $('#commrim-compare-modal');
+  const body = $('#commrim-compare-body');
+  const title = $('#commrim-compare-title');
+  if (!modal || !body || !lastCommRimSearchData) return;
+  const r = lastCommRimSearchRow;
+  const ofDoc = (lastCommRimSearchData.of_docs || [])[0] || r?.of_link || {};
+  const ofMats = lastCommRimSearchData.of_materials || [];
+  if (title) title.textContent = `⚖️ Confronto Visivo: ODA ${ofDoc.numero || '-'} vs PDF Drive (${name})`;
+
+  const ofRowsHtml = ofMats.length > 0
+    ? ofMats.map(m => `
+        <tr>
+          <td><strong>${fmtNumIt(m.qty)}</strong> ${escapeHtml(m.uom || '')}</td>
+          <td>${escapeHtml(m.description)}</td>
+          <td style="white-space:nowrap">${m.total_est > 0 ? fmtEur(m.total_est) : '-'}</td>
+        </tr>
+      `).join('')
+    : '<tr><td colspan="3" style="color:var(--text-muted)">Nessuna riga materiale ODA disponibile</td></tr>';
+
+  body.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:start">
+      <div style="border:1px solid rgba(251,191,36,0.3);border-radius:8px;padding:10px;background:rgba(251,191,36,0.04)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+          <strong style="color:#fbbf24">📄 ODA ${escapeHtml(ofDoc.numero || '-')} (${escapeHtml(fmtDateIt(ofDoc.data))})</strong>
+          ${ofDoc.giobby_url ? `<a href="${escapeHtml(ofDoc.giobby_url)}" target="_blank" rel="noopener" style="color:#fbbf24;text-decoration:underline;font-size:12px">Apri ODA su Giobby ↗</a>` : ''}
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">
+          Fornitore: <strong>${escapeHtml(ofDoc.fornitore || r?.fornitore || '-')}</strong> · Cliente: <strong>${escapeHtml(r?.descrizione || '-')}</strong> (${escapeHtml(r?.codice || '-')})
+        </div>
+        <div class="table-wrap" style="max-height:58vh;overflow:auto">
+          <table class="data-table">
+            <thead><tr><th>Q.tà</th><th>Descrizione ODA</th><th>Stima List.</th></tr></thead>
+            <tbody>${ofRowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+      <div style="border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:10px;background:rgba(56,189,248,0.04)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <strong style="color:#38bdf8">📄 ${escapeHtml(name)}</strong>
+          <button id="commrim-drive-newtab-btn" class="btn-ghost" type="button" style="padding:2px 8px;font-size:11px">Apri in nuova scheda ↗</button>
+        </div>
+        <div id="commrim-drive-pdf-frame-wrap" style="height:62vh;display:flex;align-items:center;justify-content:center;color:var(--text-muted)">Caricamento PDF...</div>
+      </div>
+    </div>
+  `;
+  modal.classList.remove('hidden');
+
+  try {
+    const blobUrl = await fetchDriveFileBlobUrl(year, folder, name);
+    const wrap = $('#commrim-drive-pdf-frame-wrap');
+    if (wrap) {
+      wrap.innerHTML = `<iframe src="${blobUrl}" style="width:100%;height:100%;border:none;border-radius:6px;background:#fff"></iframe>`;
+    }
+    $('#commrim-drive-newtab-btn')?.addEventListener('click', () => window.open(blobUrl, '_blank', 'noopener'));
+  } catch (err) {
+    const wrap = $('#commrim-drive-pdf-frame-wrap');
+    if (wrap) wrap.innerHTML = `<span class="badge-err">${escapeHtml(err.message)}</span>`;
+  }
 }
 
 async function loadCommRimValSearch(r, { query = '', live = false } = {}) {
@@ -11400,7 +11468,7 @@ async function loadCommRimValSearch(r, { query = '', live = false } = {}) {
     const driveHtml = driveFiles.length > 0
       ? `<div style="margin:6px 0;padding:6px 8px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.2);border-radius:6px">
           <strong style="color:#38bdf8">📁 File nella cartella Drive (${escapeHtml((data.drive_folders || []).join(', '))}):</strong>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${driveFiles.slice(0, 15).map(df => `<button type="button" class="btn-ghost commrim-open-drive-btn" data-year="${escapeHtml(df.year)}" data-folder="${escapeHtml(df.folder)}" data-name="${escapeHtml(df.name)}" style="padding:2px 8px;font-size:11px;color:#38bdf8;border-color:rgba(56,189,248,0.35)">📄 ${escapeHtml(df.name)}</button>`).join('')}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${driveFiles.slice(0, 15).map(df => `<span style="display:inline-flex;align-items:center;gap:2px"><button type="button" class="btn-ghost commrim-open-drive-btn" data-year="${escapeHtml(df.year)}" data-folder="${escapeHtml(df.folder)}" data-name="${escapeHtml(df.name)}" style="padding:2px 8px;font-size:11px;color:#38bdf8;border-color:rgba(56,189,248,0.35)">📄 ${escapeHtml(df.name)}</button><button type="button" class="btn-ghost commrim-compare-drive-btn" data-year="${escapeHtml(df.year)}" data-folder="${escapeHtml(df.folder)}" data-name="${escapeHtml(df.name)}" title="Affianca PDF all'ODA" style="padding:2px 6px;font-size:11px">⚖️</button></span>`).join('')}</div>
         </div>`
       : '';
 
@@ -11575,6 +11643,11 @@ async function handleCommRimTableClick(e) {
   if (openDriveBtn) {
     openDriveFileWithAuth(openDriveBtn.dataset.year, openDriveBtn.dataset.folder, openDriveBtn.dataset.name)
       .catch(err => alert(err.message));
+    return;
+  }
+  const compareDriveBtn = e.target.closest('.commrim-compare-drive-btn');
+  if (compareDriveBtn) {
+    openCommRimCompareDrivePdfModal(compareDriveBtn.dataset.year, compareDriveBtn.dataset.folder, compareDriveBtn.dataset.name);
     return;
   }
   const compareBtn = e.target.closest('.commrim-compare-btn');
