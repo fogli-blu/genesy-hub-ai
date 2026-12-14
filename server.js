@@ -83,6 +83,11 @@ import {
   deleteAnticipoFornitore
 } from './lib/bilancio-competenza.js';
 import {
+  getCommercialistaRimanenze,
+  saveCommercialistaCommessaValue,
+  moveCommercialistaCommessaToStorico
+} from './lib/commercialista-rimanenze.js';
+import {
   readPillarStore,
   writePillarStore,
   addRapportino,
@@ -338,6 +343,7 @@ const server = http.createServer(async (req, res) => {
         ['/api/hub/inventario-bilancio', 'inventario'],
         ['/api/hub/storico-ai', 'storico-ai'],
         ['/api/hub/bilancio-commesse', 'bilancio-commesse'],
+        ['/api/hub/commercialista-rimanenze', 'bilancio-commesse'],
         ['/api/hub/rimanenze-resi', 'rimanenze-resi'],
         ['/api/hub/commessa/', 'rimanenze-resi'],
         ['/api/genesy/stats', 'genesy-stats'],
@@ -1485,6 +1491,67 @@ const server = http.createServer(async (req, res) => {
         const id = decodeURIComponent(urlPath.slice('/api/hub/bilancio-commesse/anticipi/'.length));
         const out = deleteAnticipoFornitore(id, config);
         return sendJson(res, out.ok ? 200 : 404, out);
+      }
+
+      if (urlPath === '/api/hub/commercialista-rimanenze' && req.method === 'GET') {
+        const cutoffDate = parsedUrl.searchParams.get('cutoffDate') || '';
+        const section = parsedUrl.searchParams.get('section') || 'all';
+        const onlyUnvalued = parsedUrl.searchParams.get('onlyUnvalued') === 'true';
+        const onlyValued = parsedUrl.searchParams.get('onlyValued') === 'true';
+        const query = parsedUrl.searchParams.get('q') || '';
+        const refresh = parsedUrl.searchParams.get('refresh') === 'true';
+        const out = await getCommercialistaRimanenze(
+          { cutoffDate, section, onlyUnvalued, onlyValued, query, refresh },
+          user,
+          config
+        );
+        return sendJson(res, out.ok ? 200 : 500, out);
+      }
+
+      if (urlPath === '/api/hub/commercialista-rimanenze/valore' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = saveCommercialistaCommessaValue(body.item_key, body.valore_eur, body.nota, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/commercialista-rimanenze/sposta-storico' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = moveCommercialistaCommessaToStorico(body, user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
+      if (urlPath === '/api/hub/commercialista-rimanenze/export.xlsx' && req.method === 'GET') {
+        const cutoffDate = parsedUrl.searchParams.get('cutoffDate') || '';
+        const section = parsedUrl.searchParams.get('section') || 'all';
+        const onlyUnvalued = parsedUrl.searchParams.get('onlyUnvalued') === 'true';
+        const onlyValued = parsedUrl.searchParams.get('onlyValued') === 'true';
+        const query = parsedUrl.searchParams.get('q') || '';
+        const data = await getCommercialistaRimanenze(
+          { cutoffDate, section, onlyUnvalued, onlyValued, query, refresh: false },
+          user,
+          config
+        );
+        if (!data.ok) return sendJson(res, 500, data);
+
+        const headers = [
+          'Sezione', 'Codice / Commessa', 'Cliente / Descrizione Articolo', 'Fornitore', 'Agente',
+          'UM', 'Quantità', 'Prezzo Unit. (€)', 'Valore Totale (€)',
+          'Fatture Acquisto (FTA / Link Giobby)', 'Fonte Valorizzazione', 'Stato', 'Dettaglio Documenti / Categoria', 'Note'
+        ];
+        const rows = (data.rows || []).map(r => [
+          r.section_label, r.codice, r.descrizione, r.fornitore, r.agente,
+          r.um, r.quantita, r.prezzo_unitario, r.valore_totale,
+          (r.fta_links || []).map(f => `FTA ${f.numero} (${f.data ? f.data.replace(/^(\d{4})-(\d{2})-(\d{2}).*/, '$3/$2/$1') : '-'}) € ${Number(f.totale || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${f.giobby_url || ''}`).join(' | ') || '-',
+          r.fonte_valore, r.senza_valore ? 'DA VALORIZZARE' : 'VALORIZZATA', r.dettaglio_doc, r.nota || ''
+        ]);
+        const totFiltered = (data.rows || []).reduce((s, r) => s + (Number(r.valore_totale) || 0), 0);
+        rows.push([
+          'TOTALE GENERALE', '', `${rows.length} voci`, '', '',
+          '', '', '', Math.round(totFiltered * 100) / 100,
+          '', '', '', '', ''
+        ]);
+        const safeCut = String(data.summary?.cutoff_date || 'oggi').replace(/[^0-9-]/g, '');
+        return sendXlsx(`rimanenze_commercialista_${safeCut}.xlsx`, { sheetName: 'Rimanenze Commercialista', headers, rows });
       }
 
       if (urlPath === '/api/hub/rimanenze-resi' && req.method === 'GET') {

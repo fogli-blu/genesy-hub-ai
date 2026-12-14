@@ -996,6 +996,7 @@ const VIEW_LABELS = {
   scadenze: '🛡️ Scadenze & Sicurezza',
   'storico-ai': '💶 Fatturazione & Storico AI',
   'bilancio-commesse': '⚖️ Bilancio & Competenza',
+  'commercialista-rimanenze': '📋 Rimanenze Commercialista',
   inventario: '📦 Inventario Bilancio',
   marginalita: '📊 Marginalità & Cash Flow',
   'genesy-stats': '📈 Statistiche Genesy',
@@ -1094,6 +1095,7 @@ function switchView(view) {
   $('#view-inventario').classList.toggle('hidden', view !== 'inventario');
   $('#view-rimanenze-resi')?.classList.toggle('hidden', view !== 'rimanenze-resi');
   $('#view-bilancio-commesse')?.classList.toggle('hidden', view !== 'bilancio-commesse');
+  $('#view-commercialista-rimanenze')?.classList.toggle('hidden', view !== 'commercialista-rimanenze');
   $('#view-magazzino-listini').classList.toggle('hidden', view !== 'magazzino-listini');
   $('#view-ciclo-commessa').classList.toggle('hidden', view !== 'ciclo-commessa');
   $('#view-cruscotto-op').classList.toggle('hidden', view !== 'cruscotto-op');
@@ -1113,6 +1115,7 @@ function switchView(view) {
     if (view === 'inventario') loadInventarioBilancio(false);
     if (view === 'rimanenze-resi') loadRimanenzeResi();
     if (view === 'bilancio-commesse') loadBilancioCompetenza();
+    if (view === 'commercialista-rimanenze') loadCommercialistaRimanenze();
     if (view === 'magazzino-listini') loadMagazzinoListini();
     if (view === 'ciclo-commessa') loadCicloCommessa();
     if (view === 'cruscotto-op') loadCruscottoOperativo();
@@ -9910,6 +9913,7 @@ const DASHBOARD_VIEWS = [
   { id: 'storico-ai', label: '💶 Fatturazione & Storico AI' },
   { id: 'inventario', label: '📦 Inventario Bilancio' },
   { id: 'bilancio-commesse', label: '⚖️ Bilancio & Competenza' },
+  { id: 'commercialista-rimanenze', label: '📋 Rimanenze Commercialista' },
   { id: 'magazzino-listini', label: '🏷️ Magazzino & Listini' },
   { id: 'ciclo-commessa', label: '🔄 Ciclo Commessa' },
   { id: 'cruscotto-op', label: '🚦 Cruscotto Operativo' },
@@ -10887,4 +10891,237 @@ installBtn?.addEventListener('click', async () => {
   await deferredInstallPrompt.userChoice.catch(() => {});
   deferredInstallPrompt = null;
   installBtn.classList.add('hidden');
+});
+
+// ==========================================
+// RIMANENZE COMMERCIALISTA (EM SENZA DDT + G26)
+// ==========================================
+let lastCommRimData = null;
+let commRimEditKey = null;
+
+function buildCommRimQueryParams() {
+  const cutoff = $('#commrim-cutoff')?.value || '';
+  const q = $('#commrim-search')?.value.trim() || '';
+  const section = $('#commrim-section')?.value || 'all';
+  const valFilter = $('#commrim-val-filter')?.value || 'all';
+  const p = new URLSearchParams();
+  if (cutoff) p.set('cutoffDate', cutoff);
+  if (q) p.set('q', q);
+  if (section && section !== 'all') p.set('section', section);
+  if (valFilter === 'unvalued') p.set('onlyUnvalued', 'true');
+  if (valFilter === 'valued') p.set('onlyValued', 'true');
+  return p.toString();
+}
+
+async function loadCommercialistaRimanenze(forceRefresh = false) {
+  const cutoffInput = $('#commrim-cutoff');
+  if (cutoffInput && !cutoffInput.value) {
+    cutoffInput.value = new Date().toISOString().slice(0, 10);
+  }
+  const tbody = $('#commrim-tbody');
+  if (tbody) tbody.innerHTML = '<tr><td colspan="12">Caricamento commesse in giacenza e Giacenza 26...</td></tr>';
+
+  try {
+    const qs = buildCommRimQueryParams();
+    const url = `/api/hub/commercialista-rimanenze?${qs}${forceRefresh ? '&refresh=true' : ''}`;
+    const data = await api(url);
+    lastCommRimData = data;
+    renderCommercialistaRimanenze(data);
+  } catch (err) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="12" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+function renderCommercialistaRimanenze(data) {
+  const s = data.summary || {};
+  const sumEl = $('#commrim-summary');
+  if (sumEl) {
+    sumEl.innerHTML = `
+      <div class="summary-card"><div class="summary-label">Totale Rimanenze Complessivo</div><div class="summary-val">${fmtEur(s.totale_complessivo_eur)}</div></div>
+      <div class="summary-card"><div class="summary-label">Commesse in Giacenza (${fmtNumIt(s.commesse_count)})</div><div class="summary-val">${fmtEur(s.commesse_valore_eur)}</div></div>
+      <div class="summary-card"><div class="summary-label">Magazzino Giacenza 26 (${fmtNumIt(s.g26_count)})</div><div class="summary-val">${fmtEur(s.g26_valore_eur)}</div></div>
+      <div class="summary-card"><div class="summary-label">Da valorizzare (€ 0)</div><div class="summary-val" style="color:${(s.totale_da_valorizzare || 0) > 0 ? '#f59e0b' : '#22c55e'}">${fmtNumIt(s.totale_da_valorizzare)} <span style="font-size:11px;font-weight:400">(Comm: ${fmtNumIt(s.commesse_da_valorizzare)} · G26: ${fmtNumIt(s.g26_da_valorizzare)})</span></div></div>
+    `;
+  }
+
+  const countEl = $('#commrim-count-label');
+  if (countEl) {
+    const filteredSum = (data.rows || []).reduce((acc, r) => acc + (Number(r.valore_totale) || 0), 0);
+    countEl.textContent = `${fmtNumIt(data.total_filtered)} voci · Totale filtrato: ${fmtEur(filteredSum)}`;
+  }
+
+  const tbody = $('#commrim-tbody');
+  if (!tbody) return;
+  const rows = data.rows || [];
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="12">Nessuna voce trovata con i filtri selezionati.</td></tr>';
+    return;
+  }
+
+  const html = [];
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const isComm = r.row_type === 'COMMESSA_GIACENZA';
+    const secBadge = isComm
+      ? '<span class="badge" style="background:rgba(56,189,248,0.15);color:#38bdf8">Commessa EM</span>'
+      : '<span class="badge" style="background:rgba(168,85,247,0.15);color:#c084fc">Giacenza 26</span>';
+    const statusBadge = r.senza_valore
+      ? '<span class="badge-err">Da valorizzare</span>'
+      : `<span class="badge-ok">${escapeHtml(r.fonte_valore)}${r.rettificato ? ' ✏️' : ''}</span>`;
+    const notaSub = r.nota
+      ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${escapeHtml(r.nota)}</div>`
+      : '';
+
+    const ftaLinksHtml = (r.fta_links || []).map(f => {
+      const lbl = `FTA ${f.numero} (${fmtEur(f.totale)})`;
+      return f.giobby_url
+        ? `<a href="${escapeHtml(f.giobby_url)}" target="_blank" rel="noopener" title="${escapeHtml(f.fornitore)} - ${escapeHtml(fmtDateIt(f.data))}" style="color:#38bdf8;text-decoration:underline;display:block">${escapeHtml(lbl)}</a>`
+        : `<span style="display:block">${escapeHtml(lbl)}</span>`;
+    }).join('');
+    const emLinksHtml = (r.em_links || []).map(l => {
+      const lbl = `EM ${l.number || '?'}${l.date ? ` (${fmtDateIt(l.date)})` : ''}`;
+      return l.url
+        ? `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" style="color:#a7f3d0;text-decoration:underline;display:block;font-size:11px">${escapeHtml(lbl)}</a>`
+        : `<span style="display:block;font-size:11px">${escapeHtml(lbl)}</span>`;
+    }).join('');
+    const ofLinksHtml = (r.of_links || []).map(l => {
+      const lbl = `OF ${l.number || '?'}`;
+      return l.url
+        ? `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" style="color:#94a3b8;text-decoration:underline;display:block;font-size:11px">${escapeHtml(lbl)}</a>`
+        : `<span style="display:block;font-size:11px;color:#94a3b8">${escapeHtml(lbl)}</span>`;
+    }).join('');
+    const docCellHtml = isComm
+      ? (ftaLinksHtml + emLinksHtml + ofLinksHtml || escapeHtml(r.dettaglio_doc || '-'))
+      : escapeHtml(r.dettaglio_doc || '-');
+
+    html.push(`
+      <tr>
+        <td style="color:var(--text-muted);font-size:12px">${fmtNumIt(i + 1)}</td>
+        <td>${secBadge}</td>
+        <td><strong>${escapeHtml(r.codice)}</strong></td>
+        <td>${escapeHtml(r.descrizione)}</td>
+        <td style="font-size:12px">${escapeHtml(r.fornitore || '-')}</td>
+        <td>${escapeHtml(r.um || '-')}</td>
+        <td>${fmtNumIt(r.quantita)}</td>
+        <td>${fmtEur(r.prezzo_unitario)}</td>
+        <td><strong>${fmtEur(r.valore_totale)}</strong></td>
+        <td>${statusBadge}${notaSub}</td>
+        <td style="font-size:12px">${docCellHtml}</td>
+        <td style="white-space:nowrap">
+          <button class="btn-ghost commrim-edit-btn" data-idx="${i}" type="button" style="padding:4px 8px;font-size:12px">
+            ${r.senza_valore ? '💶 Valorizza' : '✏️ Rettifica'}
+          </button>
+          ${isComm ? `<button class="btn-ghost commrim-storico-btn" data-idx="${i}" type="button" title="Sposta in Storico AI" style="padding:4px 8px;font-size:12px">📦 Sposta in Storico</button>` : ''}
+        </td>
+      </tr>
+    `);
+
+    if (commRimEditKey === `${r.row_type}:${r.item_key}`) {
+      const placeholder = isComm ? 'Valore totale commessa (€)' : 'Prezzo unitario €';
+      const curVal = isComm ? (r.valore_totale || '') : (r.prezzo_unitario || '');
+      html.push(`
+        <tr style="background:rgba(255,255,255,0.04)">
+          <td colspan="12">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0">
+              <strong style="font-size:12px">${isComm ? 'Valorizza commessa' : 'Imposta prezzo unitario G26'}: ${escapeHtml(r.codice)}</strong>
+              <input id="commrim-ed-val" type="number" step="0.01" placeholder="${placeholder}" value="${curVal}" style="max-width:190px" />
+              <input id="commrim-ed-nota" type="text" placeholder="Nota per commercialista..." value="${escapeHtml(r.nota || '')}" style="min-width:220px;flex:1" />
+              <button class="btn-primary commrim-save-btn" data-idx="${i}" type="button">💾 Salva</button>
+              <button class="btn-ghost commrim-cancel-btn" type="button">Annulla</button>
+            </div>
+          </td>
+        </tr>
+      `);
+    }
+  }
+  tbody.innerHTML = html.join('');
+}
+
+$('#commrim-tbody')?.addEventListener('click', async (e) => {
+  const storicoBtn = e.target.closest('.commrim-storico-btn');
+  if (storicoBtn && lastCommRimData) {
+    const r = (lastCommRimData.rows || [])[Number(storicoBtn.dataset.idx)];
+    if (!r) return;
+    if (!confirm(`Spostare "${r.codice} - ${r.descrizione}" in Storico AI?`)) return;
+    try {
+      await api('/api/hub/commercialista-rimanenze/sposta-storico', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          item_key: r.item_key,
+          codice: r.codice,
+          cliente: r.descrizione
+        })
+      });
+      await loadCommercialistaRimanenze(false);
+    } catch (err) {
+      alert(err.message);
+    }
+    return;
+  }
+  const editBtn = e.target.closest('.commrim-edit-btn');
+  if (editBtn && lastCommRimData) {
+    const r = (lastCommRimData.rows || [])[Number(editBtn.dataset.idx)];
+    if (!r) return;
+    const k = `${r.row_type}:${r.item_key}`;
+    commRimEditKey = commRimEditKey === k ? null : k;
+    renderCommercialistaRimanenze(lastCommRimData);
+    return;
+  }
+  if (e.target.closest('.commrim-cancel-btn')) {
+    commRimEditKey = null;
+    if (lastCommRimData) renderCommercialistaRimanenze(lastCommRimData);
+    return;
+  }
+  const saveBtn = e.target.closest('.commrim-save-btn');
+  if (saveBtn && lastCommRimData) {
+    const r = (lastCommRimData.rows || [])[Number(saveBtn.dataset.idx)];
+    if (!r) return;
+    const val = $('#commrim-ed-val')?.value;
+    const nota = $('#commrim-ed-nota')?.value?.trim() || '';
+    if (val === '' || val == null || Number(val) < 0) {
+      alert('Inserisci un importo valido (>= 0).');
+      return;
+    }
+    try {
+      if (r.row_type === 'COMMESSA_GIACENZA') {
+        await api('/api/hub/commercialista-rimanenze/valore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ item_key: r.item_key, valore_eur: Number(val), nota })
+        });
+      } else {
+        await api('/api/hub/inventario-bilancio/rettifica', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            storageCode: r.magazzino_cod || 'G26',
+            itemCode: r.codice,
+            prezzoUnitario: Number(val),
+            note: nota
+          })
+        });
+      }
+      commRimEditKey = null;
+      await loadCommercialistaRimanenze(false);
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+});
+
+$('#commrim-refresh-btn')?.addEventListener('click', () => loadCommercialistaRimanenze(true));
+$('#commrim-section')?.addEventListener('change', () => loadCommercialistaRimanenze(false));
+$('#commrim-val-filter')?.addEventListener('change', () => loadCommercialistaRimanenze(false));
+$('#commrim-search')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') loadCommercialistaRimanenze(false);
+});
+$('#commrim-export-xlsx')?.addEventListener('click', async () => {
+  try {
+    const qs = buildCommRimQueryParams();
+    const cut = ($('#commrim-cutoff')?.value || 'oggi').replace(/[^0-9-]/g, '');
+    await downloadCsvWithAuth(`/api/hub/commercialista-rimanenze/export.xlsx?${qs}`, `rimanenze_commercialista_${cut}.xlsx`);
+  } catch (err) {
+    alert(err.message);
+  }
 });

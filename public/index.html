@@ -85,6 +85,7 @@
         <span class="dept-label">Amministrazione</span>
         <button class="view-btn" data-view="storico-ai" type="button">💶 Fatturazione &amp; Storico AI</button>
         <button class="view-btn" data-view="bilancio-commesse" type="button">⚖️ Bilancio &amp; Competenza</button>
+        <button class="view-btn" data-view="commercialista-rimanenze" type="button">📋 Rimanenze Commercialista</button>
         <button class="view-btn" data-view="inventario" type="button">📦 Inventario Bilancio</button>
         <button class="view-btn" data-view="marginalita" type="button">📊 Marginalità &amp; Cash Flow</button>
       </div>
@@ -1044,6 +1045,59 @@
               </tr>
             </thead>
             <tbody id="bil-anticipi-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: RIMANENZE COMMERCIALISTA (EM SENZA DDT + GIACENZA 26) -->
+    <section id="view-commercialista-rimanenze" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+        <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px">
+          Data taglio:
+          <input id="commrim-cutoff" type="date" style="width:auto" />
+        </label>
+        <input id="commrim-search" type="search" placeholder="Cerca commessa, cliente, articolo, fornitore..." style="min-width:240px" />
+        <select id="commrim-section" style="max-width:270px">
+          <option value="all">Tutte (Commesse in Giacenza + G26)</option>
+          <option value="commesse">Solo Commesse (EM senza DDT uscita)</option>
+          <option value="g26">Solo Magazzino Giacenza 26 (G26)</option>
+        </select>
+        <select id="commrim-val-filter" style="max-width:210px">
+          <option value="all">Tutte le valorizzazioni</option>
+          <option value="unvalued">Solo da valorizzare (€ 0)</option>
+          <option value="valued">Solo già valorizzate</option>
+        </select>
+        <button id="commrim-refresh-btn" class="btn-primary" type="button">🔍 Aggiorna</button>
+        <button id="commrim-export-xlsx" class="btn-ghost" type="button">📊 Esporta Excel (.xlsx)</button>
+      </div>
+
+      <div id="commrim-summary" class="kpi-strip" style="margin-bottom:14px"></div>
+
+      <div class="panel">
+        <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <span>Prospetto Rimanenze per Commercialista (Commesse in Giacenza + Giacenza 26)</span>
+          <span id="commrim-count-label" class="muted-small"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Sezione</th>
+                <th>Codice / Commessa</th>
+                <th>Cliente / Articolo</th>
+                <th>Fornitore</th>
+                <th>UM</th>
+                <th>Q.tà</th>
+                <th>Prezzo Unit. €</th>
+                <th>Valore Totale €</th>
+                <th>Fonte / Stato</th>
+                <th>Dettaglio Doc. / Cat.</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="commrim-tbody"></tbody>
           </table>
         </div>
       </div>
