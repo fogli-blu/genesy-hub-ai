@@ -1540,6 +1540,30 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, out.ok ? 200 : 400, out);
       }
 
+      if (urlPath === '/api/hub/commercialista-rimanenze/drive-file' && req.method === 'GET') {
+        const year = String(parsedUrl.searchParams.get('year') || '').trim();
+        const folder = String(parsedUrl.searchParams.get('folder') || '').trim();
+        const name = String(parsedUrl.searchParams.get('name') || '').trim();
+        if (!/^(2024|2025|2026)$/.test(year) || !folder || !name) {
+          return sendJson(res, 400, { ok: false, error: 'Parametri file Drive non validi.' });
+        }
+        const idxPath = path.join(DATA_DIR, 'drive_client_invoices_index.json');
+        if (!fs.existsSync(idxPath)) return sendJson(res, 404, { ok: false, error: 'Indice Drive non trovato.' });
+        const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
+        const baseDir = path.resolve(idx.base || '');
+        const targetPath = path.resolve(baseDir, year, folder, name);
+        if (!baseDir || !targetPath.startsWith(baseDir + path.sep) || !fs.existsSync(targetPath)) {
+          return sendJson(res, 404, { ok: false, error: 'File non trovato su Drive.' });
+        }
+        const ext = path.extname(targetPath).toLowerCase();
+        const mime = ext === '.pdf' ? 'application/pdf' : (ext === '.xml' ? 'application/xml' : 'application/octet-stream');
+        res.writeHead(200, {
+          'Content-Type': mime,
+          'Content-Disposition': `inline; filename="${path.basename(targetPath).replace(/"/g, '')}"`
+        });
+        return fs.createReadStream(targetPath).pipe(res);
+      }
+
       if (urlPath === '/api/hub/commercialista-rimanenze/export.xlsx' && req.method === 'GET') {
         const cutoffDate = parsedUrl.searchParams.get('cutoffDate') || '';
         const section = parsedUrl.searchParams.get('section') || 'all';

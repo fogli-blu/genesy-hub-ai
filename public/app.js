@@ -10897,6 +10897,8 @@ installBtn?.addEventListener('click', async () => {
 // RIMANENZE COMMERCIALISTA (EM SENZA DDT + G26)
 // ==========================================
 let lastCommRimData = null;
+let lastCommRimSearchData = null;
+let lastCommRimSearchRow = null;
 let commRimEditKey = null;
 const commRimSelectedKeys = new Set();
 
@@ -11282,6 +11284,21 @@ $('#commrim-bulk-storico-btn')?.addEventListener('click', async () => {
   }
 });
 
+async function openDriveFileWithAuth(year, folder, name) {
+  const qs = new URLSearchParams({ year, folder, name }).toString();
+  const headers = state.token ? { Authorization: `Bearer ${state.token}` } : {};
+  const res = await fetch(`/api/hub/commercialista-rimanenze/drive-file?${qs}`, { headers });
+  if (!res.ok) {
+    let msg = `Errore apertura file (${res.status})`;
+    try { const j = await res.json(); if (j?.error) msg = j.error; } catch {}
+    throw new Error(msg);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  window.open(url, '_blank', 'noopener');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 async function loadCommRimValSearch(r, { query = '', live = false } = {}) {
   const resBox = $('#commrim-val-search-results');
   if (!resBox || !r) return;
@@ -11296,6 +11313,8 @@ async function loadCommRimValSearch(r, { query = '', live = false } = {}) {
     if (live) p.set('live', 'true');
 
     const data = await api(`/api/hub/commercialista-rimanenze/cerca-valore?${p.toString()}`);
+    lastCommRimSearchData = data;
+    lastCommRimSearchRow = r;
     const ocHtml = (data.oc_docs || []).map(o =>
       o.giobby_url
         ? `<a href="${escapeHtml(o.giobby_url)}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline;margin-right:10px">OC ${escapeHtml(o.numero)} (${fmtDateIt(o.data)})</a>`
@@ -11337,7 +11356,7 @@ async function loadCommRimValSearch(r, { query = '', live = false } = {}) {
     const ftaHtml = ftas.length === 0
       ? '<div style="color:#f59e0b;margin-top:6px">Nessuna fattura fornitore trovata con questi criteri. Prova a cercare un termine libero (es. fornitore, materiale o importo) o clicca <strong>🌐 Cerca Live Giobby</strong>.</div>'
       : `<div style="max-height:260px;overflow:auto;margin-top:6px;display:flex;flex-direction:column;gap:6px">
-          ${ftas.map(f => {
+          ${ftas.map((f, fIdx) => {
             const hasQuota = Number(f.quota_commessa) > 0;
             const valToUse = hasQuota ? f.quota_commessa : (f.imponibile > 0 ? f.imponibile : 0);
             const badges = (f.match_reasons || []).map(mr => `<span class="badge" style="background:rgba(56,189,248,0.16);color:#38bdf8;font-size:10px">${escapeHtml(mr)}</span>`).join(' ');
@@ -11367,15 +11386,27 @@ async function loadCommRimValSearch(r, { query = '', live = false } = {}) {
                     ? `<div style="color:#4ade80">Quota commessa: <strong>${fmtEur(f.quota_commessa)}</strong></div><div style="font-size:11px;color:var(--text-muted)">Imponibile FTA tot.: ${fmtEur(f.imponibile)}</div>`
                     : `<div>Imponibile: <strong>${valToUse > 0 ? fmtEur(valToUse) : 'n.d.'}</strong></div>`}
                   <div style="font-size:11px;color:var(--text-muted)">Totale doc.: ${fmtEur(f.totale)}</div>
-                  ${valToUse > 0 ? `<button class="btn-primary commrim-apply-val-btn" data-val="${valToUse}" data-url="${escapeHtml(f.giobby_url || '')}" data-nota="${escapeHtml(`FTA ${f.numero} del ${fmtDateIt(f.data)} (${f.fornitore})${hasQuota ? ' [Quota commessa]' : ''}`)}" type="button" style="margin-top:4px;padding:3px 8px;font-size:11px">✅ ${hasQuota ? 'Applica Quota' : 'Applica Imponibile'} ${fmtEur(valToUse)}</button>` : ''}
+                  <div style="display:flex;gap:4px;justify-content:flex-end;margin-top:4px;flex-wrap:wrap">
+                    <button class="btn-ghost commrim-compare-btn" data-fidx="${fIdx}" type="button" style="padding:3px 8px;font-size:11px">⚖️ Confronta</button>
+                    ${valToUse > 0 ? `<button class="btn-primary commrim-apply-val-btn" data-val="${valToUse}" data-url="${escapeHtml(f.giobby_url || '')}" data-nota="${escapeHtml(`FTA ${f.numero} del ${fmtDateIt(f.data)} (${f.fornitore})${hasQuota ? ' [Quota commessa]' : ''}`)}" type="button" style="padding:3px 8px;font-size:11px">✅ ${hasQuota ? 'Applica Quota' : 'Applica Imponibile'} ${fmtEur(valToUse)}</button>` : ''}
+                  </div>
                 </div>
               </div>
             `;
           }).join('')}
         </div>`;
 
+    const driveFiles = data.drive_files || [];
+    const driveHtml = driveFiles.length > 0
+      ? `<div style="margin:6px 0;padding:6px 8px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.2);border-radius:6px">
+          <strong style="color:#38bdf8">📁 File nella cartella Drive (${escapeHtml((data.drive_folders || []).join(', '))}):</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${driveFiles.slice(0, 15).map(df => `<button type="button" class="btn-ghost commrim-open-drive-btn" data-year="${escapeHtml(df.year)}" data-folder="${escapeHtml(df.folder)}" data-name="${escapeHtml(df.name)}" style="padding:2px 8px;font-size:11px;color:#38bdf8;border-color:rgba(56,189,248,0.35)">📄 ${escapeHtml(df.name)}</button>`).join('')}</div>
+        </div>`
+      : '';
+
     resBox.innerHTML = `
       <div style="margin-bottom:4px">${ocHtml || '<span style="color:var(--text-muted)">Nessun OC collegato</span>'} ${ofHtml}</div>
+      ${driveHtml}
       ${ofMatHtml}
       ${matHtml}
       ${ftaHtml}
@@ -11383,6 +11414,123 @@ async function loadCommRimValSearch(r, { query = '', live = false } = {}) {
   } catch (err) {
     resBox.innerHTML = `<span class="badge-err">${escapeHtml(err.message)}</span>`;
   }
+}
+
+function openCommRimCompareModal(fIdx) {
+  const modal = $('#commrim-compare-modal');
+  const body = $('#commrim-compare-body');
+  const title = $('#commrim-compare-title');
+  if (!modal || !body || !lastCommRimSearchData) return;
+
+  const f = (lastCommRimSearchData.fta_matches || [])[Number(fIdx)];
+  const r = lastCommRimSearchRow;
+  if (!f || !r) return;
+
+  const ofDoc = (lastCommRimSearchData.of_docs || [])[0] || r.of_link || {};
+  const ofMats = lastCommRimSearchData.of_materials || [];
+  const ftaRows = Array.isArray(f.row_details) ? f.row_details : [];
+  const hasQuota = Number(f.quota_commessa) > 0;
+  const valToUse = hasQuota ? f.quota_commessa : (f.imponibile > 0 ? f.imponibile : 0);
+
+  if (title) {
+    title.textContent = `⚖️ Confronto Visivo: ${r.codice} (${r.descrizione}) — ODA ${ofDoc.numero || '-'} vs FTA ${f.numero}`;
+  }
+
+  const ofTokens = new Set(
+    ofMats.flatMap(m => String(m.description || '').toLowerCase().replace(/[^a-z0-9/\s]/g, ' ').split(/\s+/).filter(t => t.length >= 4))
+  );
+  const cToks = String(r.descrizione || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(t => t.length >= 4);
+
+  const ofRowsHtml = ofMats.length > 0
+    ? ofMats.map(m => `
+        <tr>
+          <td><strong>${fmtNumIt(m.qty)}</strong> ${escapeHtml(m.uom || '')}</td>
+          <td>${escapeHtml(m.description)}</td>
+          <td style="white-space:nowrap">${m.total_est > 0 ? fmtEur(m.total_est) : '-'}</td>
+        </tr>
+      `).join('')
+    : '<tr><td colspan="3" style="color:var(--text-muted)">Nessuna riga materiale ODA disponibile</td></tr>';
+
+  const ftaRowsHtml = ftaRows.length > 0
+    ? ftaRows.map(rd => {
+        const dStr = String(rd.d || '');
+        const dLow = dStr.toLowerCase();
+        const isDiscount = /^sconto\/maggiorazione/i.test(dStr);
+        const isRif = /^(rif\.?|d\.?d\.?t\.?)/i.test(dStr);
+        const matchClient = isRif && (cToks.some(t => dLow.includes(t)) || (r.codice && dLow.includes(String(r.codice).toLowerCase())));
+        let hitCount = 0;
+        for (const t of ofTokens) { if (dLow.includes(t)) hitCount++; }
+        const matchProd = !isDiscount && !isRif && hitCount >= 2;
+        const rowBg = matchClient
+          ? 'background:rgba(245,158,11,0.18);'
+          : (matchProd ? 'background:rgba(34,197,94,0.14);' : (isDiscount ? 'color:var(--text-muted);font-size:11px;' : ''));
+        return `
+          <tr style="${rowBg}">
+            <td style="white-space:nowrap">${rd.q != null ? fmtNumIt(rd.q) : '-'} ${escapeHtml(rd.u || '')}</td>
+            <td>${escapeHtml(dStr)}</td>
+            <td style="white-space:nowrap">${rd.p != null ? fmtEur(rd.p) : '-'}</td>
+            <td style="white-space:nowrap">${rd.t != null ? fmtEur(rd.t) : '-'}</td>
+          </tr>
+        `;
+      }).join('')
+    : `<tr><td colspan="4" style="font-size:12px;color:var(--text-muted)">${escapeHtml(f.row_text || 'Dettaglio righe non disponibile')}</td></tr>`;
+
+  const diffsHtml = (f.diffs || []).length > 0
+    ? (f.diffs || []).map(df => `<span class="badge" style="margin-right:6px;background:${df.level === 'warn' ? 'rgba(239,68,68,0.18)' : 'rgba(245,158,11,0.18)'};color:${df.level === 'warn' ? '#f87171' : '#fbbf24'}">${df.level === 'warn' ? '⚠️' : 'ℹ️'} ${escapeHtml(df.label)}</span>`).join('')
+    : '<span class="badge-ok">✅ Nessuna differenza rilevata rispetto all\'ODA</span>';
+
+  body.innerHTML = `
+    <div style="margin-bottom:10px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.03);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div>${diffsHtml}</div>
+      ${valToUse > 0 ? `<button id="commrim-compare-apply-btn" class="btn-primary" type="button">✅ ${hasQuota ? 'Applica Quota' : 'Applica Imponibile'} ${fmtEur(valToUse)}</button>` : ''}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:14px;align-items:start">
+      <div style="border:1px solid rgba(251,191,36,0.3);border-radius:8px;padding:10px;background:rgba(251,191,36,0.04)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+          <strong style="color:#fbbf24">📄 ODA ${escapeHtml(ofDoc.numero || '-')} (${escapeHtml(fmtDateIt(ofDoc.data))})</strong>
+          ${ofDoc.giobby_url ? `<a href="${escapeHtml(ofDoc.giobby_url)}" target="_blank" rel="noopener" style="color:#fbbf24;text-decoration:underline;font-size:12px">Apri ODA su Giobby ↗</a>` : ''}
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">
+          Fornitore: <strong>${escapeHtml(ofDoc.fornitore || r.fornitore || '-')}</strong> · Cliente: <strong>${escapeHtml(r.descrizione)}</strong> (${escapeHtml(r.codice)})
+        </div>
+        <div class="table-wrap" style="max-height:420px;overflow:auto">
+          <table class="data-table">
+            <thead><tr><th>Q.tà</th><th>Descrizione ODA</th><th>Stima List.</th></tr></thead>
+            <tbody>${ofRowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:10px;background:rgba(56,189,248,0.04)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+          <strong style="color:#38bdf8">🧾 Fattura ${escapeHtml(f.numero)} (${escapeHtml(fmtDateIt(f.data))})</strong>
+          ${f.giobby_url ? `<a href="${escapeHtml(f.giobby_url)}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline;font-size:12px">Apri Fattura su Giobby ↗</a>` : ''}
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">
+          Fornitore: <strong>${escapeHtml(f.fornitore)}</strong> · Imponibile: <strong>${f.imponibile > 0 ? fmtEur(f.imponibile) : 'n.d.'}</strong> · Totale: ${fmtEur(f.totale)}
+          ${hasQuota ? `<div style="color:#4ade80;margin-top:2px">Quota commessa estratta: <strong>${fmtEur(f.quota_commessa)}</strong></div>` : ''}
+        </div>
+        <div class="table-wrap" style="max-height:420px;overflow:auto">
+          <table class="data-table">
+            <thead><tr><th>Q.tà</th><th>Descrizione Fattura</th><th>Prezzo</th><th>Importo</th></tr></thead>
+            <tbody>${ftaRowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+
+  $('#commrim-compare-apply-btn')?.addEventListener('click', () => {
+    const valInp = $('#commrim-ed-val');
+    const notaInp = $('#commrim-ed-nota');
+    const urlInp = $('#commrim-ed-doc-url');
+    if (valInp) valInp.value = String(valToUse);
+    if (notaInp) notaInp.value = `FTA ${f.numero} del ${fmtDateIt(f.data)} (${f.fornitore})${hasQuota ? ' [Quota commessa]' : ''}`;
+    if (urlInp) urlInp.value = f.giobby_url || '';
+    modal.classList.add('hidden');
+  });
+
+  modal.classList.remove('hidden');
 }
 
 async function handleCommRimTableClick(e) {
@@ -11421,6 +11569,17 @@ async function handleCommRimTableClick(e) {
   if (valLiveBtn && lastCommRimData) {
     const r = (lastCommRimData.rows || [])[Number(valLiveBtn.dataset.idx)];
     if (r) loadCommRimValSearch(r, { query: $('#commrim-val-q')?.value?.trim() || '', live: true });
+    return;
+  }
+  const openDriveBtn = e.target.closest('.commrim-open-drive-btn');
+  if (openDriveBtn) {
+    openDriveFileWithAuth(openDriveBtn.dataset.year, openDriveBtn.dataset.folder, openDriveBtn.dataset.name)
+      .catch(err => alert(err.message));
+    return;
+  }
+  const compareBtn = e.target.closest('.commrim-compare-btn');
+  if (compareBtn) {
+    openCommRimCompareModal(compareBtn.dataset.fidx);
     return;
   }
   const applyValBtn = e.target.closest('.commrim-apply-val-btn');
