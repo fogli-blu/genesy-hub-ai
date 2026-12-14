@@ -7431,5 +7431,48 @@
       "updatedBy": "Fulvio",
       "updatedAt": "2026-12-13T14:36:07.219Z"
     }
+  },
+  "commercialista_rimanenze_overrides": {
+    "T1H1::OF::273": {
+      "valore_eur": 10312.99,
+      "nota": "FTA 260005196 del 27/09/2026 (ITALWOOD TRADING Srl)",
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-14T13:22:58.491Z"
+    },
+    "OC-119::OF::123": {
+      "valore_eur": 5180.12,
+      "nota": "FTA 250002538 del 19/05/2025 (ITALWOOD TRADING Srl)",
+      "doc_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=8&id=8656&ftrID=v_inv_2_v",
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-14T14:25:20.076Z"
+    },
+    "A6N1::OF::336": {
+      "valore_eur": 2620.43,
+      "nota": "FTA 260006012 del 05/11/2026 (ITALWOOD TRADING Srl)",
+      "doc_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=8&id=11970&ftrID=v_inv_2_v",
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-14T15:10:22.022Z"
+    },
+    "R5RW::OF::314": {
+      "valore_eur": 198,
+      "nota": "FTA 01/478 del 29/10/2026 (SPADA E GARDINI & C. SNC) [Quota commessa]",
+      "doc_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=8&id=11826&ftrID=v_inv_2_v",
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-14T16:28:03.885Z"
+    },
+    "R5RW::OF::313": {
+      "valore_eur": 1585.84,
+      "nota": "FTA 260005765 del 26/10/2026 (ITALWOOD TRADING Srl)",
+      "doc_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=8&id=11810&ftrID=v_inv_2_v",
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-14T16:52:05.349Z"
+    },
+    "D87J::OF::264": {
+      "valore_eur": 934.68,
+      "nota": "FTA 260004864 del 08/09/2026 (ITALWOOD TRADING Srl)",
+      "doc_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=8&id=11482&ftrID=v_inv_2_v",
+      "updatedBy": "Fulvio",
+      "updatedAt": "2026-12-14T16:56:22.416Z"
+    }
   }
 }

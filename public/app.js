@@ -10899,17 +10899,6 @@ installBtn?.addEventListener('click', async () => {
 let lastCommRimData = null;
 let commRimEditKey = null;
 const commRimSelectedKeys = new Set();
-let commRimAutoTimer = null;
-
-function ensureCommRimAutoRefresh() {
-  if (commRimAutoTimer) return;
-  commRimAutoTimer = setInterval(() => {
-    const viewEl = $('#view-commercialista-rimanenze');
-    if (!viewEl || viewEl.classList.contains('hidden')) return;
-    if (commRimEditKey || commRimSelectedKeys.size > 0) return;
-    loadCommercialistaRimanenze(true);
-  }, 120000);
-}
 
 function updateCommRimBulkButton() {
   const btn = $('#commrim-bulk-storico-btn');
@@ -10942,11 +10931,14 @@ async function loadCommercialistaRimanenze(forceRefresh = false, { silent = fals
   }
   const tbody = $('#commrim-tbody');
   const g26Body = $('#commrim-g26-tbody');
-  if (!silent) {
+  if (!silent && !lastCommRimData) {
     if (tbody) tbody.innerHTML = '<tr><td colspan="9">Caricamento commesse senza saldo (2025+)...</td></tr>';
     if (g26Body) g26Body.innerHTML = '<tr><td colspan="11">Caricamento Giacenza 26...</td></tr>';
     commRimSelectedKeys.clear();
     updateCommRimBulkButton();
+  } else {
+    const liveEl = $('#commrim-live-status');
+    if (liveEl) liveEl.textContent = '🔄 Aggiornamento in corso...';
   }
 
   try {
@@ -10955,7 +10947,6 @@ async function loadCommercialistaRimanenze(forceRefresh = false, { silent = fals
     const data = await api(url);
     lastCommRimData = data;
     renderCommercialistaRimanenze(data);
-    ensureCommRimAutoRefresh();
     if (!forceRefresh && !silent && data?.summary?.live_stale) {
       setTimeout(() => {
         const viewEl = $('#view-commercialista-rimanenze');
@@ -11090,7 +11081,9 @@ function renderCommercialistaRimanenze(data, { summaryAlreadyRendered = false } 
           ? '<span class="badge-err">Da valorizzare</span>'
           : `<span class="badge-ok">${escapeHtml(r.fonte_valore)}${r.rettificato ? ' ✏️' : ''}</span>`;
         const notaSub = r.nota
-          ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${escapeHtml(r.nota)}</div>`
+          ? (r.doc_url
+              ? `<div style="font-size:11px;margin-top:2px"><a href="${escapeHtml(r.doc_url)}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline">${escapeHtml(r.nota)}</a></div>`
+              : `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${escapeHtml(r.nota)}</div>`)
           : '';
         const ofLinkHtml = r.of_link
           ? (r.of_link.giobby_url
@@ -11103,7 +11096,10 @@ function renderCommercialistaRimanenze(data, { summaryAlreadyRendered = false } 
             ? `<a href="${escapeHtml(f.giobby_url)}" target="_blank" rel="noopener" title="${escapeHtml(f.fornitore)} - ${escapeHtml(fmtDateIt(f.data))}" style="color:#38bdf8;text-decoration:underline;display:block">${escapeHtml(lbl)}</a>`
             : `<span style="display:block">${escapeHtml(lbl)}</span>`;
         }).join('');
-        const docCellHtml = (ofLinkHtml + ftaLinksHtml) || escapeHtml(r.dettaglio_doc || '-');
+        const extraDocLinkHtml = (r.doc_url && r.nota && !(r.fta_links || []).some(f => f.giobby_url === r.doc_url))
+          ? `<a href="${escapeHtml(r.doc_url)}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline;display:block">${escapeHtml(r.nota)}</a>`
+          : '';
+        const docCellHtml = (ofLinkHtml + ftaLinksHtml + extraDocLinkHtml) || escapeHtml(r.dettaglio_doc || '-');
         const rowStyle = isChecked ? ' style="background:rgba(245,158,11,0.16);box-shadow:inset 3px 0 0 #f59e0b"' : '';
 
         html.push(`
@@ -11133,6 +11129,7 @@ function renderCommercialistaRimanenze(data, { summaryAlreadyRendered = false } 
                   <strong style="font-size:12px">Valorizza: ${escapeHtml(r.codice)}</strong>
                   <input id="commrim-ed-val" type="number" step="0.01" placeholder="Valore OF / commessa (€)" value="${r.valore_totale || ''}" style="max-width:190px" />
                   <input id="commrim-ed-nota" type="text" placeholder="Nota per commercialista (es. FTA 123 del ...)..." value="${escapeHtml(r.nota || '')}" style="min-width:220px;flex:1" />
+                  <input id="commrim-ed-doc-url" type="hidden" value="${escapeHtml(r.doc_url || '')}" />
                   <button class="btn-primary commrim-save-btn" data-idx="${idx}" type="button">💾 Salva</button>
                   <button class="btn-ghost commrim-cancel-btn" type="button">Annulla</button>
                 </div>
@@ -11170,7 +11167,9 @@ function renderCommercialistaRimanenze(data, { summaryAlreadyRendered = false } 
           ? '<span class="badge-err">Da valorizzare</span>'
           : `<span class="badge-ok">${escapeHtml(r.fonte_valore)}${r.rettificato ? ' ✏️' : ''}</span>`;
         const notaSub = r.nota
-          ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${escapeHtml(r.nota)}</div>`
+          ? (r.doc_url
+              ? `<div style="font-size:11px;margin-top:2px"><a href="${escapeHtml(r.doc_url)}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline">${escapeHtml(r.nota)}</a></div>`
+              : `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${escapeHtml(r.nota)}</div>`)
           : '';
         html.push(`
           <tr>
@@ -11339,8 +11338,17 @@ async function loadCommRimValSearch(r, { query = '', live = false } = {}) {
       ? '<div style="color:#f59e0b;margin-top:6px">Nessuna fattura fornitore trovata con questi criteri. Prova a cercare un termine libero (es. fornitore, materiale o importo) o clicca <strong>🌐 Cerca Live Giobby</strong>.</div>'
       : `<div style="max-height:260px;overflow:auto;margin-top:6px;display:flex;flex-direction:column;gap:6px">
           ${ftas.map(f => {
-            const valToUse = f.imponibile > 0 ? f.imponibile : f.totale;
+            const hasQuota = Number(f.quota_commessa) > 0;
+            const valToUse = hasQuota ? f.quota_commessa : (f.imponibile > 0 ? f.imponibile : 0);
             const badges = (f.match_reasons || []).map(mr => `<span class="badge" style="background:rgba(56,189,248,0.16);color:#38bdf8;font-size:10px">${escapeHtml(mr)}</span>`).join(' ');
+            const cumBadge = f.is_cumulativa ? '<span class="badge" style="background:rgba(245,158,11,0.18);color:#fbbf24;font-size:10px">Fattura Cumulativa</span>' : '';
+            const diffsHtml = (f.diffs || []).length > 0
+              ? (f.diffs || []).map(df => {
+                  const col = df.level === 'warn' ? '#f87171' : '#fbbf24';
+                  const icon = df.level === 'warn' ? '⚠️' : 'ℹ️';
+                  return `<div style="font-size:11px;color:${col};margin-top:2px">${icon} ${escapeHtml(df.label)}</div>`;
+                }).join('')
+              : '<div style="font-size:11px;color:#4ade80;margin-top:2px">✅ Nessuna differenza rilevata rispetto all\'ODA</div>';
             return `
               <div style="padding:6px 8px;border-radius:6px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
                 <div style="flex:1;min-width:240px">
@@ -11348,15 +11356,18 @@ async function loadCommRimValSearch(r, { query = '', live = false } = {}) {
                     <a href="${escapeHtml(f.giobby_url)}" target="_blank" rel="noopener" style="color:#38bdf8;text-decoration:underline;font-weight:600">FTA ${escapeHtml(f.numero)}</a>
                     <span style="margin-left:6px">${escapeHtml(fmtDateIt(f.data))}</span>
                     <strong style="margin-left:6px">${escapeHtml(f.fornitore)}</strong>
-                    <span style="margin-left:6px">${badges}</span>
+                    <span style="margin-left:6px">${cumBadge} ${badges}</span>
                   </div>
                   ${f.riferimento ? `<div style="font-size:11px;color:var(--text-muted)">Rif: ${escapeHtml(f.riferimento)}</div>` : ''}
                   ${f.estratto_righe ? `<div style="font-size:11px;color:#94a3b8;margin-top:2px">${escapeHtml(f.estratto_righe)}</div>` : ''}
+                  ${diffsHtml}
                 </div>
                 <div style="text-align:right;white-space:nowrap">
-                  <div>Imponibile: <strong>${fmtEur(f.imponibile)}</strong></div>
-                  <div style="font-size:11px;color:var(--text-muted)">Totale: ${fmtEur(f.totale)}</div>
-                  <button class="btn-primary commrim-apply-val-btn" data-val="${valToUse}" data-nota="${escapeHtml(`FTA ${f.numero} del ${fmtDateIt(f.data)} (${f.fornitore})`)}" type="button" style="margin-top:4px;padding:3px 8px;font-size:11px">✅ Applica ${fmtEur(valToUse)}</button>
+                  ${hasQuota
+                    ? `<div style="color:#4ade80">Quota commessa: <strong>${fmtEur(f.quota_commessa)}</strong></div><div style="font-size:11px;color:var(--text-muted)">Imponibile FTA tot.: ${fmtEur(f.imponibile)}</div>`
+                    : `<div>Imponibile: <strong>${valToUse > 0 ? fmtEur(valToUse) : 'n.d.'}</strong></div>`}
+                  <div style="font-size:11px;color:var(--text-muted)">Totale doc.: ${fmtEur(f.totale)}</div>
+                  ${valToUse > 0 ? `<button class="btn-primary commrim-apply-val-btn" data-val="${valToUse}" data-url="${escapeHtml(f.giobby_url || '')}" data-nota="${escapeHtml(`FTA ${f.numero} del ${fmtDateIt(f.data)} (${f.fornitore})${hasQuota ? ' [Quota commessa]' : ''}`)}" type="button" style="margin-top:4px;padding:3px 8px;font-size:11px">✅ ${hasQuota ? 'Applica Quota' : 'Applica Imponibile'} ${fmtEur(valToUse)}</button>` : ''}
                 </div>
               </div>
             `;
@@ -11416,8 +11427,10 @@ async function handleCommRimTableClick(e) {
   if (applyValBtn) {
     const valInp = $('#commrim-ed-val');
     const notaInp = $('#commrim-ed-nota');
+    const urlInp = $('#commrim-ed-doc-url');
     if (valInp) valInp.value = applyValBtn.dataset.val || '';
     if (notaInp && applyValBtn.dataset.nota) notaInp.value = applyValBtn.dataset.nota;
+    if (urlInp) urlInp.value = applyValBtn.dataset.url || '';
     return;
   }
   const editBtn = e.target.closest('.commrim-edit-btn');
@@ -11443,17 +11456,26 @@ async function handleCommRimTableClick(e) {
     if (!r) return;
     const val = $('#commrim-ed-val')?.value;
     const nota = $('#commrim-ed-nota')?.value?.trim() || '';
+    const docUrl = $('#commrim-ed-doc-url')?.value?.trim() || '';
     if (val === '' || val == null || Number(val) < 0) {
       alert('Inserisci un importo valido (>= 0).');
       return;
     }
     try {
-      if (r.row_type === 'COMMESSA_OF' || r.row_type === 'COMMESSA_GIACENZA') {
+      const numVal = Math.round(Number(val) * 100) / 100;
+      const isComm = r.row_type === 'COMMESSA_OF' || r.row_type === 'COMMESSA_GIACENZA';
+      const oldTot = Number(r.valore_totale) || 0;
+      const wasUnvalued = Boolean(r.senza_valore);
+
+      if (isComm) {
         await api('/api/hub/commercialista-rimanenze/valore', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ item_key: r.item_key, valore_eur: Number(val), nota })
+          body: JSON.stringify({ item_key: r.item_key, valore_eur: numVal, nota, doc_url: docUrl })
         });
+        r.prezzo_unitario = numVal;
+        r.valore_totale = numVal;
+        r.fonte_valore = 'Rettifica Manuale';
       } else {
         await api('/api/hub/inventario-bilancio/rettifica', {
           method: 'POST',
@@ -11461,13 +11483,43 @@ async function handleCommRimTableClick(e) {
           body: JSON.stringify({
             storageCode: r.magazzino_cod || 'G26',
             itemCode: r.codice,
-            prezzoUnitario: Number(val),
+            prezzoUnitario: numVal,
             note: nota
           })
         });
+        r.prezzo_unitario = numVal;
+        r.valore_totale = Math.round((Number(r.quantita) || 0) * numVal * 100) / 100;
+        r.fonte_valore = 'Rettifica Manuale';
       }
+
+      r.senza_valore = !(r.valore_totale > 0);
+      r.rettificato = true;
+      r.nota = nota;
+      if (docUrl) r.doc_url = docUrl;
+
+      if (lastCommRimData.summary) {
+        const s = lastCommRimData.summary;
+        const deltaEur = (r.valore_totale || 0) - oldTot;
+        const deltaUnval = (r.senza_valore ? 1 : 0) - (wasUnvalued ? 1 : 0);
+        if (isComm) {
+          s.commesse_valore_eur = Math.round(((s.commesse_valore_eur || 0) + deltaEur) * 100) / 100;
+          s.commesse_da_valorizzare = Math.max(0, (s.commesse_da_valorizzare || 0) + deltaUnval);
+        } else {
+          s.g26_valore_eur = Math.round(((s.g26_valore_eur || 0) + deltaEur) * 100) / 100;
+          s.g26_da_valorizzare = Math.max(0, (s.g26_da_valorizzare || 0) + deltaUnval);
+        }
+        s.totale_complessivo_eur = Math.round(((s.commesse_valore_eur || 0) + (s.g26_valore_eur || 0)) * 100) / 100;
+        s.totale_da_valorizzare = (s.commesse_da_valorizzare || 0) + (s.g26_da_valorizzare || 0);
+      }
+
+      // Se è attivo il filtro "Solo da valorizzare (€ 0)" e ora la riga è valorizzata, la rimuove dalla vista in memoria
+      if ($('#commrim-val-filter')?.value === 'unvalued' && !r.senza_valore) {
+        const idx = Number(saveBtn.dataset.idx);
+        if (idx >= 0) lastCommRimData.rows.splice(idx, 1);
+      }
+
       commRimEditKey = null;
-      await loadCommercialistaRimanenze(false);
+      renderCommercialistaRimanenze(lastCommRimData);
     } catch (err) {
       alert(err.message);
     }

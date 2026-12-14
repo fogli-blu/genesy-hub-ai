@@ -1513,7 +1513,7 @@ const server = http.createServer(async (req, res) => {
 
       if (urlPath === '/api/hub/commercialista-rimanenze/valore' && req.method === 'POST') {
         const body = await readJsonBody(req);
-        const out = saveCommercialistaCommessaValue(body.item_key, body.valore_eur, body.nota, user, config);
+        const out = saveCommercialistaCommessaValue(body.item_key, body.valore_eur, body.nota, user, config, body.doc_url || '');
         return sendJson(res, out.ok ? 200 : 400, out);
       }
 
