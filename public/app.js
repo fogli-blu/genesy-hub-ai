@@ -5774,8 +5774,15 @@ $('#gc-popup-open-excel')?.addEventListener('click', async () => {
     }
     if ($('#gc-popup-confirm-save')) $('#gc-popup-confirm-save').disabled = false;
     if ($('#gc-popup-send-amm')) $('#gc-popup-send-amm').disabled = true;
+    if (!res.launched_in_excel && res.download_url) {
+      await downloadCsvWithAuth(res.download_url, res.file_name || 'Conteggio_X.ods');
+    }
     if (statusEl) {
-      statusEl.innerHTML = `📊 File <code>${escapeHtml(res.file_name)}</code> ${res.launched_in_excel ? 'aperto in Excel' : 'pronto'}. <a href="${escapeHtml(res.download_url)}" target="_blank">Scarica copia</a><br/>Salva le modifiche in Excel e poi clicca <strong>2. Conferma salvataggio</strong>.`;
+      statusEl.innerHTML = `📊 File <code>${escapeHtml(res.file_name)}</code> ${res.launched_in_excel ? 'aperto in Excel' : 'scaricato nel browser (aprilo con Excel/Calc)'}. <a href="#" id="gc-popup-download-link" style="color:#38bdf8;text-decoration:underline">Scarica di nuovo</a><br/>Salva le modifiche in Excel e poi clicca <strong>2. Conferma salvataggio</strong>.`;
+      $('#gc-popup-download-link')?.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        if (res.download_url) downloadCsvWithAuth(res.download_url, res.file_name || 'Conteggio_X.ods').catch(err => alert(err.message));
+      });
     }
   } catch (err) {
     if (statusEl) statusEl.innerHTML = `<span class="badge-err">${escapeHtml(err.message)}</span>`;
