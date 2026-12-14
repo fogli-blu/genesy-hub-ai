@@ -10202,6 +10202,7 @@ $('#cust-save-btn')?.addEventListener('click', async () => {
 // ==========================================
 let bilancioEditKey = null;
 let lastBilancioData = null;
+let bilancioRenderLimit = 150;
 
 const BILANCIO_ANOMALIA_DESC = {
   COSTI_SENZA_SALDO: 'Sono presenti costi (materiali/posa o fattura di acquisto) ma non risulta emessa alcuna fattura di saldo al cliente: a bilancio i costi vanno sospesi come Lavori in Corso / Rimanenze oppure va emessa la fattura di saldo.',
@@ -10232,6 +10233,7 @@ async function loadBilancioCompetenza() {
   }
   const tbody = $('#bil-tbody');
   if (tbody) tbody.innerHTML = '<tr><td colspan="13">Calcolo bilancio in tempo reale...</td></tr>';
+  bilancioRenderLimit = 150;
 
   try {
     const qs = buildBilancioQueryParams();
@@ -10268,8 +10270,9 @@ function renderBilancioCompetenza(data) {
     if (rows.length === 0) {
       tbody.innerHTML = '<tr><td colspan="13">Nessuna commessa trovata con i filtri selezionati.</td></tr>';
     } else {
+      const visibleLimit = Math.min(rows.length, bilancioRenderLimit);
       const html = [];
-      for (let i = 0; i < rows.length; i++) {
+      for (let i = 0; i < visibleLimit; i++) {
         const r = rows[i];
         const badgeStorico = r.in_storico_ai ? '<span class="badge">Storico AI</span>' : '';
         const badgeGiobby = r.is_unlinked_giobby ? '<span class="badge">Solo Giobby</span>' : '';
@@ -10344,6 +10347,18 @@ function renderBilancioCompetenza(data) {
           `);
         }
       }
+      if (rows.length > visibleLimit) {
+        const rem = rows.length - visibleLimit;
+        html.push(`
+          <tr>
+            <td colspan="13" style="text-align:center;padding:12px;background:rgba(255,255,255,0.02)">
+              <span style="color:var(--text-muted);font-size:12px;margin-right:10px">Visualizzate ${fmtNumIt(visibleLimit)} di ${fmtNumIt(rows.length)} righe</span>
+              <button class="btn-ghost bil-show-more" type="button" style="padding:4px 10px;font-size:12px;margin-right:6px">Mostra altre 200 (${fmtNumIt(rem)} rimanenti)</button>
+              <button class="btn-ghost bil-show-all" type="button" style="padding:4px 10px;font-size:12px">Mostra tutte (${fmtNumIt(rows.length)})</button>
+            </td>
+          </tr>
+        `);
+      }
       tbody.innerHTML = html.join('');
     }
   }
@@ -10369,6 +10384,16 @@ function renderBilancioCompetenza(data) {
 }
 
 $('#bil-tbody')?.addEventListener('click', async (e) => {
+  if (e.target.closest('.bil-show-more')) {
+    bilancioRenderLimit += 200;
+    if (lastBilancioData) renderBilancioCompetenza(lastBilancioData);
+    return;
+  }
+  if (e.target.closest('.bil-show-all')) {
+    bilancioRenderLimit = 999999;
+    if (lastBilancioData) renderBilancioCompetenza(lastBilancioData);
+    return;
+  }
   const editBtn = e.target.closest('.bil-edit-btn');
   if (editBtn) {
     const k = editBtn.dataset.key;
