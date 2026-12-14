@@ -86,7 +86,8 @@ import {
   getCommercialistaRimanenze,
   saveCommercialistaCommessaValue,
   moveCommercialistaCommessaToStorico,
-  moveCommercialistaBatchToStorico
+  moveCommercialistaBatchToStorico,
+  searchCommercialistaValutazione
 } from './lib/commercialista-rimanenze.js';
 import {
   readPillarStore,
@@ -1497,12 +1498,13 @@ const server = http.createServer(async (req, res) => {
       if (urlPath === '/api/hub/commercialista-rimanenze' && req.method === 'GET') {
         const cutoffDate = parsedUrl.searchParams.get('cutoffDate') || '';
         const section = parsedUrl.searchParams.get('section') || 'all';
+        const supplier = parsedUrl.searchParams.get('supplier') || '';
         const onlyUnvalued = parsedUrl.searchParams.get('onlyUnvalued') === 'true';
         const onlyValued = parsedUrl.searchParams.get('onlyValued') === 'true';
         const query = parsedUrl.searchParams.get('q') || '';
         const refresh = parsedUrl.searchParams.get('refresh') === 'true';
         const out = await getCommercialistaRimanenze(
-          { cutoffDate, section, onlyUnvalued, onlyValued, query, refresh },
+          { cutoffDate, section, supplier, onlyUnvalued, onlyValued, query, refresh },
           user,
           config
         );
@@ -1527,14 +1529,26 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, out.ok ? 200 : 400, out);
       }
 
+      if (urlPath === '/api/hub/commercialista-rimanenze/cerca-valore' && req.method === 'GET') {
+        const codice = parsedUrl.searchParams.get('codice') || '';
+        const cliente = parsedUrl.searchParams.get('cliente') || '';
+        const fornitore = parsedUrl.searchParams.get('fornitore') || '';
+        const ofNumero = parsedUrl.searchParams.get('ofNumero') || '';
+        const query = parsedUrl.searchParams.get('q') || '';
+        const live = parsedUrl.searchParams.get('live') === 'true';
+        const out = await searchCommercialistaValutazione({ codice, cliente, fornitore, ofNumero, query, live }, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
       if (urlPath === '/api/hub/commercialista-rimanenze/export.xlsx' && req.method === 'GET') {
         const cutoffDate = parsedUrl.searchParams.get('cutoffDate') || '';
         const section = parsedUrl.searchParams.get('section') || 'all';
+        const supplier = parsedUrl.searchParams.get('supplier') || '';
         const onlyUnvalued = parsedUrl.searchParams.get('onlyUnvalued') === 'true';
         const onlyValued = parsedUrl.searchParams.get('onlyValued') === 'true';
         const query = parsedUrl.searchParams.get('q') || '';
         const data = await getCommercialistaRimanenze(
-          { cutoffDate, section, onlyUnvalued, onlyValued, query, refresh: false },
+          { cutoffDate, section, supplier, onlyUnvalued, onlyValued, query, refresh: false },
           user,
           config
         );
@@ -2153,6 +2167,7 @@ server.listen(PORT, HOST, () => {
           await new Promise(r => setTimeout(r, 2000));
           try { autoArchivePaidSaldi(cfg); } catch {}
         }
+        await syncGiobbyFtaRowRefs({ sede: 'romagna', maxDocs: 200, force: false }, cfg).catch(() => null);
       }
       const mem = process.memoryUsage();
       console.log(`[boot] maintenance done | rss=${Math.round(mem.rss / 1048576)}MB heap=${Math.round(mem.heapUsed / 1048576)}MB`);
@@ -2162,6 +2177,7 @@ server.listen(PORT, HOST, () => {
     enqueueMaintenance(async () => {
       const r = await syncDirectGenesyAndGiobby(cfg).catch(() => null);
       if (r?.ok) try { autoArchivePaidSaldi(cfg); } catch {}
+      await syncGiobbyFtaRowRefs({ sede: 'romagna', maxDocs: 200, force: false }, cfg).catch(() => null);
     });
   }, 60 * 60 * 1000);
 });
