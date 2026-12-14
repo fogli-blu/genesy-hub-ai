@@ -1050,17 +1050,17 @@
       </div>
     </section>
 
-    <!-- VIEW: RIMANENZE COMMERCIALISTA (EM SENZA DDT + GIACENZA 26) -->
+    <!-- VIEW: RIMANENZE COMMERCIALISTA (COMMESSE SENZA SALDO DAL 2025 + GIACENZA 26) -->
     <section id="view-commercialista-rimanenze" class="pillar-view hidden">
-      <div class="toolbar" style="flex-wrap:wrap;gap:10px">
+      <div class="toolbar" style="flex-wrap:wrap;gap:10px;align-items:center">
         <label style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:6px">
           Data taglio:
           <input id="commrim-cutoff" type="date" style="width:auto" />
         </label>
-        <input id="commrim-search" type="search" placeholder="Cerca commessa, cliente, articolo, fornitore..." style="min-width:240px" />
-        <select id="commrim-section" style="max-width:270px">
-          <option value="all">Tutte (Commesse in Giacenza + G26)</option>
-          <option value="commesse">Solo Commesse (EM senza DDT uscita)</option>
+        <input id="commrim-search" type="search" placeholder="Cerca commessa, cliente, articolo, fornitore, OF..." style="min-width:240px" />
+        <select id="commrim-section" style="max-width:290px">
+          <option value="all">Tutte (Commesse senza Saldo 2025+ + G26)</option>
+          <option value="commesse">Solo Commesse senza Saldo dal 2025 (OF)</option>
           <option value="g26">Solo Magazzino Giacenza 26 (G26)</option>
         </select>
         <select id="commrim-val-filter" style="max-width:210px">
@@ -1069,35 +1069,58 @@
           <option value="valued">Solo già valorizzate</option>
         </select>
         <button id="commrim-refresh-btn" class="btn-primary" type="button">🔍 Aggiorna</button>
+        <button id="commrim-bulk-storico-btn" class="btn-ghost hidden" type="button" style="border-color:#f59e0b;color:#fbbf24">📦 Sposta selezionate in Storico (0)</button>
         <button id="commrim-export-xlsx" class="btn-ghost" type="button">📊 Esporta Excel (.xlsx)</button>
       </div>
 
-      <div id="commrim-summary" class="kpi-strip" style="margin-bottom:14px"></div>
+      <div id="commrim-summary" class="summary-cards"></div>
 
-      <div class="panel">
-        <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <span>Prospetto Rimanenze per Commercialista (Commesse in Giacenza + Giacenza 26)</span>
-          <span id="commrim-count-label" class="muted-small"></span>
+      <div id="commrim-commesse-card" class="card" style="margin-bottom:16px">
+        <div class="card-header-row" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <h3 style="margin:0">1. Commesse dal 2025 senza Saldo (una riga per OF) <span id="commrim-commesse-label" class="badge" style="margin-left:8px;vertical-align:middle"></span></h3>
         </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>#</th>
-                <th>Sezione</th>
-                <th>Codice / Commessa</th>
-                <th>Cliente / Articolo</th>
+                <th style="width:36px"><input id="commrim-check-all" type="checkbox" title="Seleziona tutte le commesse visibili" style="width:auto" /></th>
+                <th style="width:44px">#</th>
+                <th>Codice Commessa</th>
+                <th>Cliente</th>
+                <th>Fornitore</th>
+                <th>Valore Totale €</th>
+                <th>Fonte / Stato</th>
+                <th>Doc. Giobby (OF / FTA)</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="commrim-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="commrim-g26-card" class="card">
+        <div class="card-header-row" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <h3 style="margin:0">2. Magazzino Giacenza 26 (G26) <span id="commrim-g26-label" class="badge" style="margin-left:8px;vertical-align:middle"></span></h3>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:44px">#</th>
+                <th>Codice Articolo</th>
+                <th>Descrizione</th>
+                <th>Categoria</th>
                 <th>Fornitore</th>
                 <th>UM</th>
                 <th>Q.tà</th>
                 <th>Prezzo Unit. €</th>
                 <th>Valore Totale €</th>
-                <th>Fonte / Stato</th>
-                <th>Dettaglio Doc. / Cat.</th>
+                <th>Fonte Prezzo / Stato</th>
                 <th>Azioni</th>
               </tr>
             </thead>
-            <tbody id="commrim-tbody"></tbody>
+            <tbody id="commrim-g26-tbody"></tbody>
           </table>
         </div>
       </div>

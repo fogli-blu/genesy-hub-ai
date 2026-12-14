@@ -10898,6 +10898,15 @@ installBtn?.addEventListener('click', async () => {
 // ==========================================
 let lastCommRimData = null;
 let commRimEditKey = null;
+const commRimSelectedKeys = new Set();
+
+function updateCommRimBulkButton() {
+  const btn = $('#commrim-bulk-storico-btn');
+  if (!btn) return;
+  const n = commRimSelectedKeys.size;
+  btn.textContent = `📦 Sposta selezionate in Storico (${n})`;
+  btn.classList.toggle('hidden', n === 0);
+}
 
 function buildCommRimQueryParams() {
   const cutoff = $('#commrim-cutoff')?.value || '';
@@ -10919,7 +10928,9 @@ async function loadCommercialistaRimanenze(forceRefresh = false) {
     cutoffInput.value = new Date().toISOString().slice(0, 10);
   }
   const tbody = $('#commrim-tbody');
-  if (tbody) tbody.innerHTML = '<tr><td colspan="12">Caricamento commesse in giacenza e Giacenza 26...</td></tr>';
+  if (tbody) tbody.innerHTML = '<tr><td colspan="13">Caricamento commesse senza saldo (2025+) e Giacenza 26...</td></tr>';
+  commRimSelectedKeys.clear();
+  updateCommRimBulkButton();
 
   try {
     const qs = buildCommRimQueryParams();
@@ -10928,17 +10939,17 @@ async function loadCommercialistaRimanenze(forceRefresh = false) {
     lastCommRimData = data;
     renderCommercialistaRimanenze(data);
   } catch (err) {
-    if (tbody) tbody.innerHTML = `<tr><td colspan="12" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="13" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
   }
 }
 
-function renderCommercialistaRimanenze(data) {
+function renderCommRimSummary(data) {
   const s = data.summary || {};
   const sumEl = $('#commrim-summary');
   if (sumEl) {
     sumEl.innerHTML = `
       <div class="summary-card"><div class="summary-label">Totale Rimanenze Complessivo</div><div class="summary-val">${fmtEur(s.totale_complessivo_eur)}</div></div>
-      <div class="summary-card"><div class="summary-label">Commesse in Giacenza (${fmtNumIt(s.commesse_count)})</div><div class="summary-val">${fmtEur(s.commesse_valore_eur)}</div></div>
+      <div class="summary-card"><div class="summary-label">Commesse senza Saldo 2025+ (${fmtNumIt(s.commesse_count)} righe OF)</div><div class="summary-val">${fmtEur(s.commesse_valore_eur)}</div></div>
       <div class="summary-card"><div class="summary-label">Magazzino Giacenza 26 (${fmtNumIt(s.g26_count)})</div><div class="summary-val">${fmtEur(s.g26_valore_eur)}</div></div>
       <div class="summary-card"><div class="summary-label">Da valorizzare (€ 0)</div><div class="summary-val" style="color:${(s.totale_da_valorizzare || 0) > 0 ? '#f59e0b' : '#22c55e'}">${fmtNumIt(s.totale_da_valorizzare)} <span style="font-size:11px;font-weight:400">(Comm: ${fmtNumIt(s.commesse_da_valorizzare)} · G26: ${fmtNumIt(s.g26_da_valorizzare)})</span></div></div>
     `;
@@ -10946,24 +10957,67 @@ function renderCommercialistaRimanenze(data) {
 
   const countEl = $('#commrim-count-label');
   if (countEl) {
-    const filteredSum = (data.rows || []).reduce((acc, r) => acc + (Number(r.valore_totale) || 0), 0);
-    countEl.textContent = `${fmtNumIt(data.total_filtered)} voci · Totale filtrato: ${fmtEur(filteredSum)}`;
+    const rows = data.rows || [];
+    const filteredSum = rows.reduce((acc, r) => acc + (Number(r.valore_totale) || 0), 0);
+    countEl.textContent = `${fmtNumIt(rows.length)} voci · Totale: ${fmtEur(filteredSum)}`;
   }
+}
+
+function removeCommRimKeysLocally(removedKeySet) {
+  if (!lastCommRimData || !Array.isArray(lastCommRimData.rows)) return;
+  const kept = [];
+  let removedCommVal = 0;
+  let removedCommCount = 0;
+  let removedCommUnval = 0;
+
+  for (const r of lastCommRimData.rows) {
+    const rk = String(r.item_key || '').toUpperCase();
+    const ck = String(r.commessa_key || '').toUpperCase();
+    if (r.row_type === 'COMMESSA_OF' && (removedKeySet.has(rk) || (ck && removedKeySet.has(ck)))) {
+      removedCommCount++;
+      removedCommVal += Number(r.valore_totale) || 0;
+      if (r.senza_valore) removedCommUnval++;
+      commRimSelectedKeys.delete(r.item_key);
+      continue;
+    }
+    kept.push(r);
+  }
+
+  lastCommRimData.rows = kept;
+  lastCommRimData.total_filtered = kept.length;
+  if (lastCommRimData.summary) {
+    const s = lastCommRimData.summary;
+    s.commesse_count = Math.max(0, (s.commesse_count || 0) - removedCommCount);
+    s.commesse_valore_eur = Math.max(0, Math.round(((s.commesse_valore_eur || 0) - removedCommVal) * 100) / 100);
+    s.commesse_da_valorizzare = Math.max(0, (s.commesse_da_valorizzare || 0) - removedCommUnval);
+    s.totale_complessivo_eur = Math.round(((s.commesse_valore_eur || 0) + (s.g26_valore_eur || 0)) * 100) / 100;
+    s.totale_da_valorizzare = (s.commesse_da_valorizzare || 0) + (s.g26_da_valorizzare || 0);
+    s.totale_voci = kept.length;
+  }
+
+  updateCommRimBulkButton();
+  renderCommRimSummary(lastCommRimData);
+  renderCommercialistaRimanenze(lastCommRimData, { summaryAlreadyRendered: true });
+}
+
+function renderCommercialistaRimanenze(data, { summaryAlreadyRendered = false } = {}) {
+  if (!summaryAlreadyRendered) renderCommRimSummary(data);
 
   const tbody = $('#commrim-tbody');
   if (!tbody) return;
   const rows = data.rows || [];
   if (rows.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="12">Nessuna voce trovata con i filtri selezionati.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="13">Nessuna voce trovata con i filtri selezionati.</td></tr>';
     return;
   }
 
   const html = [];
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
-    const isComm = r.row_type === 'COMMESSA_GIACENZA';
+    const isComm = r.row_type === 'COMMESSA_OF';
+    const isChecked = isComm && commRimSelectedKeys.has(r.item_key);
     const secBadge = isComm
-      ? '<span class="badge" style="background:rgba(56,189,248,0.15);color:#38bdf8">Commessa EM</span>'
+      ? '<span class="badge" style="background:rgba(56,189,248,0.15);color:#38bdf8">Commessa OF</span>'
       : '<span class="badge" style="background:rgba(168,85,247,0.15);color:#c084fc">Giacenza 26</span>';
     const statusBadge = r.senza_valore
       ? '<span class="badge-err">Da valorizzare</span>'
@@ -10972,30 +11026,25 @@ function renderCommercialistaRimanenze(data) {
       ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">${escapeHtml(r.nota)}</div>`
       : '';
 
+    const ofLinkHtml = r.of_link
+      ? (r.of_link.giobby_url
+          ? `<a href="${escapeHtml(r.of_link.giobby_url)}" target="_blank" rel="noopener" style="color:#fbbf24;text-decoration:underline;display:block;font-weight:600">OF ${escapeHtml(r.of_link.numero)}${r.of_link.data ? ` (${escapeHtml(fmtDateIt(r.of_link.data))})` : ''}</a>`
+          : `<span style="display:block;font-weight:600">OF ${escapeHtml(r.of_link.numero)}</span>`)
+      : '';
     const ftaLinksHtml = (r.fta_links || []).map(f => {
       const lbl = `FTA ${f.numero} (${fmtEur(f.totale)})`;
       return f.giobby_url
         ? `<a href="${escapeHtml(f.giobby_url)}" target="_blank" rel="noopener" title="${escapeHtml(f.fornitore)} - ${escapeHtml(fmtDateIt(f.data))}" style="color:#38bdf8;text-decoration:underline;display:block">${escapeHtml(lbl)}</a>`
         : `<span style="display:block">${escapeHtml(lbl)}</span>`;
     }).join('');
-    const emLinksHtml = (r.em_links || []).map(l => {
-      const lbl = `EM ${l.number || '?'}${l.date ? ` (${fmtDateIt(l.date)})` : ''}`;
-      return l.url
-        ? `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" style="color:#a7f3d0;text-decoration:underline;display:block;font-size:11px">${escapeHtml(lbl)}</a>`
-        : `<span style="display:block;font-size:11px">${escapeHtml(lbl)}</span>`;
-    }).join('');
-    const ofLinksHtml = (r.of_links || []).map(l => {
-      const lbl = `OF ${l.number || '?'}`;
-      return l.url
-        ? `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" style="color:#94a3b8;text-decoration:underline;display:block;font-size:11px">${escapeHtml(lbl)}</a>`
-        : `<span style="display:block;font-size:11px;color:#94a3b8">${escapeHtml(lbl)}</span>`;
-    }).join('');
     const docCellHtml = isComm
-      ? (ftaLinksHtml + emLinksHtml + ofLinksHtml || escapeHtml(r.dettaglio_doc || '-'))
+      ? (ofLinkHtml + ftaLinksHtml || escapeHtml(r.dettaglio_doc || '-'))
       : escapeHtml(r.dettaglio_doc || '-');
+    const rowStyle = isChecked ? ' style="background:rgba(245,158,11,0.16);box-shadow:inset 3px 0 0 #f59e0b"' : '';
 
     html.push(`
-      <tr>
+      <tr data-item-key="${escapeHtml(r.item_key)}"${rowStyle}>
+        <td>${isComm ? `<input class="commrim-row-check" data-idx="${i}" type="checkbox" ${isChecked ? 'checked' : ''} style="width:auto" />` : ''}</td>
         <td style="color:var(--text-muted);font-size:12px">${fmtNumIt(i + 1)}</td>
         <td>${secBadge}</td>
         <td><strong>${escapeHtml(r.codice)}</strong></td>
@@ -11011,19 +11060,19 @@ function renderCommercialistaRimanenze(data) {
           <button class="btn-ghost commrim-edit-btn" data-idx="${i}" type="button" style="padding:4px 8px;font-size:12px">
             ${r.senza_valore ? '💶 Valorizza' : '✏️ Rettifica'}
           </button>
-          ${isComm ? `<button class="btn-ghost commrim-storico-btn" data-idx="${i}" type="button" title="Sposta in Storico AI" style="padding:4px 8px;font-size:12px">📦 Sposta in Storico</button>` : ''}
+          ${isComm ? `<button class="btn-ghost commrim-storico-btn" data-idx="${i}" type="button" title="Sposta direttamente in Storico AI" style="padding:4px 8px;font-size:12px">📦 Sposta in Storico</button>` : ''}
         </td>
       </tr>
     `);
 
     if (commRimEditKey === `${r.row_type}:${r.item_key}`) {
-      const placeholder = isComm ? 'Valore totale commessa (€)' : 'Prezzo unitario €';
+      const placeholder = isComm ? 'Valore OF / commessa (€)' : 'Prezzo unitario €';
       const curVal = isComm ? (r.valore_totale || '') : (r.prezzo_unitario || '');
       html.push(`
         <tr style="background:rgba(255,255,255,0.04)">
-          <td colspan="12">
+          <td colspan="13">
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0">
-              <strong style="font-size:12px">${isComm ? 'Valorizza commessa' : 'Imposta prezzo unitario G26'}: ${escapeHtml(r.codice)}</strong>
+              <strong style="font-size:12px">${isComm ? 'Valorizza' : 'Imposta prezzo unitario G26'}: ${escapeHtml(r.codice)}</strong>
               <input id="commrim-ed-val" type="number" step="0.01" placeholder="${placeholder}" value="${curVal}" style="max-width:190px" />
               <input id="commrim-ed-nota" type="text" placeholder="Nota per commercialista..." value="${escapeHtml(r.nota || '')}" style="min-width:220px;flex:1" />
               <button class="btn-primary commrim-save-btn" data-idx="${i}" type="button">💾 Salva</button>
@@ -11037,24 +11086,98 @@ function renderCommercialistaRimanenze(data) {
   tbody.innerHTML = html.join('');
 }
 
+$('#commrim-check-all')?.addEventListener('change', (e) => {
+  if (!lastCommRimData) return;
+  const checked = Boolean(e.target.checked);
+  for (const r of (lastCommRimData.rows || [])) {
+    if (r.row_type !== 'COMMESSA_OF') continue;
+    if (checked) commRimSelectedKeys.add(r.item_key);
+    else commRimSelectedKeys.delete(r.item_key);
+  }
+  updateCommRimBulkButton();
+  renderCommercialistaRimanenze(lastCommRimData, { summaryAlreadyRendered: true });
+});
+
+$('#commrim-tbody')?.addEventListener('change', (e) => {
+  const chk = e.target.closest('.commrim-row-check');
+  if (!chk || !lastCommRimData) return;
+  const r = (lastCommRimData.rows || [])[Number(chk.dataset.idx)];
+  if (!r) return;
+  const tr = chk.closest('tr');
+  if (chk.checked) {
+    commRimSelectedKeys.add(r.item_key);
+    if (tr) {
+      tr.style.background = 'rgba(245,158,11,0.16)';
+      tr.style.boxShadow = 'inset 3px 0 0 #f59e0b';
+    }
+  } else {
+    commRimSelectedKeys.delete(r.item_key);
+    if (tr) {
+      tr.style.background = '';
+      tr.style.boxShadow = '';
+    }
+  }
+  updateCommRimBulkButton();
+});
+
+$('#commrim-bulk-storico-btn')?.addEventListener('click', async () => {
+  if (!lastCommRimData || commRimSelectedKeys.size === 0) return;
+  const selectedRows = (lastCommRimData.rows || []).filter(
+    r => r.row_type === 'COMMESSA_OF' && commRimSelectedKeys.has(r.item_key)
+  );
+  if (selectedRows.length === 0) return;
+  const btn = $('#commrim-bulk-storico-btn');
+  if (btn) btn.disabled = true;
+  try {
+    await api('/api/hub/commercialista-rimanenze/sposta-storico-batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        items: selectedRows.map(r => ({
+          item_key: r.item_key,
+          commessa_key: r.commessa_key || r.codice,
+          codice: r.codice,
+          cliente: r.descrizione
+        }))
+      })
+    });
+    const movedSet = new Set();
+    for (const r of selectedRows) {
+      movedSet.add(String(r.item_key || '').toUpperCase());
+      if (r.commessa_key) movedSet.add(String(r.commessa_key).toUpperCase());
+    }
+    const checkAll = $('#commrim-check-all');
+    if (checkAll) checkAll.checked = false;
+    removeCommRimKeysLocally(movedSet);
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
 $('#commrim-tbody')?.addEventListener('click', async (e) => {
   const storicoBtn = e.target.closest('.commrim-storico-btn');
   if (storicoBtn && lastCommRimData) {
     const r = (lastCommRimData.rows || [])[Number(storicoBtn.dataset.idx)];
     if (!r) return;
-    if (!confirm(`Spostare "${r.codice} - ${r.descrizione}" in Storico AI?`)) return;
+    storicoBtn.disabled = true;
     try {
       await api('/api/hub/commercialista-rimanenze/sposta-storico', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           item_key: r.item_key,
+          commessa_key: r.commessa_key || r.codice,
           codice: r.codice,
           cliente: r.descrizione
         })
       });
-      await loadCommercialistaRimanenze(false);
+      const movedSet = new Set([String(r.item_key || '').toUpperCase()]);
+      if (r.commessa_key) movedSet.add(String(r.commessa_key).toUpperCase());
+      removeCommRimKeysLocally(movedSet);
     } catch (err) {
+      storicoBtn.disabled = false;
       alert(err.message);
     }
     return;
@@ -11065,12 +11188,12 @@ $('#commrim-tbody')?.addEventListener('click', async (e) => {
     if (!r) return;
     const k = `${r.row_type}:${r.item_key}`;
     commRimEditKey = commRimEditKey === k ? null : k;
-    renderCommercialistaRimanenze(lastCommRimData);
+    renderCommercialistaRimanenze(lastCommRimData, { summaryAlreadyRendered: true });
     return;
   }
   if (e.target.closest('.commrim-cancel-btn')) {
     commRimEditKey = null;
-    if (lastCommRimData) renderCommercialistaRimanenze(lastCommRimData);
+    if (lastCommRimData) renderCommercialistaRimanenze(lastCommRimData, { summaryAlreadyRendered: true });
     return;
   }
   const saveBtn = e.target.closest('.commrim-save-btn');
@@ -11084,7 +11207,7 @@ $('#commrim-tbody')?.addEventListener('click', async (e) => {
       return;
     }
     try {
-      if (r.row_type === 'COMMESSA_GIACENZA') {
+      if (r.row_type === 'COMMESSA_OF') {
         await api('/api/hub/commercialista-rimanenze/valore', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

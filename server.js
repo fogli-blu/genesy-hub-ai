@@ -85,7 +85,8 @@ import {
 import {
   getCommercialistaRimanenze,
   saveCommercialistaCommessaValue,
-  moveCommercialistaCommessaToStorico
+  moveCommercialistaCommessaToStorico,
+  moveCommercialistaBatchToStorico
 } from './lib/commercialista-rimanenze.js';
 import {
   readPillarStore,
@@ -1520,6 +1521,12 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, out.ok ? 200 : 400, out);
       }
 
+      if (urlPath === '/api/hub/commercialista-rimanenze/sposta-storico-batch' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const out = moveCommercialistaBatchToStorico(body.items || [], user, config);
+        return sendJson(res, out.ok ? 200 : 400, out);
+      }
+
       if (urlPath === '/api/hub/commercialista-rimanenze/export.xlsx' && req.method === 'GET') {
         const cutoffDate = parsedUrl.searchParams.get('cutoffDate') || '';
         const section = parsedUrl.searchParams.get('section') || 'all';
@@ -1536,11 +1543,12 @@ const server = http.createServer(async (req, res) => {
         const headers = [
           'Sezione', 'Codice / Commessa', 'Cliente / Descrizione Articolo', 'Fornitore', 'Agente',
           'UM', 'Quantità', 'Prezzo Unit. (€)', 'Valore Totale (€)',
-          'Fatture Acquisto (FTA / Link Giobby)', 'Fonte Valorizzazione', 'Stato', 'Dettaglio Documenti / Categoria', 'Note'
+          'OF / Link Giobby', 'Fatture Acquisto (FTA / Link Giobby)', 'Fonte Valorizzazione', 'Stato', 'Dettaglio Documenti / Categoria', 'Note'
         ];
         const rows = (data.rows || []).map(r => [
           r.section_label, r.codice, r.descrizione, r.fornitore, r.agente,
           r.um, r.quantita, r.prezzo_unitario, r.valore_totale,
+          r.of_link ? `OF ${r.of_link.numero} (${r.of_link.data || '-'}) ${r.of_link.giobby_url || ''}` : '-',
           (r.fta_links || []).map(f => `FTA ${f.numero} (${f.data ? f.data.replace(/^(\d{4})-(\d{2})-(\d{2}).*/, '$3/$2/$1') : '-'}) € ${Number(f.totale || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${f.giobby_url || ''}`).join(' | ') || '-',
           r.fonte_valore, r.senza_valore ? 'DA VALORIZZARE' : 'VALORIZZATA', r.dettaglio_doc, r.nota || ''
         ]);
@@ -1548,7 +1556,7 @@ const server = http.createServer(async (req, res) => {
         rows.push([
           'TOTALE GENERALE', '', `${rows.length} voci`, '', '',
           '', '', '', Math.round(totFiltered * 100) / 100,
-          '', '', '', '', ''
+          '', '', '', '', '', ''
         ]);
         const safeCut = String(data.summary?.cutoff_date || 'oggi').replace(/[^0-9-]/g, '');
         return sendXlsx(`rimanenze_commercialista_${safeCut}.xlsx`, { sheetName: 'Rimanenze Commercialista', headers, rows });
