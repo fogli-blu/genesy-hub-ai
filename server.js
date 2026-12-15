@@ -203,13 +203,40 @@ const MIME_TYPES = {
 
 const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.json', '.svg']);
 
+const NON_ADMIN_HIDDEN_COST_KEY_RX = /^(?:costo|costi|margine|guadagno|impegni_of|scostamento_materiali|unit_cost|total_cost|purchase_?price|prezzo_acquisto|prezzo_giobby|prezzo_conciliazione|prezzo_unitario|valore_unitario|valore_totale|valore_rimanenza|valore_giacenza|totale_valore|diff_prezzo|diff_prezzo_pct|tariffa_oraria|tariffe_mq|listino_acquisto)(?:_|$)/i;
+const NON_ADMIN_HIDDEN_COST_SUB_RX = /(?:_costo|_costi|_margine|_guadagno|_purchase_?price|_unit_cost|_total_cost|_prezzo_acquisto)(?:_|$)/i;
+
+function redactProductCostsForNonAdmin(value, seen = new WeakMap()) {
+  if (value === null || value === undefined || typeof value !== 'object') return value;
+  if (seen.has(value)) return seen.get(value);
+  if (Array.isArray(value)) {
+    const out = [];
+    seen.set(value, out);
+    for (const item of value) out.push(redactProductCostsForNonAdmin(item, seen));
+    return out;
+  }
+  const out = {};
+  seen.set(value, out);
+  for (const [k, v] of Object.entries(value)) {
+    if (NON_ADMIN_HIDDEN_COST_KEY_RX.test(k) || NON_ADMIN_HIDDEN_COST_SUB_RX.test(k)) {
+      out[k] = null;
+    } else {
+      out[k] = redactProductCostsForNonAdmin(v, seen);
+    }
+  }
+  return out;
+}
+
 function acceptsGzip(req) {
   return /\bgzip\b/i.test(String(req?.headers?.['accept-encoding'] || ''));
 }
 
 function sendJson(res, status, payload, extraHeaders = {}) {
-  const json = JSON.stringify(payload);
   const req = res.req;
+  const effectivePayload = (req?._authUser && req._authUser.role !== 'ADMIN')
+    ? redactProductCostsForNonAdmin(payload)
+    : payload;
+  const json = JSON.stringify(effectivePayload);
   if (req && acceptsGzip(req) && Buffer.byteLength(json, 'utf8') >= 4096) {
     const gz = zlib.gzipSync(json);
     res.writeHead(status, {
@@ -341,6 +368,17 @@ const server = http.createServer(async (req, res) => {
       const user = getAuthenticatedUser(req, config);
       if (!user) {
         return sendJson(res, 401, { ok: false, error: 'Autenticazione richiesta.' });
+      }
+      req._authUser = user;
+
+      const NON_ADMIN_ALLOWED_WRITES = new Set([
+        '/api/auth/logout',
+        '/api/hub/dashboard-prefs',
+        '/api/query',
+        '/api/hub/export-table.xlsx'
+      ]);
+      if (user.role !== 'ADMIN' && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !NON_ADMIN_ALLOWED_WRITES.has(urlPath)) {
+        return sendJson(res, 403, { ok: false, error: 'Accesso in sola lettura: solo Admin può modificare i dati.' });
       }
 
       if (urlPath === '/api/auth/me' && req.method === 'GET') {

@@ -11,7 +11,19 @@ const state = {
 
 const $ = (sel) => document.querySelector(sel);
 
+const NON_ADMIN_ALLOWED_API_WRITES = new Set([
+  '/api/auth/logout',
+  '/api/hub/dashboard-prefs',
+  '/api/query',
+  '/api/hub/export-table.xlsx'
+]);
+
 async function api(url, opts = {}) {
+  const method = String(opts.method || 'GET').toUpperCase();
+  const pathOnly = String(url || '').split('?')[0];
+  if (state?.user && state.user.role !== 'ADMIN' && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && !NON_ADMIN_ALLOWED_API_WRITES.has(pathOnly)) {
+    throw new Error('Accesso in sola lettura: solo Admin può modificare i dati.');
+  }
   const res = await fetch(url, {
     headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
     ...opts
@@ -636,9 +648,11 @@ async function refreshStatus() {
 
 async function enterApp(user) {
   state.user = user;
+  const isAdmin = user.role === 'ADMIN';
+  document.body.classList.toggle('role-non-admin', !isAdmin);
   $('#login-screen').classList.add('hidden');
   $('#app-shell').classList.remove('hidden');
-  $('#user-badge').textContent = user.label || user.user;
+  $('#user-badge').textContent = isAdmin ? (user.label || user.user) : `${user.label || user.user} (Sola lettura)`;
   if (user.role === 'ADMIN') {
     $('#btn-settings').classList.remove('hidden');
   } else {
@@ -679,6 +693,7 @@ $('#login-form').addEventListener('submit', async (e) => {
 $('#btn-logout').addEventListener('click', async () => {
   await api('/api/auth/logout', { method: 'POST' });
   state.user = null;
+  document.body.classList.remove('role-non-admin');
   $('#app-shell').classList.add('hidden');
   $('#login-screen').classList.remove('hidden');
 });
@@ -947,6 +962,7 @@ $('#drive-browser-pick-btn')?.addEventListener('click', async () => {
 // ============================================================================
 
 function fmtEur(v) {
+  if (v === null && state?.user && state.user.role !== 'ADMIN') return '—';
   const n = Number(v) || 0;
   return '€ ' + n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }

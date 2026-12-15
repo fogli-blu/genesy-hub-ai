@@ -1911,3 +1911,21 @@ a:visited {
     max-height: 48vh;
   }
 }
+
+/* Regola generale non-Admin: sola lettura (nasconde controlli di modifica/scrittura) */
+body.role-non-admin #btn-sync-live,
+body.role-non-admin .sposta-wrap,
+body.role-non-admin .sposta-select,
+body.role-non-admin .cop-pipe-storico,
+body.role-non-admin .btn-restore-storico,
+body.role-non-admin #storico-confirm-btn,
+body.role-non-admin #ml-sync-cloud-btn,
+body.role-non-admin #ml-sync-giobby-btn,
+body.role-non-admin #rr-new-btn,
+body.role-non-admin #btn-new-ticket,
+body.role-non-admin #scad-form,
+body.role-non-admin #rap-form,
+body.role-non-admin #listini-form,
+body.role-non-admin [data-admin-only] {
+  display: none !important;
+}
