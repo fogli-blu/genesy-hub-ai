@@ -1749,7 +1749,8 @@ const server = http.createServer(async (req, res) => {
           ftv_number: String(body.ftv_number || '').trim(),
           ftv_date: String(body.ftv_date || '').trim(),
           ftv_amount: Number(body.ftv_amount) || 0,
-          doc_status: String(body.doc_status || 'ARCHIVED_MANUAL').trim()
+          doc_status: String(body.doc_status || 'ARCHIVED_MANUAL').trim(),
+          ...(body.storico_scope ? { storico_scope: String(body.storico_scope).trim() } : {})
         }], user, config);
         const presences = findCommessaPresences({ quote_code: quoteCode, commessa_id: commessaId, client_name: clientName }, config);
         return sendJson(res, 200, {
@@ -2242,7 +2243,9 @@ function autoArchivePaidSaldi(configObj) {
   const m = computeMarginalitaAndCashflow({ limit: 2000, includeStoricoAi: false, includeDetailDocs: true }, { role: 'ADMIN' }, configObj);
   const scan = analyzePagamentiIntEstFromMarginalita(m, { fromYear: 2024, toYear: 2026, onlyEligible: true }, configObj);
   if (!scan?.ok) return { ok: false, archived_count: 0 };
-  const toArchive = (scan.eligible_items || []).filter(x => SALDO_CODES.has(String(x.saldo_code || '').toUpperCase()));
+  const toArchive = (scan.eligible_items || [])
+    .filter(x => SALDO_CODES.has(String(x.saldo_code || '').toUpperCase()))
+    .map(x => ({ ...x, storico_scope: 'both' }));
   if (toArchive.length === 0) return { ok: true, archived_count: 0 };
   const res = archiveToStoricoAi(toArchive, { user: 'auto-saldo', label: 'Auto (INTSAL/ESTSAL pagato)' }, configObj);
   return { ok: true, archived_count: res.added?.length || 0 };

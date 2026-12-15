@@ -6838,7 +6838,7 @@ async function loadStoricoAiPreview() {
   const grid = $('#storico-grid-wrap');
   const confirmBtn = $('#storico-confirm-btn');
   if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="12">Analisi fatturazione e pagamenti 2025/2026 in corso...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="13">Analisi fatturazione e pagamenti 2025/2026 in corso...</td></tr>';
   if (grid) grid.innerHTML = '<div class="muted-small">Analisi fatturazione e pagamenti 2025/2026 in corso...</div>';
   try {
     const data = await api(`/api/hub/storico-ai/preview?fromYear=2025&toYear=2026&q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}`);
@@ -6857,7 +6857,7 @@ async function loadStoricoAiPreview() {
     }
     const rows = data.rows || [];
     if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="12">Nessuna commessa trovata per i filtri selezionati.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="13">Nessuna commessa trovata per i filtri selezionati.</td></tr>';
       if (grid) grid.innerHTML = '<div class="muted-small">Nessuna commessa trovata per i filtri selezionati.</div>';
       return;
     }
@@ -6878,12 +6878,20 @@ async function loadStoricoAiPreview() {
         <td class="pos">${fmtEur(r.totale_incassato)}</td>
         <td class="${r.totale_da_incassare > 0 ? 'neg' : ''}">${fmtEur(r.totale_da_incassare)}</td>
         <td>${STORICO_STATE_BADGE[r.stato_chiusura] || escapeHtml(r.stato_chiusura)}</td>
+        <td>${renderSpostaDropdownHtml('padding:3px 7px;font-size:11px')}</td>
       `;
+      wireSpostaDropdown(tr, {
+        id: r.commessa_key || r.commessa,
+        quote_code: r.commessa,
+        client_name: r.cliente || '',
+        tipo_lavoro: r.tipo_lavoro || '',
+        ftv_amount: Number(r.totale_fatturato) || 0
+      });
       tbody.appendChild(tr);
       if (grid) grid.appendChild(renderBillingCard(r));
     }
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="12" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="13" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
     if (grid) grid.innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
   }
 }
@@ -8805,7 +8813,7 @@ async function loadCopPipeline() {
         try {
           await api('/api/hub/commessa/move-to-storico', {
             method: 'POST',
-            body: JSON.stringify({ quote_code: code, id: code, client_name: client })
+            body: JSON.stringify({ quote_code: code, id: code, client_name: client, storico_scope: 'magazzino' })
           });
           await Promise.all([loadCopPipeline(), loadExplorer().catch(() => {})]);
         } catch (err) {
