@@ -3856,6 +3856,7 @@ function gstatsBuildQueryParams() {
   params.set('sede', $('#gstats-sede')?.value || 'romagna');
   params.set('mode', gstatsCurrentMode || 'overview');
   const year = $('#gstats-year')?.value || 'all';
+  const execYear = $('#gstats-execution-year')?.value || 'all';
   const from = $('#gstats-from')?.value || '';
   const to = $('#gstats-to')?.value || '';
   const agent = $('#gstats-agent')?.value || 'all';
@@ -3868,6 +3869,7 @@ function gstatsBuildQueryParams() {
   const q = String($('#gstats-q')?.value || '').trim();
   if (q) params.set('q', q);
   if (year && year !== 'all') params.set('year', year);
+  if (execYear && execYear !== 'all') params.set('execution_year', execYear);
   if (from) params.set('from', from);
   if (to) params.set('to', to);
   if (agent && agent !== 'all') params.set('agent', agent);
@@ -4817,6 +4819,7 @@ async function loadGenesyStats() {
 
     const f = d.facets || {};
     gstatsPopulateSelect($('#gstats-year'), f.years, 'Tutti gli anni', $('#gstats-year')?.value);
+    gstatsPopulateSelect($('#gstats-execution-year'), f.execution_years, 'Anno esec.: Tutti', $('#gstats-execution-year')?.value);
     gstatsPopulateSelect($('#gstats-agent'), f.agents, 'Tutti i venditori', $('#gstats-agent')?.value);
     gstatsPopulateSelect($('#gstats-zone'), f.zones, 'Tutte le zone', $('#gstats-zone')?.value);
     gstatsPopulateSelect($('#gstats-material'), f.materials, 'Tutti i materiali', $('#gstats-material')?.value);
@@ -4841,6 +4844,7 @@ async function loadGenesyStats() {
     if (af.material && af.material !== 'all') activeFilterParts.push(`Materiale: ${af.material}`);
     if (af.contact && af.contact !== 'all') activeFilterParts.push(`Origine: ${af.contact}`);
     if (af.year && af.year !== 'all') activeFilterParts.push(`Anno: ${af.year}`);
+    if (af.execution_year && af.execution_year !== 'all') activeFilterParts.push(`Anno esec.: ${af.execution_year}`);
     if (af.from || af.to) activeFilterParts.push(`Periodo: ${af.from || '...'} → ${af.to || '...'}`);
     if (af.status && af.status !== 'all') activeFilterParts.push(`Stato: ${statusLabels[af.status] || af.status}`);
     if (af.decking_only) activeFilterParts.push('Solo Decking');
@@ -4959,6 +4963,7 @@ $('#gstats-refresh')?.addEventListener('click', loadGenesyStats);
 $('#gstats-q')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadGenesyStats(); });
 $('#gstats-sede')?.addEventListener('change', loadGenesyStats);
 $('#gstats-year')?.addEventListener('change', loadGenesyStats);
+$('#gstats-execution-year')?.addEventListener('change', loadGenesyStats);
 $('#gstats-agent')?.addEventListener('change', loadGenesyStats);
 $('#gstats-zone')?.addEventListener('change', loadGenesyStats);
 $('#gstats-material')?.addEventListener('change', loadGenesyStats);
@@ -4969,6 +4974,7 @@ $('#gstats-decking')?.addEventListener('change', loadGenesyStats);
 
 $('#gstats-reset')?.addEventListener('click', () => {
   if ($('#gstats-year')) $('#gstats-year').value = 'all';
+  if ($('#gstats-execution-year')) $('#gstats-execution-year').value = 'all';
   if ($('#gstats-from')) $('#gstats-from').value = '';
   if ($('#gstats-to')) $('#gstats-to').value = '';
   if ($('#gstats-agent')) $('#gstats-agent').value = 'all';
@@ -5072,6 +5078,7 @@ $('#gstats-ai-analysis')?.addEventListener('click', () => {
   const sede = $('#gstats-sede')?.value || 'romagna';
   const mode = GSTATS_MODE_TITLES[gstatsCurrentMode] || gstatsCurrentMode;
   const year = $('#gstats-year')?.value || 'all';
+  const execYear = $('#gstats-execution-year')?.value || 'all';
   const from = $('#gstats-from')?.value || '';
   const to = $('#gstats-to')?.value || '';
   const agent = $('#gstats-agent')?.value || 'all';
@@ -5089,6 +5096,7 @@ $('#gstats-ai-analysis')?.addEventListener('click', () => {
   if (material !== 'all') filters.push(`materiale "${material}"`);
   if (contact !== 'all') filters.push(`origine contatto "${contact}"`);
   if (year !== 'all') filters.push(`anno ${year}`);
+  if (execYear !== 'all') filters.push(`anno esecuzione ${execYear}`);
   if (from || to) filters.push(`periodo dal ${from || '...'} al ${to || '...'}`);
   if (status !== 'all') filters.push(`stato "${status}"`);
   if (groupBy) filters.push(`raggruppamento "${groupBy}"`);
