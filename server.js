@@ -1,6 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, saveGeminiKey, saveEnvKey } from './lib/env.js';
 import {
@@ -82,7 +83,7 @@ import {
   addAnticipoFornitore,
   deleteAnticipoFornitore
 } from './lib/bilancio-competenza.js';
-import { resolveDriveClientFile } from './lib/drive-files.js';
+import { resolveDriveClientFile, resetDriveBaseDirCache, getDriveClientBaseStatus } from './lib/drive-files.js';
 import {
   getCommercialistaRimanenze,
   saveCommercialistaCommessaValue,
@@ -110,6 +111,7 @@ import {
   saveHubDocAssociationAsync,
   revokeHubDocAssociationAsync,
   hydrateHubAssociationsFromDb,
+  hydrateHubStateFromDb,
   setCommessaSuppliers,
   saveWarehouseMaterialLink,
   deleteWarehouseMaterialLink
@@ -199,13 +201,32 @@ const MIME_TYPES = {
   '.png': 'image/png'
 };
 
+const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.json', '.svg']);
+
+function acceptsGzip(req) {
+  return /\bgzip\b/i.test(String(req?.headers?.['accept-encoding'] || ''));
+}
+
 function sendJson(res, status, payload, extraHeaders = {}) {
+  const json = JSON.stringify(payload);
+  const req = res.req;
+  if (req && acceptsGzip(req) && Buffer.byteLength(json, 'utf8') >= 4096) {
+    const gz = zlib.gzipSync(json);
+    res.writeHead(status, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Encoding': 'gzip',
+      'Vary': 'Accept-Encoding',
+      'Cache-Control': 'no-store',
+      ...extraHeaders
+    });
+    return res.end(gz);
+  }
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     ...extraHeaders
   });
-  res.end(JSON.stringify(payload));
+  res.end(json);
 }
 
 function readJsonBody(req, maxBytes = 5 * 1024 * 1024) {
@@ -412,7 +433,8 @@ const server = http.createServer(async (req, res) => {
           cruscotto: getCruscottoStatus(config),
           cantieri: getCantieriStatus(config),
           giobbyLive: getGiobbyLiveStatus(config),
-          driveApps: getDriveAppsStatus(config)
+          driveApps: getDriveAppsStatus(config),
+          driveClient: getDriveClientBaseStatus(config)
         });
       }
 
@@ -440,6 +462,29 @@ const server = http.createServer(async (req, res) => {
         }
         saveEnvKey('GROQ_API_KEY', key);
         return sendJson(res, 200, { ok: true, message: 'GROQ_API_KEY salvata in .env.local' });
+      }
+
+      if (urlPath === '/api/settings/drive' && req.method === 'POST') {
+        if (user.role !== 'ADMIN') {
+          return sendJson(res, 403, { ok: false, error: 'Solo Admin può modificare le impostazioni.' });
+        }
+        const body = await readJsonBody(req);
+        let drivePath = String(body.drivePath ?? '').trim();
+        if (/^[A-Za-z]$/.test(drivePath)) {
+          drivePath = `${drivePath.toUpperCase()}:`;
+        } else if (/^[A-Za-z]:$/.test(drivePath)) {
+          drivePath = drivePath.toUpperCase();
+        }
+        saveEnvKey('DRIVE_CLIENT_BASE', drivePath);
+        resetDriveBaseDirCache();
+        const updatedConfig = loadConfig();
+        const driveClient = getDriveClientBaseStatus(updatedConfig);
+        const msg = drivePath
+          ? (driveClient.available
+              ? `Indirizzo Drive salvato (${drivePath}). Cartella rilevata: ${driveClient.resolvedBase}`
+              : `Indirizzo Drive salvato (${drivePath}), ma al momento non è raggiungibile su questo server. Verifica che Google Drive/rete sia avviato e che la lettera non sia occupata da USB/dischi esterni.`)
+          : 'Indirizzo Drive ripristinato su rilevamento automatico (C:–Z:).';
+        return sendJson(res, 200, { ok: true, message: msg, driveClient });
       }
 
       // 3. KPIs & Data Explorer
@@ -1557,6 +1602,14 @@ const server = http.createServer(async (req, res) => {
         const corsHeaders = req.headers.origin
           ? { 'Access-Control-Allow-Origin': req.headers.origin, 'Access-Control-Allow-Private-Network': 'true' }
           : {};
+        if (user.role !== 'ADMIN') {
+          return sendJson(
+            res,
+            403,
+            { ok: false, code: 'FORBIDDEN', error: 'Solo Admin può accedere ai documenti Drive tramite AI.' },
+            corsHeaders
+          );
+        }
         const idxPath = path.join(DATA_DIR, 'drive_client_invoices_index.json');
         const resolved = resolveDriveClientFile(
           {
@@ -2168,6 +2221,16 @@ const server = http.createServer(async (req, res) => {
     return res.end('Not Found');
   }
   const ext = path.extname(fullPath).toLowerCase();
+  const stat = fs.statSync(fullPath);
+  if (COMPRESSIBLE_EXTS.has(ext) && acceptsGzip(req) && stat.size >= 4096) {
+    res.writeHead(200, {
+      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+      'Content-Encoding': 'gzip',
+      'Vary': 'Accept-Encoding',
+      'Cache-Control': 'no-store'
+    });
+    return fs.createReadStream(fullPath).pipe(zlib.createGzip()).pipe(res);
+  }
   res.writeHead(200, {
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
     'Cache-Control': 'no-store'
@@ -2197,6 +2260,11 @@ const HOST = cfg.HOST || (process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
 server.listen(PORT, HOST, () => {
   console.log(`🚀 Nexus — Parquet Romagna avviato su http://${HOST}:${PORT}`);
   hydrateHubAssociationsFromDb(cfg).catch(() => {});
+  hydrateHubStateFromDb(cfg).catch(() => {});
+  setInterval(() => {
+    hydrateHubAssociationsFromDb(cfg).catch(() => {});
+    hydrateHubStateFromDb(cfg).catch(() => {});
+  }, 2 * 60 * 1000);
   setTimeout(() => {
     enqueueMaintenance(async () => {
       let needsSync = true;

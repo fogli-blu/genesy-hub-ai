@@ -1729,6 +1729,28 @@
           <button type="submit" class="btn-primary" style="margin-top:8px">Salva Chiave Gemini</button>
           <p id="gemini-save-msg" class="muted-small"></p>
         </form>
+        <hr style="border:none;border-top:1px solid var(--border);margin:16px 0" />
+        <p style="margin-bottom:8px"><strong>📁 Indirizzo / Lettera Google Drive (<code>_Client</code>):</strong></p>
+        <div style="background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.45);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12px;line-height:1.45">
+          <div style="font-weight:700;color:#fbbf24;margin-bottom:4px">⚠️ Avvertenze per USB, dischi esterni e Multi-PC</div>
+          <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+            <li><strong>Conflitto chiavette USB / dischi esterni:</strong> se inserisci una USB o un disco esterno prima che si avvii Google Drive, Windows può assegnargli la lettera (es. <code>G:</code> o <code>H:</code>) e spostare Drive su un'altra lettera.</li>
+            <li><strong>Lettera consigliata (<code>Z:</code>):</strong> usa <code>Z:</code> (l'ultima lettera disponibile) così nessuna chiavetta USB o lettore SD potrà occuparla.</li>
+            <li><strong>Percorso o rilevamento automatico:</strong> puoi scrivere solo la lettera (es. <code>Z:</code>), un percorso completo (es. <code>Z:\Il mio Drive\Parquet Romagna Srl\_Client</code> o <code>\\server\cartella</code>), oppure lasciare vuoto per la scansione automatica <code>C:–Z:</code>.</li>
+          </ul>
+        </div>
+        <form id="drive-settings-form">
+          <label for="drive-path-input">Lettera unità o percorso cartella _Client (DRIVE_CLIENT_BASE)</label>
+          <input id="drive-path-input" type="text" placeholder="Es. Z: oppure Z:\Il mio Drive\Parquet Romagna Srl\_Client (vuoto = auto)" />
+          <div id="drive-current-status" class="muted-small" style="margin-top:6px"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button type="submit" class="btn-primary">Salva Indirizzo Drive</button>
+            <button type="button" id="drive-preset-z-btn" class="btn-ghost" title="Imposta Z: come lettera preferita">Imposta Z:</button>
+            <button type="button" id="drive-reset-auto-btn" class="btn-ghost" title="Ripristina rilevamento automatico C:-Z:">Automatico (C:–Z:)</button>
+            <button type="button" id="drive-browser-pick-btn" class="btn-ghost" title="Collega la cartella _Client locale in questo browser">📁 Collega _Client (Browser)</button>
+          </div>
+          <p id="drive-save-msg" class="muted-small"></p>
+        </form>
       </div>
     </div>
   </div>
@@ -2056,6 +2078,7 @@
     </div>
   </div>
 
+  <script src="/drive-bridge.js?v=20261215"></script>
   <script src="/app.js?v=20261211-storico"></script>
 </body>
 </html>
