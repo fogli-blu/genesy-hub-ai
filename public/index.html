@@ -1349,7 +1349,8 @@
     <!-- VIEW: CICLO COMPLETO COMMESSA (PREVENTIVO -> PAGAMENTI) -->
     <section id="view-ciclo-commessa" class="pillar-view hidden">
       <div class="toolbar" style="flex-wrap:wrap;gap:10px">
-        <input id="ciclo-search" type="search" placeholder="Cerca codice commessa o cliente (es. Balestra, 68QO)..." />
+        <input id="ciclo-search" type="search" list="ciclo-search-list" placeholder="Cerca codice commessa o cliente (es. Balestra, 68QO)..." />
+        <datalist id="ciclo-search-list"></datalist>
         <button id="ciclo-search-btn" class="btn-primary" type="button">🔍 Analizza Ciclo Completo</button>
         <button id="ciclo-export-xlsx" class="btn-ghost" type="button">📊 Stampa Excel (.xlsx)</button>
       </div>

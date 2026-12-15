@@ -8073,6 +8073,110 @@ const CICLO_STATUS_BADGE = {
   empty: '<span class="muted-small">⚪ Non presente</span>'
 };
 
+let _cicloOcPopoverTimer = null;
+function bindCicloOcHoverPreviews(gridEl, previews = []) {
+  if (!gridEl || !previews.length) return;
+  let pop = document.getElementById('ciclo-oc-preview-popover');
+  if (!pop) {
+    pop = document.createElement('div');
+    pop.id = 'ciclo-oc-preview-popover';
+    pop.style.cssText = [
+      'position:fixed',
+      'z-index:9998',
+      'display:none',
+      'max-width:640px',
+      'min-width:380px',
+      'max-height:70vh',
+      'overflow:auto',
+      'background:#0f172a',
+      'color:#e2e8f0',
+      'border:1px solid rgba(56,189,248,0.45)',
+      'border-radius:10px',
+      'padding:12px 14px',
+      'box-shadow:0 14px 36px rgba(0,0,0,0.6)',
+      'font-size:12px',
+      'pointer-events:auto'
+    ].join(';');
+    document.body.appendChild(pop);
+    pop.addEventListener('mouseenter', () => {
+      if (_cicloOcPopoverTimer) {
+        clearTimeout(_cicloOcPopoverTimer);
+        _cicloOcPopoverTimer = null;
+      }
+    });
+    pop.addEventListener('mouseleave', () => {
+      _cicloOcPopoverTimer = setTimeout(() => { pop.style.display = 'none'; }, 120);
+    });
+  }
+
+  const hideSoon = () => {
+    if (_cicloOcPopoverTimer) clearTimeout(_cicloOcPopoverTimer);
+    _cicloOcPopoverTimer = setTimeout(() => { pop.style.display = 'none'; }, 140);
+  };
+
+  gridEl.querySelectorAll('.ciclo-oc-hover-trigger').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      if (_cicloOcPopoverTimer) {
+        clearTimeout(_cicloOcPopoverTimer);
+        _cicloOcPopoverTimer = null;
+      }
+      const p = previews[Number(el.dataset.ocPidx)];
+      if (!p) return;
+
+      const rows = Array.isArray(p.rows) ? p.rows : [];
+      const rowsHtml = rows.length > 0
+        ? `
+          <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px">
+            <thead>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.14);color:#94a3b8;text-align:left">
+                <th style="padding:4px">Articolo</th>
+                <th style="padding:4px;text-align:right">Q.tà</th>
+                <th style="padding:4px;text-align:right">Prezzo</th>
+                <th style="padding:4px;text-align:right">Totale</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => `
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.06)">
+                  <td style="padding:4px">${r.code ? `<code style="font-size:10.5px">${escapeHtml(r.code)}</code> ` : ''}${escapeHtml(r.desc || '-')}</td>
+                  <td style="padding:4px;text-align:right;white-space:nowrap">${escapeHtml(String(r.qty ?? '-'))} ${escapeHtml(r.um || '')}</td>
+                  <td style="padding:4px;text-align:right;white-space:nowrap">${r.price ? fmtEur(r.price) : '-'}</td>
+                  <td style="padding:4px;text-align:right;white-space:nowrap">${r.total ? fmtEur(r.total) : '-'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          ${p.total_rows > rows.length ? `<div class="muted-small" style="margin-top:4px">+ altre ${p.total_rows - rows.length} righe...</div>` : ''}
+        `
+        : '<div class="muted-small" style="margin-top:6px">Nessuna riga articolo disponibile su Giobby (clicca sul link per aprire il documento).</div>';
+
+      const netStr = p.total_net ? ` · <strong>Imponibile:</strong> ${fmtEur(p.total_net)}` : '';
+      pop.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
+          <strong style="color:#38bdf8">📄 ${escapeHtml(p.doc_type || 'OC')} ${escapeHtml(p.doc_number || '-')}</strong>
+          <span style="font-size:11px;color:#94a3b8">${escapeHtml(p.doc_date || '-')} ${p.status ? `· ${escapeHtml(p.status)}` : ''}</span>
+        </div>
+        ${p.cliente ? `<div style="font-size:11.5px"><strong>Cliente:</strong> ${escapeHtml(p.cliente)}</div>` : ''}
+        ${p.reference ? `<div style="font-size:11.5px;color:#cbd5e1"><strong>Rif.:</strong> ${escapeHtml(p.reference)}</div>` : ''}
+        <div style="font-size:12px;margin-top:4px"><strong>Totale Ordine:</strong> <span class="pos">${fmtEur(p.total_amount || 0)}</span>${netStr}</div>
+        ${rowsHtml}
+      `;
+
+      pop.style.display = 'block';
+      const rect = el.getBoundingClientRect();
+      const popW = Math.min(640, pop.offsetWidth || 440);
+      const popH = pop.offsetHeight || 260;
+      let left = rect.left;
+      if (left + popW > window.innerWidth - 12) left = Math.max(12, window.innerWidth - popW - 12);
+      let top = rect.bottom + 6;
+      if (top + popH > window.innerHeight - 12) top = Math.max(12, rect.top - popH - 6);
+      pop.style.left = `${left}px`;
+      pop.style.top = `${top}px`;
+    });
+    el.addEventListener('mouseleave', hideSoon);
+  });
+}
+
 async function loadCicloCommessa(queryOverride) {
   const input = $('#ciclo-search');
   if (typeof queryOverride === 'string' && input) input.value = queryOverride;
@@ -8092,6 +8196,15 @@ async function loadCicloCommessa(queryOverride) {
   try {
     const data = await api(`/api/hub/ciclo-commessa?q=${encodeURIComponent(q)}`);
     if (data.mode === 'list') {
+      const dl = $('#ciclo-search-list');
+      if (dl) {
+        dl.innerHTML = '';
+        for (const c of (data.suggestions || [])) {
+          const opt = document.createElement('option');
+          opt.value = c.code && c.cliente ? `${c.code} - ${c.cliente}` : (c.code || c.cliente || '');
+          dl.appendChild(opt);
+        }
+      }
       if (suggEl) {
         suggEl.innerHTML = '';
         for (const c of (data.suggestions || []).slice(0, 12)) {
@@ -8112,6 +8225,17 @@ async function loadCicloCommessa(queryOverride) {
 
     if (suggEl) suggEl.innerHTML = '';
     const h = data.header || {};
+    if (input) {
+      const hasCode = h.commessa && h.commessa !== '-';
+      const hasClient = h.cliente && h.cliente !== '-' && h.cliente !== h.commessa;
+      if (hasCode && hasClient) {
+        input.value = `${h.commessa} - ${h.cliente}`;
+      } else if (hasCode) {
+        input.value = h.commessa;
+      } else if (hasClient) {
+        input.value = h.cliente;
+      }
+    }
     if (headEl) {
       const cxCode = String(h.commessa || '').trim();
       const hasCxCode = Boolean(cxCode && cxCode !== '-');
@@ -8156,16 +8280,35 @@ async function loadCicloCommessa(queryOverride) {
     }
 
     gridEl.innerHTML = '';
+    const ocPreviews = [];
     for (const st of (data.stages || [])) {
       const card = document.createElement('div');
       card.className = 'billing-card';
       const rowsHtml = (st.items || []).length > 0
-        ? st.items.map(it => `
-            <div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px">
-              <span>${it.giobby_url ? fmtDocLink(it.label, it.giobby_url) : escapeHtml(it.label)}${it.date ? ` <span class="muted-small">(${escapeHtml(it.date)})</span>` : ''}</span>
-              <strong>${it.amount ? fmtEur(it.amount) : escapeHtml(it.status || '')}</strong>
-            </div>
-          `).join('')
+        ? st.items.map(it => {
+            let labelHtml = it.giobby_url ? fmtDocLink(it.label, it.giobby_url) : escapeHtml(it.label);
+            if (it.preview) {
+              const pIdx = ocPreviews.push(it.preview) - 1;
+              const cleanLink = labelHtml.replace(/\s+title="[^"]*"/g, '');
+              labelHtml = `<span class="ciclo-oc-hover-trigger" data-oc-pidx="${pIdx}" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer">${cleanLink} <span style="font-size:10.5px;opacity:0.75">👁️</span></span>`;
+            }
+            const driveBtnHtml = it.drive_file
+              ? ` <button type="button" class="btn-ghost ciclo-open-drive-btn" data-year="${escapeHtml(it.drive_file.year)}" data-folder="${escapeHtml(it.drive_file.folder)}" data-name="${escapeHtml(it.drive_file.name)}" style="padding:1px 6px;font-size:10.5px;margin-left:4px" title="Apri PDF originale su Drive: ${escapeHtml(it.drive_file.name)}">📄 Drive</button>`
+              : '';
+            const rightParts = [];
+            if (it.amount) rightParts.push(`<strong>${fmtEur(it.amount)}</strong>`);
+            if (it.status) {
+              const stLow = String(it.status).toLowerCase();
+              const stCls = stLow.includes('pagata') ? 'pos' : (stLow.includes('da pagare') || stLow.includes('da emettere') ? 'warn' : '');
+              rightParts.push(`<span class="muted-small ${stCls}" style="white-space:nowrap;font-weight:600">${escapeHtml(it.status)}</span>`);
+            }
+            return `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px">
+                <span>${labelHtml}${it.date ? ` <span class="muted-small">(${escapeHtml(it.date)})</span>` : ''}${driveBtnHtml}</span>
+                <span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">${rightParts.join(' ')}</span>
+              </div>
+            `;
+          }).join('')
         : '<div class="muted-small">Nessun elemento registrato in questa fase.</div>';
 
       card.innerHTML = `
@@ -8181,6 +8324,13 @@ async function loadCicloCommessa(queryOverride) {
       `;
       gridEl.appendChild(card);
     }
+    bindCicloOcHoverPreviews(gridEl, ocPreviews);
+    gridEl.querySelectorAll('.ciclo-open-drive-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        openDriveFileWithAuth(btn.dataset.year, btn.dataset.folder, btn.dataset.name)
+          .catch(err => alert(err.message));
+      });
+    });
   } catch (err) {
     gridEl.innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
   }
@@ -11287,23 +11437,255 @@ $('#commrim-bulk-storico-btn')?.addEventListener('click', async () => {
   }
 });
 
+const DRIVE_HANDLE_DB = 'hub_ai_drive_handles';
+const DRIVE_HANDLE_STORE = 'handles';
+const DRIVE_HANDLE_KEY = 'client_drive_root';
+const DRIVE_BRIDGE_URL_KEY = 'hub_ai_drive_bridge_url';
+const DEFAULT_DRIVE_FOLDER_ID = '1TEGZvM505eECNn1Z2r6T_y7ycBkqscs5';
+
+function openDriveHandleDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB non disponibile'));
+    const req = indexedDB.open(DRIVE_HANDLE_DB, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(DRIVE_HANDLE_STORE)) {
+        db.createObjectStore(DRIVE_HANDLE_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('Errore IndexedDB'));
+  });
+}
+
+async function getSavedDriveDirHandle() {
+  try {
+    const db = await openDriveHandleDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(DRIVE_HANDLE_STORE, 'readonly');
+      const req = tx.objectStore(DRIVE_HANDLE_STORE).get(DRIVE_HANDLE_KEY);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function saveDriveDirHandle(handle) {
+  const db = await openDriveHandleDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DRIVE_HANDLE_STORE, 'readwrite');
+    const req = tx.objectStore(DRIVE_HANDLE_STORE).put(handle, DRIVE_HANDLE_KEY);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function clearSavedDriveDirHandle() {
+  try {
+    const db = await openDriveHandleDb();
+    await new Promise((resolve) => {
+      const tx = db.transaction(DRIVE_HANDLE_STORE, 'readwrite');
+      tx.objectStore(DRIVE_HANDLE_STORE).delete(DRIVE_HANDLE_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch {}
+}
+
+async function pickLocalDriveClientFolder() {
+  if (typeof window.showDirectoryPicker !== 'function') {
+    throw new Error('Il tuo browser non supporta il collegamento diretto alle cartelle locali (usa Chrome o Edge su PC).');
+  }
+  let handle = await window.showDirectoryPicker({ mode: 'read' });
+  // Se l'utente ha selezionato la cartella padre "Parquet Romagna Srl", scende automaticamente in "_Client"
+  try {
+    const sub = await handle.getDirectoryHandle('_Client');
+    if (sub) handle = sub;
+  } catch {}
+  await saveDriveDirHandle(handle);
+  return handle;
+}
+
+async function readFileFromLocalDriveHandle(year, folder, name, { interactive = false } = {}) {
+  const rootHandle = await getSavedDriveDirHandle();
+  if (!rootHandle) return null;
+  let perm = await rootHandle.queryPermission({ mode: 'read' });
+  if (perm !== 'granted' && interactive) {
+    perm = await rootHandle.requestPermission({ mode: 'read' });
+  }
+  if (perm !== 'granted') return null;
+
+  const yearDir = await rootHandle.getDirectoryHandle(String(year));
+  const clientDir = await yearDir.getDirectoryHandle(String(folder));
+  const fileHandle = await clientDir.getFileHandle(String(name));
+  const file = await fileHandle.getFile();
+  return URL.createObjectURL(file);
+}
+
+function buildGoogleDriveSearchUrl(name, folderId = DEFAULT_DRIVE_FOLDER_ID) {
+  if (name) {
+    return `https://drive.google.com/drive/search?q=${encodeURIComponent(name)}`;
+  }
+  return `https://drive.google.com/drive/folders/${encodeURIComponent(folderId || DEFAULT_DRIVE_FOLDER_ID)}`;
+}
+
+function openDriveConnectModal({ year, folder, name, driveFolderId = DEFAULT_DRIVE_FOLDER_ID, errorMsg = '', onConnected = null } = {}) {
+  const existing = document.getElementById('drive-connect-modal');
+  if (existing) existing.remove();
+
+  const savedBridge = localStorage.getItem(DRIVE_BRIDGE_URL_KEY) || '';
+  const searchUrl = buildGoogleDriveSearchUrl(name, driveFolderId);
+  const folderUrl = `https://drive.google.com/drive/folders/${encodeURIComponent(driveFolderId || DEFAULT_DRIVE_FOLDER_ID)}`;
+
+  const modal = document.createElement('div');
+  modal.id = 'drive-connect-modal';
+  modal.className = 'modal-backdrop';
+  modal.style.zIndex = '9999';
+  modal.innerHTML = `
+    <div class="modal-card" style="max-width:560px;width:94vw">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0;font-size:16px">📁 Accesso Drive Multi-PC</h3>
+        <button type="button" id="drive-modal-close" class="btn-ghost" style="padding:4px 10px">✕</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin:0 0 10px 0">
+        ${escapeHtml(errorMsg || 'Impossibile aprire il file direttamente dal server.')}
+        <br><span style="font-size:12px">Percorso richiesto: <code>${escapeHtml(`${year}/${folder}/${name}`)}</code></span>
+      </p>
+
+      <div style="border:1px solid rgba(56,189,248,0.35);border-radius:8px;padding:12px;background:rgba(56,189,248,0.06);margin-bottom:10px">
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px">1. Collega la cartella Drive di questo PC (Consigliato)</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">
+          Seleziona una volta sola la cartella <code>_Client</code> sul tuo Google Drive (funziona con qualsiasi lettera: <code>G:\\</code>, <code>H:\\</code>, <code>C:\\Users\\...</code>). Verrà ricordata su questo PC.
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" id="drive-pick-folder-btn" class="btn-primary" style="font-size:12px">📁 Collega cartella _Client</button>
+          <button type="button" id="drive-unlink-folder-btn" class="btn-ghost" style="font-size:12px">Scollega cartella salvata</button>
+        </div>
+      </div>
+
+      <div style="border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:12px;margin-bottom:10px">
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px">2. Oppure usa Server Locale come Bridge</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">
+          Se hai Hub AI avviato in locale su questo PC (es. <code>http://127.0.0.1:4180</code>), puoi usarlo per leggere i PDF:
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input type="text" id="drive-bridge-url-inp" value="${escapeHtml(savedBridge || 'http://127.0.0.1:4180')}" placeholder="http://127.0.0.1:4180" style="flex:1;font-size:12px;padding:6px 8px">
+          <button type="button" id="drive-bridge-save-btn" class="btn-ghost" style="font-size:12px">Salva e riprova</button>
+          <button type="button" id="drive-bridge-clear-btn" class="btn-ghost" style="font-size:12px" title="Disattiva bridge">✕</button>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:4px">
+        <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener" class="btn-ghost" style="font-size:12px;text-decoration:none">🌐 Cerca file su Google Drive Web ↗</a>
+        <a href="${escapeHtml(folderUrl)}" target="_blank" rel="noopener" class="btn-ghost" style="font-size:12px;text-decoration:none">📂 Apri cartella _Client su Drive ↗</a>
+      </div>
+      <div id="drive-connect-status" style="margin-top:8px;font-size:12px;color:#fbbf24"></div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const statusEl = modal.querySelector('#drive-connect-status');
+  const close = () => modal.remove();
+  modal.querySelector('#drive-modal-close')?.addEventListener('click', close);
+  modal.addEventListener('click', (ev) => { if (ev.target === modal) close(); });
+
+  modal.querySelector('#drive-pick-folder-btn')?.addEventListener('click', async () => {
+    try {
+      await pickLocalDriveClientFolder();
+      if (statusEl) statusEl.textContent = '✅ Cartella collegata! Riprovo ad aprire il file...';
+      if (typeof onConnected === 'function') {
+        close();
+        await onConnected();
+      } else {
+        close();
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `❌ ${err.message || 'Operazione annullata'}`;
+    }
+  });
+
+  modal.querySelector('#drive-unlink-folder-btn')?.addEventListener('click', async () => {
+    await clearSavedDriveDirHandle();
+    if (statusEl) statusEl.textContent = 'Cartella locale scollegata da questo browser.';
+  });
+
+  modal.querySelector('#drive-bridge-save-btn')?.addEventListener('click', async () => {
+    const val = (modal.querySelector('#drive-bridge-url-inp')?.value || '').trim().replace(/\/+$/, '');
+    if (!val) return;
+    localStorage.setItem(DRIVE_BRIDGE_URL_KEY, val);
+    if (statusEl) statusEl.textContent = '✅ Bridge salvato! Riprovo ad aprire il file...';
+    if (typeof onConnected === 'function') {
+      close();
+      await onConnected();
+    } else {
+      close();
+    }
+  });
+
+  modal.querySelector('#drive-bridge-clear-btn')?.addEventListener('click', () => {
+    localStorage.removeItem(DRIVE_BRIDGE_URL_KEY);
+    const inp = modal.querySelector('#drive-bridge-url-inp');
+    if (inp) inp.value = '';
+    if (statusEl) statusEl.textContent = 'Bridge locale disattivato.';
+  });
+}
+
 async function fetchDriveFileBlobUrl(year, folder, name) {
   const qs = new URLSearchParams({ year, folder, name }).toString();
   const headers = state.token ? { Authorization: `Bearer ${state.token}` } : {};
   const res = await fetch(`/api/hub/commercialista-rimanenze/drive-file?${qs}`, { headers });
-  if (!res.ok) {
-    let msg = `Errore apertura file (${res.status})`;
-    try { const j = await res.json(); if (j?.error) msg = j.error; } catch {}
-    throw new Error(msg);
+  if (res.ok) {
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
   }
-  const blob = await res.blob();
-  return URL.createObjectURL(blob);
+
+  let serverErr = { error: `Errore apertura file (${res.status})`, code: '', drive_folder_id: DEFAULT_DRIVE_FOLDER_ID };
+  try {
+    const j = await res.json();
+    if (j && typeof j === 'object') serverErr = { ...serverErr, ...j };
+  } catch {}
+
+  // Fallback 1: cartella Drive locale collegata su questo PC (File System Access API + IndexedDB)
+  try {
+    const localBlobUrl = await readFileFromLocalDriveHandle(year, folder, name, { interactive: true });
+    if (localBlobUrl) return localBlobUrl;
+  } catch {}
+
+  // Fallback 2: Bridge server locale configurato su questo PC (es. http://127.0.0.1:4180)
+  const bridgeBase = (localStorage.getItem(DRIVE_BRIDGE_URL_KEY) || '').trim().replace(/\/+$/, '');
+  if (bridgeBase && bridgeBase !== window.location.origin) {
+    try {
+      const bRes = await fetch(`${bridgeBase}/api/hub/commercialista-rimanenze/drive-file?${qs}`, { headers });
+      if (bRes.ok) {
+        const blob = await bRes.blob();
+        return URL.createObjectURL(blob);
+      }
+    } catch {}
+  }
+
+  const err = new Error(serverErr.error || 'File non trovato su Drive.');
+  err.drivePayload = { year, folder, name, driveFolderId: serverErr.drive_folder_id || DEFAULT_DRIVE_FOLDER_ID, code: serverErr.code };
+  throw err;
 }
 
 async function openDriveFileWithAuth(year, folder, name) {
-  const url = await fetchDriveFileBlobUrl(year, folder, name);
-  window.open(url, '_blank', 'noopener');
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  try {
+    const url = await fetchDriveFileBlobUrl(year, folder, name);
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (err) {
+    if (err?.drivePayload) {
+      openDriveConnectModal({
+        ...err.drivePayload,
+        errorMsg: err.message,
+        onConnected: () => openDriveFileWithAuth(year, folder, name)
+      });
+      return;
+    }
+    throw err;
+  }
 }
 
 async function openCommRimCompareDrivePdfModal(year, folder, name) {
@@ -11363,7 +11745,31 @@ async function openCommRimCompareDrivePdfModal(year, folder, name) {
     $('#commrim-drive-newtab-btn')?.addEventListener('click', () => window.open(blobUrl, '_blank', 'noopener'));
   } catch (err) {
     const wrap = $('#commrim-drive-pdf-frame-wrap');
-    if (wrap) wrap.innerHTML = `<span class="badge-err">${escapeHtml(err.message)}</span>`;
+    if (wrap) {
+      const searchUrl = buildGoogleDriveSearchUrl(name, err?.drivePayload?.driveFolderId);
+      wrap.innerHTML = `
+        <div style="text-align:center;padding:16px;max-width:420px">
+          <div class="badge-err" style="display:inline-block;margin-bottom:10px">${escapeHtml(err.message)}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px">
+            Collega la cartella <code>_Client</code> del tuo Google Drive locale (qualsiasi lettera: G:\\, H:\\, ecc.) per visualizzare i PDF su questo PC.
+          </div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+            <button type="button" id="commrim-drive-connect-inline-btn" class="btn-primary" style="font-size:12px">📁 Collega Drive di questo PC</button>
+            <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener" class="btn-ghost" style="font-size:12px;text-decoration:none">🌐 Cerca su Drive Web ↗</a>
+          </div>
+        </div>
+      `;
+      wrap.querySelector('#commrim-drive-connect-inline-btn')?.addEventListener('click', () => {
+        openDriveConnectModal({
+          year,
+          folder,
+          name,
+          driveFolderId: err?.drivePayload?.driveFolderId || DEFAULT_DRIVE_FOLDER_ID,
+          errorMsg: err.message,
+          onConnected: () => openCommRimCompareDrivePdfModal(year, folder, name)
+        });
+      });
+    }
   }
 }
 

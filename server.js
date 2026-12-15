@@ -82,6 +82,7 @@ import {
   addAnticipoFornitore,
   deleteAnticipoFornitore
 } from './lib/bilancio-competenza.js';
+import { resolveDriveClientFile } from './lib/drive-files.js';
 import {
   getCommercialistaRimanenze,
   saveCommercialistaCommessaValue,
@@ -261,6 +262,18 @@ const server = http.createServer(async (req, res) => {
 
   if (urlPath === '/favicon.ico') {
     res.writeHead(204);
+    return res.end();
+  }
+
+  if (req.method === 'OPTIONS' && urlPath === '/api/hub/commercialista-rimanenze/drive-file') {
+    const origin = req.headers.origin || '*';
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+      'Access-Control-Allow-Private-Network': 'true',
+      'Access-Control-Max-Age': '86400'
+    });
     return res.end();
   }
 
@@ -1541,27 +1554,38 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (urlPath === '/api/hub/commercialista-rimanenze/drive-file' && req.method === 'GET') {
-        const year = String(parsedUrl.searchParams.get('year') || '').trim();
-        const folder = String(parsedUrl.searchParams.get('folder') || '').trim();
-        const name = String(parsedUrl.searchParams.get('name') || '').trim();
-        if (!/^(2024|2025|2026)$/.test(year) || !folder || !name) {
-          return sendJson(res, 400, { ok: false, error: 'Parametri file Drive non validi.' });
-        }
+        const corsHeaders = req.headers.origin
+          ? { 'Access-Control-Allow-Origin': req.headers.origin, 'Access-Control-Allow-Private-Network': 'true' }
+          : {};
         const idxPath = path.join(DATA_DIR, 'drive_client_invoices_index.json');
-        if (!fs.existsSync(idxPath)) return sendJson(res, 404, { ok: false, error: 'Indice Drive non trovato.' });
-        const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
-        const baseDir = path.resolve(idx.base || '');
-        const targetPath = path.resolve(baseDir, year, folder, name);
-        if (!baseDir || !targetPath.startsWith(baseDir + path.sep) || !fs.existsSync(targetPath)) {
-          return sendJson(res, 404, { ok: false, error: 'File non trovato su Drive.' });
+        const resolved = resolveDriveClientFile(
+          {
+            year: parsedUrl.searchParams.get('year') || '',
+            folder: parsedUrl.searchParams.get('folder') || '',
+            name: parsedUrl.searchParams.get('name') || ''
+          },
+          idxPath,
+          config
+        );
+        if (!resolved.ok) {
+          return sendJson(
+            res,
+            resolved.status || 404,
+            {
+              ok: false,
+              code: resolved.code,
+              error: resolved.error,
+              drive_folder_id: resolved.drive_folder_id
+            },
+            corsHeaders
+          );
         }
-        const ext = path.extname(targetPath).toLowerCase();
-        const mime = ext === '.pdf' ? 'application/pdf' : (ext === '.xml' ? 'application/xml' : 'application/octet-stream');
         res.writeHead(200, {
-          'Content-Type': mime,
-          'Content-Disposition': `inline; filename="${path.basename(targetPath).replace(/"/g, '')}"`
+          ...corsHeaders,
+          'Content-Type': resolved.mime,
+          'Content-Disposition': `inline; filename="${resolved.filename.replace(/"/g, '')}"`
         });
-        return fs.createReadStream(targetPath).pipe(res);
+        return fs.createReadStream(resolved.targetPath).pipe(res);
       }
 
       if (urlPath === '/api/hub/commercialista-rimanenze/export.xlsx' && req.method === 'GET') {
