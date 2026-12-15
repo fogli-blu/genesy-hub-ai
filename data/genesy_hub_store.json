@@ -2387,7 +2387,7 @@
       "ftv_number": "830",
       "ftv_date": "2026-12-10",
       "ftv_amount": 1874.8,
-      "doc_status": "CREATED",
+      "doc_status": "PAID_STATUS",
       "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=12062&ftrID=c_inv_2_v",
       "closure_source": "saldo_emesso",
       "evidence": [
@@ -2407,7 +2407,10 @@
       "commessa_key": "37sr",
       "cliente": "Lisac srl",
       "archived_at": "2026-12-12T08:23:58.943Z",
-      "archived_by": "Pulizia saldi verificati 2025–2026"
+      "archived_by": "Pulizia saldi verificati 2025–2026",
+      "storico_scope": "both",
+      "updated_at": "2026-12-15T14:40:07.158Z",
+      "updated_by": "Auto (INTSAL/ESTSAL pagato)"
     },
     {
       "quote_code": "G3F4",
@@ -2417,7 +2420,7 @@
       "ftv_number": "809",
       "ftv_date": "2026-12-02",
       "ftv_amount": 1561.38,
-      "doc_status": "CREATED",
+      "doc_status": "PAID_STATUS",
       "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11941&ftrID=c_inv_2_v",
       "closure_source": "saldo_emesso",
       "evidence": [
@@ -2437,7 +2440,10 @@
       "commessa_key": "g3f4",
       "cliente": "FILIPPO LORENZET",
       "archived_at": "2026-12-12T08:23:58.954Z",
-      "archived_by": "Pulizia saldi verificati 2025–2026"
+      "archived_by": "Pulizia saldi verificati 2025–2026",
+      "storico_scope": "both",
+      "updated_at": "2026-12-15T14:40:07.158Z",
+      "updated_by": "Auto (INTSAL/ESTSAL pagato)"
     },
     {
       "quote_code": "E8PE",
@@ -2537,7 +2543,7 @@
       "ftv_number": "829",
       "ftv_date": "2026-12-10",
       "ftv_amount": 1319.89,
-      "doc_status": "CREATED",
+      "doc_status": "PAID_STATUS",
       "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=12061&ftrID=c_inv_2_v",
       "closure_source": "saldo_emesso",
       "evidence": [
@@ -2557,7 +2563,10 @@
       "commessa_key": "k0wp",
       "cliente": "Alessandro Ronconi",
       "archived_at": "2026-12-12T08:23:58.954Z",
-      "archived_by": "Pulizia saldi verificati 2025–2026"
+      "archived_by": "Pulizia saldi verificati 2025–2026",
+      "storico_scope": "both",
+      "updated_at": "2026-12-15T14:40:07.158Z",
+      "updated_by": "Auto (INTSAL/ESTSAL pagato)"
     },
     {
       "quote_code": "S5Y6",
@@ -2627,7 +2636,7 @@
       "ftv_number": "757",
       "ftv_date": "2026-11-12",
       "ftv_amount": 1088.89,
-      "doc_status": "CREATED",
+      "doc_status": "PAID_STATUS",
       "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11887&ftrID=c_inv_2_v",
       "closure_source": "saldo_emesso",
       "evidence": [
@@ -2647,7 +2656,10 @@
       "commessa_key": "e89o",
       "cliente": "MARISA GALLI",
       "archived_at": "2026-12-12T08:23:58.954Z",
-      "archived_by": "Pulizia saldi verificati 2025–2026"
+      "archived_by": "Pulizia saldi verificati 2025–2026",
+      "storico_scope": "both",
+      "updated_at": "2026-12-15T14:40:07.158Z",
+      "updated_by": "Auto (INTSAL/ESTSAL pagato)"
     },
     {
       "quote_code": "R46V",
@@ -2969,7 +2981,7 @@
       "ftv_number": "767",
       "ftv_date": "2026-11-18",
       "ftv_amount": 2564.21,
-      "doc_status": "CREATED",
+      "doc_status": "PAID_STATUS",
       "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11897&ftrID=c_inv_2_v",
       "closure_source": "saldo_emesso",
       "evidence": [
@@ -2989,7 +3001,10 @@
       "commessa_key": "b064",
       "cliente": "GIADA RAVAIOLI",
       "archived_at": "2026-12-12T08:23:58.955Z",
-      "archived_by": "Pulizia saldi verificati 2025–2026"
+      "archived_by": "Pulizia saldi verificati 2025–2026",
+      "storico_scope": "both",
+      "updated_at": "2026-12-15T14:40:07.158Z",
+      "updated_by": "Auto (INTSAL/ESTSAL pagato)"
     },
     {
       "quote_code": "V4AE",
@@ -3329,7 +3344,7 @@
       "ftv_number": "787",
       "ftv_date": "2026-11-25",
       "ftv_amount": 1705.77,
-      "doc_status": "CREATED",
+      "doc_status": "PAID_STATUS",
       "giobby_url": "https://app.giobby.com/Giobby00554/company/Invoice.xhtml?iddocumenttype=10&id=11919&ftrID=c_inv_2_v",
       "closure_source": "saldo_emesso",
       "evidence": [
@@ -3349,7 +3364,10 @@
       "commessa_key": "80o4",
       "cliente": "Valentina Grassi",
       "archived_at": "2026-12-12T08:23:58.961Z",
-      "archived_by": "Pulizia saldi verificati 2025–2026"
+      "archived_by": "Pulizia saldi verificati 2025–2026",
+      "storico_scope": "both",
+      "updated_at": "2026-12-15T14:40:07.158Z",
+      "updated_by": "Auto (INTSAL/ESTSAL pagato)"
     },
     {
       "quote_code": "57JP",

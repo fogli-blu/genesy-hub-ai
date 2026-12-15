@@ -1102,8 +1102,9 @@ const server = http.createServer(async (req, res) => {
         const q = parsedUrl.searchParams.get('q') || '';
         const posatore = parsedUrl.searchParams.get('posatore') || '';
         const soloConfermate = parsedUrl.searchParams.get('confermate') === 'true';
+        const merce = parsedUrl.searchParams.get('merce') || '';
         const limit = Number(parsedUrl.searchParams.get('limit')) || 80;
-        return sendJson(res, 200, getCalendarioPose({ query: q, posatore, soloConfermate, limit }, user, config));
+        return sendJson(res, 200, getCalendarioPose({ query: q, posatore, soloConfermate, merce, limit }, user, config));
       }
 
       if (urlPath === '/api/hub/sync-live' && req.method === 'POST') {

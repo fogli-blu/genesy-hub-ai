@@ -322,7 +322,18 @@
         <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
           <input id="cal-confermate" type="checkbox" style="width:auto" /> Solo confermate
         </label>
+        <select id="cal-merce" style="width:auto" aria-label="Filtro stato merce">
+          <option value="">Merce: Tutte</option>
+          <option value="consegnata">✅ Consegnata</option>
+          <option value="in_attesa">📦 In attesa</option>
+        </select>
+        <select id="cal-posatore" style="width:auto" aria-label="Filtro posatore">
+          <option value="">Posatore: Tutti</option>
+          <option value="__assegnate__">👷 Assegnate</option>
+          <option value="__da_assegnare__">⏳ Da assegnare</option>
+        </select>
         <button id="cal-refresh" class="btn-ghost" type="button">Aggiorna</button>
+        <span id="cal-summary" class="muted-small" style="margin-left:auto"></span>
       </div>
       <div class="table-wrap">
         <table class="data-table">

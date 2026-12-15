@@ -6676,10 +6676,32 @@ $('#gc-ma-archive')?.addEventListener('click', () => { if (gcMaCurrentCode) arch
 async function loadCalendarioPose() {
   const q = $('#cal-search').value.trim();
   const soloConf = $('#cal-confermate').checked;
+  const merce = $('#cal-merce')?.value || '';
+  const posatoreSel = $('#cal-posatore');
+  const posatore = posatoreSel?.value || '';
   const tbody = $('#cal-tbody');
+  const summaryEl = $('#cal-summary');
   tbody.innerHTML = '<tr><td colspan="7">Caricamento calendario pose...</td></tr>';
+  if (summaryEl) summaryEl.textContent = '';
   try {
-    const data = await api(`/api/hub/calendario-pose?q=${encodeURIComponent(q)}&confermate=${soloConf}&limit=100`);
+    const data = await api(`/api/hub/calendario-pose?q=${encodeURIComponent(q)}&confermate=${soloConf}&merce=${encodeURIComponent(merce)}&posatore=${encodeURIComponent(posatore)}&limit=100`);
+    if (posatoreSel && Array.isArray(data.posatori)) {
+      const currentVal = posatoreSel.value;
+      posatoreSel.innerHTML = [
+        '<option value="">Posatore: Tutti</option>',
+        '<option value="__assegnate__">👷 Assegnate</option>',
+        '<option value="__da_assegnare__">⏳ Da assegnare</option>',
+        ...data.posatori.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
+      ].join('');
+      if ([...posatoreSel.options].some(o => o.value === currentVal)) {
+        posatoreSel.value = currentVal;
+      }
+    }
+    if (summaryEl) {
+      const shown = (data.pose || []).length;
+      const tot = Number(data.totale_trovate ?? shown);
+      summaryEl.textContent = tot > shown ? `${shown} di ${tot} pose` : `${tot} ${tot === 1 ? 'posa' : 'pose'}`;
+    }
     if (!data.pose || data.pose.length === 0) {
       tbody.innerHTML = '<tr><td colspan="7">Nessuna posa trovata.</td></tr>';
       return;
@@ -6711,6 +6733,8 @@ async function loadCalendarioPose() {
 
 $('#cal-refresh')?.addEventListener('click', loadCalendarioPose);
 $('#cal-confermate')?.addEventListener('change', loadCalendarioPose);
+$('#cal-merce')?.addEventListener('change', loadCalendarioPose);
+$('#cal-posatore')?.addEventListener('change', loadCalendarioPose);
 let calTimer = null;
 $('#cal-search')?.addEventListener('input', () => {
   clearTimeout(calTimer);
