@@ -1978,7 +1978,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1792416013668-M-2",
@@ -1995,7 +1997,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1792416013668-M-3",
@@ -2012,7 +2016,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1792416013668-M-4",
@@ -2029,7 +2035,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -2057,9 +2065,9 @@
       "quote_date": "2026-12-15",
       "deadline_date": "2027-01-18",
       "purchase_type": "external",
-      "operational_status": "to_verify",
-      "association_status": "missing_giobby",
-      "queue_reason": "Nessun OC Giobby abbinato per Z61N.",
+      "operational_status": "active",
+      "association_status": "auto_ok",
+      "queue_reason": null,
       "materials_verified_none": false,
       "is_new": true,
       "reviewed": false,
@@ -2067,13 +2075,26 @@
       "operational_notes": "",
       "reminders": [],
       "version": 1,
-      "docs": [],
+      "docs": [
+        {
+          "doc_id": "DOC-OC-1928",
+          "link_source": "auto_ref",
+          "link_status": "active",
+          "match_confidence": 100
+        },
+        {
+          "doc_id": "DOC-FTV-12130",
+          "link_source": "auto_ref",
+          "link_status": "active",
+          "match_confidence": 100
+        }
+      ],
       "materials": [
         {
           "id": "Q-1797317350895-M-1",
           "item_code": "97BTSM",
           "description": "Battiscopa Squadrato 50x10 RAL 9010",
-          "qty_oc": 79.85,
+          "qty_oc": 87.83,
           "qty_of": null,
           "qty_em": null,
           "uom": "ML",
@@ -2086,7 +2107,8 @@
           "is_excluded": false,
           "needs_verification": false,
           "supplier_name": "",
-          "manual_linked_of_id": null
+          "manual_linked_of_id": null,
+          "qty_genesy": 79.85
         },
         {
           "id": "Q-1797317350895-M-2",
@@ -2114,7 +2136,7 @@
           "qty_oc": 1,
           "qty_of": null,
           "qty_em": null,
-          "uom": "pz",
+          "uom": "NR",
           "source_type": "to_order",
           "receipt_status": "da_ordinare",
           "linked_of_id": null,
@@ -4860,9 +4882,9 @@
       "quote_date": "2026-11-23",
       "deadline_date": "2027-01-25",
       "purchase_type": "external",
-      "operational_status": "to_verify",
-      "association_status": "missing_giobby",
-      "queue_reason": "Codice F3RE importato da Genesy senza giobbyDocumentId: in attesa di associazione Giobby.",
+      "operational_status": "active",
+      "association_status": "auto_ok",
+      "queue_reason": null,
       "materials_verified_none": false,
       "is_new": true,
       "reviewed": false,
@@ -4870,32 +4892,46 @@
       "operational_notes": "",
       "reminders": [],
       "version": 1,
-      "docs": [],
+      "docs": [
+        {
+          "doc_id": "DOC-OC-1929",
+          "link_source": "auto_ref",
+          "link_status": "active",
+          "match_confidence": 100
+        },
+        {
+          "doc_id": "DOC-OF-1955",
+          "link_source": "auto_ref",
+          "link_status": "active",
+          "match_confidence": 100
+        }
+      ],
       "materials": [
         {
           "id": "Q-1793023315564-M-1",
           "item_code": "ECOPREMIUM 7",
           "description": "PARQUET  ECOPREMIUM VINTAGE 14/15X220X1000/2200 ROVERE SABBIA VERN SPAZZ PIALLATO  SC. Q FC",
-          "qty_oc": 55,
-          "qty_of": null,
+          "qty_oc": 60.5,
+          "qty_of": 60.5,
           "qty_em": null,
-          "uom": "mq",
-          "source_type": "to_order",
-          "receipt_status": "da_ordinare",
-          "linked_of_id": null,
+          "uom": "NR",
+          "source_type": "purchase",
+          "receipt_status": "in_attesa",
+          "linked_of_id": "DOC-OF-1955",
           "linked_em_id": null,
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
           "needs_verification": false,
           "supplier_name": "",
-          "manual_linked_of_id": null
+          "manual_linked_of_id": null,
+          "qty_genesy": 55
         },
         {
           "id": "Q-1793023315564-M-2",
           "item_code": "97BTSM",
           "description": "Battiscopa Becco Civetta 50x10 RAL 9010",
-          "qty_oc": 47,
+          "qty_oc": 51.7,
           "qty_of": null,
           "qty_em": null,
           "uom": "ML",
@@ -4908,7 +4944,8 @@
           "is_excluded": false,
           "needs_verification": false,
           "supplier_name": "",
-          "manual_linked_of_id": null
+          "manual_linked_of_id": null,
+          "qty_genesy": 47
         },
         {
           "id": "Q-1793023315564-M-3",
@@ -4936,7 +4973,7 @@
           "qty_oc": 1,
           "qty_of": null,
           "qty_em": null,
-          "uom": "pz",
+          "uom": "NR",
           "source_type": "to_order",
           "receipt_status": "da_ordinare",
           "linked_of_id": null,
@@ -9609,6 +9646,12 @@
           "link_source": "auto_ref",
           "link_status": "active",
           "match_confidence": 100
+        },
+        {
+          "doc_id": "DOC-FTV-12128",
+          "link_source": "auto_ref",
+          "link_status": "active",
+          "match_confidence": 100
         }
       ],
       "materials": [
@@ -12784,6 +12827,12 @@
         },
         {
           "doc_id": "DOC-OC-1827",
+          "link_source": "auto_ref",
+          "link_status": "active",
+          "match_confidence": 100
+        },
+        {
+          "doc_id": "DOC-FTV-12127",
           "link_source": "auto_ref",
           "link_status": "active",
           "match_confidence": 100
@@ -18133,15 +18182,22 @@
       ],
       "deadline_date": "2026-10-28",
       "purchase_type": "external",
-      "operational_status": "to_verify",
-      "association_status": "missing_giobby",
-      "queue_reason": "Nessun OC Giobby abbinato per V4ZX.",
+      "operational_status": "active",
+      "association_status": "auto_ok",
+      "queue_reason": null,
       "materials_verified_none": false,
       "genesy_notes": "Il presente preventivo ha una validita' di gg. 30\nIl preventivo si intende valido salvo sopraluogo · E' il caso di richiamare",
       "operational_notes": "",
       "reminders": [],
       "version": 1,
-      "docs": [],
+      "docs": [
+        {
+          "doc_id": "DOC-FTV-12129",
+          "link_source": "auto_ref",
+          "link_status": "active",
+          "match_confidence": 100
+        }
+      ],
       "materials": [
         {
           "id": "Q-1790845614007-M-1",
@@ -69873,7 +69929,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1789467930200-M-2",
@@ -69890,7 +69948,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1789467930200-M-3",
@@ -69907,7 +69967,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -69969,7 +70031,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788282769908-M-2",
@@ -69986,7 +70050,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788282769908-M-3",
@@ -70003,7 +70069,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788282769908-M-4",
@@ -70020,7 +70088,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788282769908-M-5",
@@ -70037,7 +70107,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788282769908-M-6",
@@ -70054,7 +70126,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -70134,7 +70208,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1789394293296-M-2",
@@ -70151,7 +70227,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1789394293296-M-3",
@@ -70168,7 +70246,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1789394293296-M-4",
@@ -70185,7 +70265,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -70239,7 +70321,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1789387831209-M-2",
@@ -70256,7 +70340,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1789387831209-M-3",
@@ -70273,7 +70359,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1789387831209-M-4",
@@ -70290,7 +70378,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -70344,7 +70434,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1789126999819-M-2",
@@ -70361,7 +70453,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1789126999819-M-3",
@@ -70378,7 +70472,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1789126999819-M-4",
@@ -70395,7 +70491,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -70450,7 +70548,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788162446040-M-2",
@@ -70467,7 +70567,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788162446040-M-3",
@@ -70484,7 +70586,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788162446040-M-4",
@@ -70501,7 +70605,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788162446040-M-5",
@@ -70518,7 +70624,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -70573,7 +70681,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788510988943-M-2",
@@ -70590,7 +70700,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788510988943-M-3",
@@ -70607,7 +70719,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -70661,7 +70775,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788180806837-M-2",
@@ -70678,7 +70794,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788180806837-M-3",
@@ -70695,7 +70813,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788180806837-M-4",
@@ -70712,7 +70832,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788180806837-M-5",
@@ -70729,7 +70851,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788180806837-M-6",
@@ -70746,7 +70870,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1788180806837-M-7",
@@ -70763,7 +70889,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -70825,7 +70953,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1787899878868-M-2",
@@ -70842,7 +70972,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1787899878868-M-3",
@@ -70859,7 +70991,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1787899878868-M-4",
@@ -70876,7 +71010,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1787899878868-M-5",
@@ -70893,7 +71029,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -70961,7 +71099,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1785149019613-M-2",
@@ -70978,7 +71118,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1785149019613-M-3",
@@ -70995,7 +71137,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1785149019613-M-4",
@@ -71012,7 +71156,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1785149019613-M-5",
@@ -71029,7 +71175,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1785149019613-M-6",
@@ -71046,7 +71194,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1785149019613-M-7",
@@ -71063,7 +71213,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1785149019613-M-8",
@@ -71080,7 +71232,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -71159,7 +71313,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778847634086-M-2",
@@ -71176,7 +71332,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778847634086-M-3",
@@ -71193,7 +71351,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778847634086-M-4",
@@ -71210,7 +71370,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778847634086-M-5",
@@ -71227,7 +71389,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778847634086-M-6",
@@ -71244,7 +71408,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778847634086-M-7",
@@ -71261,7 +71427,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -71334,7 +71502,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1785487536524-M-2",
@@ -71351,7 +71521,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1785487536524-M-3",
@@ -71368,7 +71540,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -71423,7 +71597,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1785516919564-M-2",
@@ -71440,7 +71616,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -71495,7 +71673,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781859335951-M-2",
@@ -71512,7 +71692,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781859335951-M-3",
@@ -71529,7 +71711,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781859335951-M-4",
@@ -71546,7 +71730,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781859335951-M-5",
@@ -71563,7 +71749,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781859335951-M-6",
@@ -71580,7 +71768,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781859335951-M-7",
@@ -71597,7 +71787,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781859335951-M-8",
@@ -71614,7 +71806,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781859335951-M-9",
@@ -71631,7 +71825,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -71693,7 +71889,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781861691582-M-2",
@@ -71710,7 +71908,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781861691582-M-3",
@@ -71727,7 +71927,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781861691582-M-4",
@@ -71744,7 +71946,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -71799,7 +72003,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1782744921916-M-2",
@@ -71816,7 +72022,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1782744921916-M-3",
@@ -71833,7 +72041,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1782744921916-M-4",
@@ -71850,7 +72060,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1782744921916-M-5",
@@ -71867,7 +72079,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -71929,7 +72143,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1779356884870-M-2",
@@ -71946,7 +72162,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1779356884870-M-3",
@@ -71963,7 +72181,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1779356884870-M-4",
@@ -71980,7 +72200,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1779356884870-M-5",
@@ -71997,7 +72219,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1779356884870-M-6",
@@ -72014,7 +72238,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -72082,7 +72308,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -72144,7 +72372,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781529433483-M-2",
@@ -72161,7 +72391,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -72223,7 +72455,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781531618417-M-2",
@@ -72240,7 +72474,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -72295,7 +72531,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781168538500-M-2",
@@ -72312,7 +72550,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781168538500-M-3",
@@ -72329,7 +72569,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781168538500-M-4",
@@ -72346,7 +72588,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781168538500-M-5",
@@ -72363,7 +72607,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781168538500-M-6",
@@ -72380,7 +72626,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -72448,7 +72696,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1781083184090-M-2",
@@ -72465,7 +72715,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -72527,7 +72779,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1779899219707-M-2",
@@ -72544,7 +72798,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1779899219707-M-3",
@@ -72561,7 +72817,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1779899219707-M-4",
@@ -72578,7 +72836,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1779899219707-M-5",
@@ -72595,7 +72855,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1779899219707-M-6",
@@ -72612,7 +72874,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1779899219707-M-7",
@@ -72629,7 +72893,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1779899219707-M-8",
@@ -72646,7 +72912,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -72714,7 +72982,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1780591239532-M-2",
@@ -72731,7 +73001,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1780591239532-M-3",
@@ -72748,7 +73020,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1780591239532-M-4",
@@ -72765,7 +73039,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1780591239532-M-5",
@@ -72782,7 +73058,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1780591239532-M-6",
@@ -72799,7 +73077,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1780591239532-M-7",
@@ -72816,7 +73096,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -72896,7 +73178,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774885943330-M-2",
@@ -72913,7 +73197,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774885943330-M-3",
@@ -72930,7 +73216,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774885943330-M-4",
@@ -72947,7 +73235,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774885943330-M-5",
@@ -72964,7 +73254,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774885943330-M-6",
@@ -72981,7 +73273,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774885943330-M-7",
@@ -72998,7 +73292,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774885943330-M-8",
@@ -73015,7 +73311,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774885943330-M-9",
@@ -73032,7 +73330,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -73099,7 +73399,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1779454781367-M-2",
@@ -73116,7 +73418,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -73170,7 +73474,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778747320864-M-2",
@@ -73187,7 +73493,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778747320864-M-3",
@@ -73204,7 +73512,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778747320864-M-4",
@@ -73221,7 +73531,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778747320864-M-5",
@@ -73238,7 +73550,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -73300,7 +73614,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778313213970-M-2",
@@ -73317,7 +73633,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778313213970-M-3",
@@ -73334,7 +73652,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778313213970-M-4",
@@ -73351,7 +73671,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778313213970-M-5",
@@ -73368,7 +73690,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778313213970-M-6",
@@ -73385,7 +73709,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -73453,7 +73779,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778233609685-M-2",
@@ -73470,7 +73798,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778233609685-M-3",
@@ -73487,7 +73817,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -73542,7 +73874,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778075566367-M-2",
@@ -73559,7 +73893,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1778075566367-M-3",
@@ -73576,7 +73912,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -73631,7 +73969,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777991791312-M-2",
@@ -73648,7 +73988,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777991791312-M-3",
@@ -73665,7 +74007,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777991791312-M-4",
@@ -73682,7 +74026,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777991791312-M-5",
@@ -73699,7 +74045,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777991791312-M-6",
@@ -73716,7 +74064,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777991791312-M-7",
@@ -73733,7 +74083,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777991791312-M-8",
@@ -73750,7 +74102,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777991791312-M-9",
@@ -73767,7 +74121,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -73840,7 +74196,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777905865921-M-2",
@@ -73857,7 +74215,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777905865921-M-3",
@@ -73874,7 +74234,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777905865921-M-4",
@@ -73891,7 +74253,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777905865921-M-5",
@@ -73908,7 +74272,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777905865921-M-6",
@@ -73925,7 +74291,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -73980,7 +74348,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1777396248872-M-2",
@@ -73997,7 +74367,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -74064,7 +74436,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776937006174-M-2",
@@ -74081,7 +74455,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776937006174-M-3",
@@ -74098,7 +74474,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776937006174-M-4",
@@ -74115,7 +74493,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776937006174-M-5",
@@ -74132,7 +74512,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776937006174-M-6",
@@ -74149,7 +74531,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776937006174-M-7",
@@ -74166,7 +74550,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776937006174-M-8",
@@ -74183,7 +74569,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776937006174-M-9",
@@ -74200,7 +74588,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -74262,7 +74652,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775751705792-M-2",
@@ -74279,7 +74671,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775751705792-M-3",
@@ -74296,7 +74690,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775751705792-M-4",
@@ -74313,7 +74709,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775751705792-M-5",
@@ -74330,7 +74728,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -74404,7 +74804,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776092373260-M-2",
@@ -74421,7 +74823,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776092373260-M-3",
@@ -74438,7 +74842,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776092373260-M-4",
@@ -74455,7 +74861,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776092373260-M-5",
@@ -74472,7 +74880,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776092373260-M-6",
@@ -74489,7 +74899,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776092373260-M-7",
@@ -74506,7 +74918,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -74568,7 +74982,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -74630,7 +75046,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776695372114-M-2",
@@ -74647,7 +75065,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776695372114-M-3",
@@ -74664,7 +75084,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776695372114-M-4",
@@ -74681,7 +75103,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -74755,7 +75179,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -74810,7 +75236,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1773768648653-M-2",
@@ -74827,7 +75255,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1773768648653-M-3",
@@ -74844,7 +75274,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1773768648653-M-4",
@@ -74861,7 +75293,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1773768648653-M-5",
@@ -74878,7 +75312,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1773768648653-M-6",
@@ -74895,7 +75331,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1773768648653-M-7",
@@ -74912,7 +75350,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1773768648653-M-8",
@@ -74929,7 +75369,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1773768648653-M-9",
@@ -74946,7 +75388,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -75014,7 +75458,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776179266916-M-2",
@@ -75031,7 +75477,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776179266916-M-3",
@@ -75048,7 +75496,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776179266916-M-4",
@@ -75065,7 +75515,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776179266916-M-5",
@@ -75082,7 +75534,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -75137,7 +75591,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1771355005818-M-2",
@@ -75154,7 +75610,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1771355005818-M-3",
@@ -75171,7 +75629,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1771355005818-M-4",
@@ -75188,7 +75648,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -75250,7 +75712,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776090210890-M-2",
@@ -75267,7 +75731,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776090210890-M-3",
@@ -75284,7 +75750,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776090210890-M-4",
@@ -75301,7 +75769,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1776090210890-M-5",
@@ -75318,7 +75788,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -75373,7 +75845,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775740360434-M-2",
@@ -75390,7 +75864,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775740360434-M-3",
@@ -75407,7 +75883,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775740360434-M-4",
@@ -75424,7 +75902,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775740360434-M-5",
@@ -75441,7 +75921,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775740360434-M-6",
@@ -75458,7 +75940,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -75513,7 +75997,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775737033947-M-2",
@@ -75530,7 +76016,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775737033947-M-3",
@@ -75547,7 +76035,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775737033947-M-4",
@@ -75564,7 +76054,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775737033947-M-5",
@@ -75581,7 +76073,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -75636,7 +76130,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775566205278-M-2",
@@ -75653,7 +76149,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775566205278-M-3",
@@ -75670,7 +76168,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775566205278-M-4",
@@ -75687,7 +76187,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775566205278-M-5",
@@ -75704,7 +76206,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1775566205278-M-6",
@@ -75721,7 +76225,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -75776,7 +76282,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -75830,7 +76338,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774963456008-M-2",
@@ -75847,7 +76357,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774963456008-M-3",
@@ -75864,7 +76376,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774963456008-M-4",
@@ -75881,7 +76395,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -75936,7 +76452,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774621133331-M-2",
@@ -75953,7 +76471,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774621133331-M-3",
@@ -75970,7 +76490,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1774621133331-M-4",
@@ -75987,7 +76509,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -76041,7 +76565,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769533099438-M-2",
@@ -76058,7 +76584,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769533099438-M-3",
@@ -76075,7 +76603,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769533099438-M-4",
@@ -76092,7 +76622,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769533099438-M-5",
@@ -76109,7 +76641,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769533099438-M-6",
@@ -76126,7 +76660,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769533099438-M-7",
@@ -76143,7 +76679,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769533099438-M-8",
@@ -76160,7 +76698,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769533099438-M-9",
@@ -76177,7 +76717,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -76244,7 +76786,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1772200498033-M-2",
@@ -76261,7 +76805,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1772200498033-M-3",
@@ -76278,7 +76824,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1772200498033-M-4",
@@ -76295,7 +76843,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1772200498033-M-5",
@@ -76312,7 +76862,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -76385,7 +76937,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769593895115-M-2",
@@ -76402,7 +76956,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769593895115-M-3",
@@ -76419,7 +76975,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769593895115-M-4",
@@ -76436,7 +76994,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769593895115-M-5",
@@ -76453,7 +77013,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769593895115-M-6",
@@ -76470,7 +77032,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769593895115-M-7",
@@ -76487,7 +77051,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [
@@ -76554,7 +77120,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769620204966-M-2",
@@ -76571,7 +77139,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769620204966-M-3",
@@ -76588,7 +77158,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769620204966-M-4",
@@ -76605,7 +77177,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769620204966-M-5",
@@ -76622,7 +77196,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769620204966-M-6",
@@ -76639,7 +77215,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769620204966-M-7",
@@ -76656,7 +77234,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         },
         {
           "id": "Q-1769620204966-M-8",
@@ -76673,7 +77253,9 @@
           "physical_verified": false,
           "is_ready": false,
           "is_excluded": false,
-          "needs_verification": false
+          "needs_verification": false,
+          "supplier_name": "",
+          "manual_linked_of_id": null
         }
       ],
       "workings": [],
@@ -76682,6 +77264,16 @@
   ],
   "memos": [],
   "auditLog": [
+    {
+      "at": "11:01",
+      "user": "Sync Giobby (Sola Lettura)",
+      "action": "Scaricati 4915 doc. Giobby (Parquet Romagna) · Abbinati 269 · Bloccati ambigui: 12"
+    },
+    {
+      "at": "11:00",
+      "user": "Sync Automatica Genesy (Sola Lettura)",
+      "action": "Importati 571 preventivi chiusi (0 nuovi, 571 aggiornati) · Sedi: Romagna & Bologna distinte"
+    },
     {
       "at": "09:01",
       "user": "Sync Giobby (Sola Lettura)",
@@ -77171,38 +77763,138 @@
       "at": "09:29",
       "user": "Sync Automatica Genesy (Sola Lettura)",
       "action": "Importati 505 preventivi chiusi (0 nuovi, 505 aggiornati) · Sedi: Romagna & Bologna distinte"
-    },
-    {
-      "at": "08:41",
-      "user": "Sync Giobby (Sola Lettura)",
-      "action": "Scaricati 4884 doc. Giobby (Parquet Romagna) · Abbinati 251 · Bloccati ambigui: 10"
-    },
-    {
-      "at": "08:40",
-      "user": "Sync Automatica Genesy (Sola Lettura)",
-      "action": "Importati 505 preventivi chiusi (0 nuovi, 505 aggiornati) · Sedi: Romagna & Bologna distinte"
     }
   ],
-  "lastSyncAt": "2026-12-16T09:00:07.471Z",
+  "lastSyncAt": "2026-12-16T11:00:07.302Z",
   "stats": {
     "total_closed_genesy": 571,
-    "created": 54,
-    "updated": 517,
+    "created": 0,
+    "updated": 571,
     "duplicate_codes": 28,
     "romagna": {
       "total_closed_genesy": 518,
-      "created": 1,
-      "updated": 517,
+      "created": 0,
+      "updated": 518,
       "duplicate_codes": 28
     },
     "bologna": {
       "total_closed_genesy": 53,
-      "created": 53,
-      "updated": 0,
+      "created": 0,
+      "updated": 53,
       "duplicate_codes": 0
     }
   },
   "giobbyDocs": [
+    {
+      "id": "DOC-OC-1929",
+      "sede_code": "romagna",
+      "doc_type": "OC",
+      "giobby_id": "1929",
+      "doc_number": "530",
+      "doc_date": "2026-12-16",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "TANIA IACOBUCCI",
+      "reference": "TANIA IACOBUCCI - BO-F3RE",
+      "dest_address": "VIA LUIGI CAPUANA 10/4",
+      "dest_city": "Bologna",
+      "dest_company": "",
+      "total_amount": 11332.13,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "",
+          "description": "Riferimento a PDV N. 951 del 23/11/26",
+          "qty": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "PARQUET  ECOPREMIUM VINTAGE 14/15X220X1000/2200 ROVERE SABBIA VERN SPAZZ PIALLATO  SC. Q FC",
+          "qty": 60.5,
+          "um": "NR"
+        },
+        {
+          "code": "PRCOLTOVMSSTART",
+          "description": "PRCOL TOVCOL COLLA MONOCOMPONENTE MS START SCATOLA+SACCHETTI 15 KG 7,5X2",
+          "qty": 66,
+          "um": "KG"
+        },
+        {
+          "code": "97BTSM",
+          "description": "PRBAT SM BATTISCOPA 50X10 TANG 9010 (BECCO DI CIVETTA)",
+          "qty": 51.7,
+          "um": "ML"
+        },
+        {
+          "code": "",
+          "description": "Graffiatura pavimento esistente",
+          "qty": 55,
+          "um": "NR"
+        },
+        {
+          "code": "",
+          "description": "Scivolo di ingresso SATINATO",
+          "qty": 1,
+          "um": "NR"
+        },
+        {
+          "code": "",
+          "description": "NB: -i falegnami dovranno tagliare la porta finestra di qualche mm altrimenti non ci stiamo\n- l'ingresso va alzato di 15 mm\n- leggero dislivello dove han tirato giù una parete da sistemare con rasatura",
+          "qty": 1,
+          "um": "NR"
+        }
+      ],
+      "doc_status": "B2B_SEND_STATUS",
+      "evasion_confirmed": false
+    },
+    {
+      "id": "DOC-OC-1928",
+      "sede_code": "romagna",
+      "doc_type": "OC",
+      "giobby_id": "1928",
+      "doc_number": "529",
+      "doc_date": "2026-12-16",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "Elisa Angeloni",
+      "reference": "ELISA ANGELONI - Z61N",
+      "dest_address": "via Massarenti 12",
+      "dest_city": "Forlì",
+      "dest_company": "",
+      "total_amount": 1325.87,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "",
+          "description": "Riferimento a PDV N. 960 del 15/12/26",
+          "qty": null,
+          "um": ""
+        },
+        {
+          "code": "97BTSM",
+          "description": "PRBAT SM BATTISCOPA 50X10 TANG 9010",
+          "qty": 87.83,
+          "um": "ML"
+        },
+        {
+          "code": "",
+          "description": "trasporto e facchinaggio",
+          "qty": 1,
+          "um": "NR"
+        },
+        {
+          "code": "",
+          "description": "Sc. netto",
+          "qty": 1,
+          "um": "NR"
+        }
+      ],
+      "doc_status": "B2B_SEND_STATUS",
+      "evasion_confirmed": false
+    },
     {
       "id": "DOC-OC-1927",
       "sede_code": "romagna",
@@ -77264,7 +77956,7 @@
           "um": "NR"
         }
       ],
-      "doc_status": "CREATED",
+      "doc_status": "B2B_SEND_STATUS",
       "evasion_confirmed": false
     },
     {
@@ -77328,7 +78020,7 @@
           "um": "NR"
         }
       ],
-      "doc_status": "CREATED",
+      "doc_status": "B2B_SEND_STATUS",
       "evasion_confirmed": false
     },
     {
@@ -121040,6 +121732,40 @@
       ],
       "doc_status": "GOOD_DELIVERY",
       "evasion_confirmed": true
+    },
+    {
+      "id": "DOC-OF-1955",
+      "sede_code": "romagna",
+      "doc_type": "OF",
+      "giobby_id": "1955",
+      "doc_number": "391",
+      "doc_date": "2026-12-16",
+      "expected_date": "2027-01-11",
+      "actual_receipt_date": null,
+      "contact_name": "ITALWOOD TRADING SRL",
+      "reference": "TANIA IACOBUCCI - BO-F3RE",
+      "dest_address": "VIA A. SANTINI 66/68",
+      "dest_city": "Roma",
+      "dest_company": "",
+      "total_amount": 0,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "",
+          "description": "Riferimento a ODV N. 530 del 16/12/26",
+          "qty": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "PARQUET  ECOPREMIUM VINTAGE 14/15X220X1000/2200 ROVERE SABBIA VERN SPAZZ PIALLATO  SC. Q FC",
+          "qty": 60.5,
+          "um": "NR"
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
     },
     {
       "id": "DOC-OF-1954",
@@ -172641,6 +173367,42 @@
       "evasion_confirmed": false
     },
     {
+      "id": "DOC-DDT-5297",
+      "sede_code": "romagna",
+      "doc_type": "DDT",
+      "giobby_id": "5297",
+      "doc_number": "566",
+      "doc_date": "2026-12-16",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "PANGEA SRL",
+      "reference": "PANGEA SRL - 69GI",
+      "dest_address": "",
+      "dest_city": "",
+      "dest_company": "",
+      "total_amount": 88.94,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "PANGEA SCALA.",
+          "description": "LUIS LARGE ROVERE MIELATO T MM 20/4X300X1000/2200 11 TAVOLE L 2200 12 TAVOLE L 1200 12 TAVOLE L 1000",
+          "qty": 15.18,
+          "price": null,
+          "um": "MQ"
+        },
+        {
+          "code": "COLBICULTP9132KCHKG010MAP",
+          "description": "PRCOL ULTRABOND P913 2K CHIARA COLLANTE BICOMPONENTE",
+          "qty": 30,
+          "price": null,
+          "um": "KG"
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
+    },
+    {
       "id": "DOC-DDT-5294",
       "sede_code": "romagna",
       "doc_type": "DDT",
@@ -194083,35 +194845,6 @@
       "evasion_confirmed": false
     },
     {
-      "id": "DOC-DDT-4302",
-      "sede_code": "romagna",
-      "doc_type": "DDT",
-      "giobby_id": "4302",
-      "doc_number": "41",
-      "doc_date": "2026-02-10",
-      "expected_date": null,
-      "actual_receipt_date": null,
-      "contact_name": "FABBRI  ROBERTO",
-      "reference": "FABBRI ROBERTO",
-      "dest_address": "via Nuova n°829",
-      "dest_city": "Cesena",
-      "dest_company": "",
-      "total_amount": 0,
-      "has_intsal": false,
-      "intsal_desc": "",
-      "rows": [
-        {
-          "code": "FABBRI ROBERTO PERL",
-          "description": "PERLINATO RVL ABETE 20X120 M/F TINTO CAMP",
-          "qty": 125.52,
-          "price": null,
-          "um": "MQ"
-        }
-      ],
-      "doc_status": "INVOICED",
-      "evasion_confirmed": false
-    },
-    {
       "id": "DOC-DDT-4361",
       "sede_code": "romagna",
       "doc_type": "DDT",
@@ -194217,6 +194950,35 @@
           "code": "PRSANGAR312",
           "description": "GARAPA 19X90X1850 N° 312 FRESATO",
           "qty": 0.666,
+          "price": null,
+          "um": "MQ"
+        }
+      ],
+      "doc_status": "INVOICED",
+      "evasion_confirmed": false
+    },
+    {
+      "id": "DOC-DDT-4302",
+      "sede_code": "romagna",
+      "doc_type": "DDT",
+      "giobby_id": "4302",
+      "doc_number": "41",
+      "doc_date": "2026-02-10",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "FABBRI  ROBERTO",
+      "reference": "FABBRI ROBERTO",
+      "dest_address": "via Nuova n°829",
+      "dest_city": "Cesena",
+      "dest_company": "",
+      "total_amount": 0,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "FABBRI ROBERTO PERL",
+          "description": "PERLINATO RVL ABETE 20X120 M/F TINTO CAMP",
+          "qty": 125.52,
           "price": null,
           "um": "MQ"
         }
@@ -210029,6 +210791,171 @@
       "evasion_confirmed": false
     },
     {
+      "id": "DOC-FTV-12130",
+      "sede_code": "romagna",
+      "doc_type": "FTV",
+      "giobby_id": "12130",
+      "doc_number": "843",
+      "doc_date": "2026-12-16",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "Elisa Angeloni",
+      "reference": "ELISA ANGELONI - Z61N",
+      "dest_address": "VIA MASSARENTI 12",
+      "dest_city": "Forlì",
+      "dest_company": "",
+      "total_amount": 484.66,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "INTPAC",
+          "description": "ACCONTO ALL'ORDINE PER REALIZZAZIONE DI BATTISCOPA COMPRESO DI MATERIALI COME DA CONTRATTO D'APPALTO STIPULATO IN DATA 16/12/2026",
+          "qty": 1,
+          "price": null,
+          "um": ""
+        },
+        {
+          "code": "FATT",
+          "description": "CONTRIBUTO CLIENTE FATTURAZIONE ELETTRONICA PER IVA AGEVOLATA",
+          "qty": 1,
+          "price": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "COINTESTATO CON MARRUGHI MARCO MRRMRC77E26D704O\n\nCILA PG 15518 DEL 09 02 2026\n\nIMMOBILE VIA MASSARENTI 12 FORLI FC",
+          "qty": 1,
+          "price": null,
+          "um": "NR"
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
+    },
+    {
+      "id": "DOC-FTV-12129",
+      "sede_code": "romagna",
+      "doc_type": "FTV",
+      "giobby_id": "12129",
+      "doc_number": "842",
+      "doc_date": "2026-12-16",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "MOTION S.P.A.",
+      "reference": "MOTION S.P.A. - V4ZX",
+      "dest_address": "VIA BIONDINI 27",
+      "dest_city": "Forlì",
+      "dest_company": "",
+      "total_amount": 4590.16,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "ESTPACC",
+          "description": "ACCONTO ALL'ORDINE PER REALIZZAZIONE DI PEDANA IN TEAK COMPRESO DI MATERIALI COME DA CONTRATTO D'APPALTO STIPULATO IN DATA 16/12/2026",
+          "qty": 1,
+          "price": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "N.I.Art.17,c6,DPR 633/72 a ter",
+          "qty": null,
+          "price": null,
+          "um": ""
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
+    },
+    {
+      "id": "DOC-FTV-12128",
+      "sede_code": "romagna",
+      "doc_type": "FTV",
+      "giobby_id": "12128",
+      "doc_number": "841",
+      "doc_date": "2026-12-16",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "Excogito s.r.l.",
+      "reference": "EXCOGITO S.R.L. - 99JI",
+      "dest_address": "VIALE ROMA",
+      "dest_city": "Meldola",
+      "dest_company": "",
+      "total_amount": 1351.39,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "INTPAC",
+          "description": "ACCONTO ALL'ORDINE PER REALIZZAZIONE DI PAVIMENTAZIONE INTERNA COMPRESO DI MATERIALI COME DA CONTRATTO D'APPALTO STIPULATO IN DATA 16/12/2026",
+          "qty": 1,
+          "price": null,
+          "um": ""
+        }
+      ],
+      "doc_status": "CREATED",
+      "evasion_confirmed": false
+    },
+    {
+      "id": "DOC-FTV-12127",
+      "sede_code": "romagna",
+      "doc_type": "FTV",
+      "giobby_id": "12127",
+      "doc_number": "43",
+      "doc_date": "2026-12-16",
+      "expected_date": null,
+      "actual_receipt_date": null,
+      "contact_name": "ENZINO CARROZZINO",
+      "reference": "ENZINO CARROZZINO - T0VY",
+      "dest_address": "VIA FAENTINA NORD 283",
+      "dest_city": "Russi",
+      "dest_company": "",
+      "total_amount": 880.66,
+      "has_intsal": false,
+      "intsal_desc": "",
+      "rows": [
+        {
+          "code": "",
+          "description": "Riferimento a FTV N. 681 del 21/10/26",
+          "qty": null,
+          "price": null,
+          "um": ""
+        },
+        {
+          "code": "INTPAC",
+          "description": "ACCONTO ALL'ORDINE PER REALIZZAZIONE DI PAVIMENTAZIONE INTERNA COMPRESO DI MATERIALI COME DA CONTRATTO D'APPALTO STIPULATO IN DATA",
+          "qty": 1,
+          "price": null,
+          "um": ""
+        },
+        {
+          "code": "FATT",
+          "description": "CONTRIBUTO CLIENTE FATTURAZIONE ELETTRONICA PER IVA AGEVOLATA",
+          "qty": 1,
+          "price": null,
+          "um": ""
+        },
+        {
+          "code": "",
+          "description": "C.I.L.A. - P.G. n. 16881 del 20/10/2025 Codice Istanza n. 415/2025 Comune di Russi.",
+          "qty": 1,
+          "price": null,
+          "um": "NR"
+        },
+        {
+          "code": "",
+          "description": "NOTA DI CREDITO PER ANNULLAMENTO CONTRATTO",
+          "qty": 1,
+          "price": null,
+          "um": "NR"
+        }
+      ],
+      "doc_status": "PAID_STATUS",
+      "evasion_confirmed": false
+    },
+    {
       "id": "DOC-FTV-12126",
       "sede_code": "romagna",
       "doc_type": "FTV",
@@ -217902,7 +218829,7 @@
           "um": "NR"
         }
       ],
-      "doc_status": "CREATED",
+      "doc_status": "PAID_STATUS",
       "evasion_confirmed": false
     },
     {
@@ -264888,7 +265815,7 @@
       "evasion_confirmed": false
     }
   ],
-  "lastGiobbySyncAt": "2026-12-16T09:01:28.915Z",
+  "lastGiobbySyncAt": "2026-12-16T11:01:30.291Z",
   "warehouseValuations": {
     "GEN-Q-1787935764227::DOC-EM-5189::0": {
       "valuation_key": "GEN-Q-1787935764227::DOC-EM-5189::0",
