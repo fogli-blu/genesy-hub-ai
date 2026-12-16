@@ -3839,6 +3839,284 @@ $('#scad-form')?.addEventListener('submit', async (e) => {
 });
 
 let gstatsCurrentMode = 'overview';
+let gstatsTabSeq = 1;
+const gstatsTabs = [];
+let gstatsActiveTabId = null;
+
+const GSTATS_MULTI_LABELS = {
+  year: 'Anno',
+  execution_year: 'Anno esec.',
+  agent: 'Venditore',
+  zone: 'Zona',
+  material: 'Materiale',
+  contact: 'Origine',
+  job_type: 'Tipo lavoro',
+  status: 'Stato'
+};
+
+function createGstatsTab(customTitle = '') {
+  const id = `gstats-tab-${gstatsTabSeq}`;
+  const num = gstatsTabSeq++;
+  return {
+    id,
+    baseTitle: customTitle || `Ricerca ${num}`,
+    mode: 'overview',
+    multi: {
+      year: [],
+      execution_year: [],
+      agent: [],
+      zone: [],
+      material: [],
+      contact: [],
+      job_type: [],
+      status: []
+    },
+    scalars: {
+      sede: 'romagna',
+      q: '',
+      from: '',
+      to: '',
+      min_eur: '',
+      max_eur: '',
+      groupBy: '',
+      groupBy2: '',
+      decking: false
+    },
+    cachedData: null
+  };
+}
+
+function getActiveGstatsTab() {
+  if (gstatsTabs.length === 0) {
+    const t = createGstatsTab();
+    gstatsTabs.push(t);
+    gstatsActiveTabId = t.id;
+  }
+  let tab = gstatsTabs.find(t => t.id === gstatsActiveTabId);
+  if (!tab) {
+    tab = gstatsTabs[0];
+    gstatsActiveTabId = tab.id;
+  }
+  return tab;
+}
+
+function computeGstatsTabLabel(tab) {
+  const parts = [];
+  if (tab.scalars.sede === 'all') parts.push('PR+BO');
+  else if (tab.scalars.sede === 'bologna') parts.push('BO');
+  for (const field of ['agent', 'zone', 'material', 'contact', 'job_type', 'status', 'year']) {
+    if (tab.multi[field]?.length) {
+      parts.push(tab.multi[field].slice(0, 2).join('+'));
+    }
+  }
+  if (tab.scalars.q) parts.push(`"${tab.scalars.q}"`);
+  if (tab.scalars.min_eur || tab.scalars.max_eur) {
+    parts.push(`${tab.scalars.min_eur || '0'}–${tab.scalars.max_eur || '∞'}€`);
+  }
+  if (parts.length === 0) return tab.baseTitle;
+  const label = parts.slice(0, 3).join(' · ');
+  return label.length > 34 ? `${label.slice(0, 32)}…` : label;
+}
+
+function renderGstatsSearchTabs() {
+  const bar = $('#gstats-search-tabs');
+  if (!bar) return;
+  getActiveGstatsTab();
+  bar.innerHTML = '';
+  for (const tab of gstatsTabs) {
+    const isActive = tab.id === gstatsActiveTabId;
+    const wrap = document.createElement('div');
+    wrap.style.cssText = `display:inline-flex;align-items:center;gap:4px;border-radius:8px;padding:3px 8px;border:1px solid ${isActive ? 'var(--accent, #22c55e)' : 'var(--border, rgba(255,255,255,0.14))'};background:${isActive ? 'rgba(34,197,94,0.14)' : 'rgba(255,255,255,0.03)'};cursor:pointer;font-size:12px`;
+    const btn = document.createElement('span');
+    btn.textContent = computeGstatsTabLabel(tab);
+    btn.style.fontWeight = isActive ? '600' : '400';
+    btn.addEventListener('click', () => switchGstatsTab(tab.id));
+    wrap.appendChild(btn);
+
+    if (gstatsTabs.length > 1) {
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.textContent = '×';
+      closeBtn.title = 'Chiudi questa ricerca';
+      closeBtn.style.cssText = 'background:none;border:none;color:inherit;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;opacity:0.75';
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeGstatsTab(tab.id);
+      });
+      wrap.appendChild(closeBtn);
+    }
+    bar.appendChild(wrap);
+  }
+
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.className = 'btn-ghost';
+  addBtn.style.cssText = 'font-size:12px;padding:4px 10px';
+  addBtn.textContent = '+ Nuova ricerca';
+  addBtn.title = 'Apri una nuova scheda di ricerca mantenendo aperte le precedenti';
+  addBtn.addEventListener('click', () => {
+    saveDomToGstatsTab(getActiveGstatsTab());
+    const newTab = createGstatsTab();
+    gstatsTabs.push(newTab);
+    gstatsActiveTabId = newTab.id;
+    syncDomFromGstatsTab(newTab);
+    loadGenesyStats();
+  });
+  bar.appendChild(addBtn);
+}
+
+function switchGstatsTab(tabId) {
+  if (tabId === gstatsActiveTabId) return;
+  saveDomToGstatsTab(getActiveGstatsTab());
+  gstatsActiveTabId = tabId;
+  const tab = getActiveGstatsTab();
+  syncDomFromGstatsTab(tab);
+  if (tab.cachedData) {
+    renderGenesyStatsResponse(tab.cachedData);
+  } else {
+    loadGenesyStats();
+  }
+}
+
+function closeGstatsTab(tabId) {
+  if (gstatsTabs.length <= 1) return;
+  const idx = gstatsTabs.findIndex(t => t.id === tabId);
+  if (idx === -1) return;
+  gstatsTabs.splice(idx, 1);
+  if (gstatsActiveTabId === tabId) {
+    const next = gstatsTabs[Math.max(0, idx - 1)];
+    gstatsActiveTabId = next.id;
+    syncDomFromGstatsTab(next);
+    if (next.cachedData) {
+      renderGenesyStatsResponse(next.cachedData);
+    } else {
+      loadGenesyStats();
+    }
+  } else {
+    renderGstatsSearchTabs();
+  }
+}
+
+function saveDomToGstatsTab(tab) {
+  if (!tab) return;
+  tab.mode = gstatsCurrentMode || 'overview';
+  tab.scalars = {
+    sede: $('#gstats-sede')?.value || 'romagna',
+    q: String($('#gstats-q')?.value || '').trim(),
+    from: $('#gstats-from')?.value || '',
+    to: $('#gstats-to')?.value || '',
+    min_eur: String($('#gstats-min-eur')?.value || '').trim(),
+    max_eur: String($('#gstats-max-eur')?.value || '').trim(),
+    groupBy: $('#gstats-groupby')?.value || '',
+    groupBy2: $('#gstats-groupby2')?.value || '',
+    decking: Boolean($('#gstats-decking')?.checked)
+  };
+}
+
+function syncDomFromGstatsTab(tab) {
+  if (!tab) return;
+  gstatsCurrentMode = tab.mode || 'overview';
+  document.querySelectorAll('.gstats-mode-btn').forEach(b => {
+    const active = (b.dataset.mode || 'overview') === gstatsCurrentMode;
+    b.classList.toggle('btn-primary', active);
+    b.classList.toggle('btn-ghost', !active);
+  });
+  if ($('#gstats-sede')) $('#gstats-sede').value = tab.scalars.sede || 'romagna';
+  if ($('#gstats-q')) $('#gstats-q').value = tab.scalars.q || '';
+  if ($('#gstats-from')) $('#gstats-from').value = tab.scalars.from || '';
+  if ($('#gstats-to')) $('#gstats-to').value = tab.scalars.to || '';
+  if ($('#gstats-min-eur')) $('#gstats-min-eur').value = tab.scalars.min_eur || '';
+  if ($('#gstats-max-eur')) $('#gstats-max-eur').value = tab.scalars.max_eur || '';
+  if ($('#gstats-groupby')) $('#gstats-groupby').value = tab.scalars.groupBy || '';
+  if ($('#gstats-groupby2')) $('#gstats-groupby2').value = tab.scalars.groupBy2 || '';
+  if ($('#gstats-decking')) $('#gstats-decking').checked = Boolean(tab.scalars.decking);
+  for (const field of Object.keys(GSTATS_MULTI_LABELS)) {
+    const selId = field === 'execution_year' ? '#gstats-execution-year' : field === 'job_type' ? '#gstats-job-type' : `#gstats-${field}`;
+    if ($(selId)) $(selId).value = 'all';
+  }
+  renderGstatsChips();
+  renderGstatsSearchTabs();
+}
+
+function renderGstatsChips() {
+  const box = $('#gstats-active-chips');
+  if (!box) return;
+  const tab = getActiveGstatsTab();
+  box.innerHTML = '';
+
+  const addChip = (label, onRemove) => {
+    const chip = document.createElement('span');
+    chip.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);font-size:11.5px;color:#e0f2fe';
+    chip.innerHTML = `<span>${escapeHtml(label)}</span>`;
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = '×';
+    x.style.cssText = 'background:none;border:none;color:inherit;cursor:pointer;font-size:13px;line-height:1;padding:0 1px';
+    x.addEventListener('click', onRemove);
+    chip.appendChild(x);
+    box.appendChild(chip);
+  };
+
+  for (const [field, label] of Object.entries(GSTATS_MULTI_LABELS)) {
+    const arr = tab.multi[field] || [];
+    for (const val of arr) {
+      addChip(`${label}: ${val}`, () => {
+        tab.multi[field] = tab.multi[field].filter(v => v !== val);
+        loadGenesyStats();
+      });
+    }
+  }
+  if (tab.scalars.sede === 'all') {
+    addChip('Sede: Tutte (PR + BO)', () => {
+      tab.scalars.sede = 'romagna';
+      if ($('#gstats-sede')) $('#gstats-sede').value = 'romagna';
+      loadGenesyStats();
+    });
+  }
+  if (tab.scalars.from || tab.scalars.to) {
+    addChip(`Periodo: ${tab.scalars.from || '...'} → ${tab.scalars.to || '...'}`, () => {
+      tab.scalars.from = '';
+      tab.scalars.to = '';
+      if ($('#gstats-from')) $('#gstats-from').value = '';
+      if ($('#gstats-to')) $('#gstats-to').value = '';
+      loadGenesyStats();
+    });
+  }
+  if (tab.scalars.min_eur || tab.scalars.max_eur) {
+    addChip(`Importo: ${tab.scalars.min_eur || '0'}€ – ${tab.scalars.max_eur || '∞'}€`, () => {
+      tab.scalars.min_eur = '';
+      tab.scalars.max_eur = '';
+      if ($('#gstats-min-eur')) $('#gstats-min-eur').value = '';
+      if ($('#gstats-max-eur')) $('#gstats-max-eur').value = '';
+      loadGenesyStats();
+    });
+  }
+  if (tab.scalars.decking) {
+    addChip('Solo Decking', () => {
+      tab.scalars.decking = false;
+      if ($('#gstats-decking')) $('#gstats-decking').checked = false;
+      loadGenesyStats();
+    });
+  }
+  if (tab.scalars.q) {
+    addChip(`Testo: "${tab.scalars.q}"`, () => {
+      tab.scalars.q = '';
+      if ($('#gstats-q')) $('#gstats-q').value = '';
+      loadGenesyStats();
+    });
+  }
+}
+
+function addGstatsMultiFilter(field, val) {
+  const clean = String(val ?? '').trim();
+  if (!clean || clean === 'all' || clean === 'N/D') return;
+  const tab = getActiveGstatsTab();
+  if (!tab.multi[field]) tab.multi[field] = [];
+  if (!tab.multi[field].includes(clean)) {
+    tab.multi[field].push(clean);
+  }
+  loadGenesyStats();
+}
 
 function gstatsPopulateSelect(el, items, defaultLabel, currentVal) {
   if (!el) return;
@@ -3852,33 +4130,23 @@ function gstatsPopulateSelect(el, items, defaultLabel, currentVal) {
 }
 
 function gstatsBuildQueryParams() {
+  const tab = getActiveGstatsTab();
+  saveDomToGstatsTab(tab);
   const params = new URLSearchParams();
-  params.set('sede', $('#gstats-sede')?.value || 'romagna');
-  params.set('mode', gstatsCurrentMode || 'overview');
-  const year = $('#gstats-year')?.value || 'all';
-  const execYear = $('#gstats-execution-year')?.value || 'all';
-  const from = $('#gstats-from')?.value || '';
-  const to = $('#gstats-to')?.value || '';
-  const agent = $('#gstats-agent')?.value || 'all';
-  const zone = $('#gstats-zone')?.value || 'all';
-  const material = $('#gstats-material')?.value || 'all';
-  const contact = $('#gstats-contact')?.value || 'all';
-  const status = $('#gstats-status')?.value || 'all';
-  const groupBy = $('#gstats-groupby')?.value || '';
-  const decking = $('#gstats-decking')?.checked ? '1' : '';
-  const q = String($('#gstats-q')?.value || '').trim();
-  if (q) params.set('q', q);
-  if (year && year !== 'all') params.set('year', year);
-  if (execYear && execYear !== 'all') params.set('execution_year', execYear);
-  if (from) params.set('from', from);
-  if (to) params.set('to', to);
-  if (agent && agent !== 'all') params.set('agent', agent);
-  if (zone && zone !== 'all') params.set('zone', zone);
-  if (material && material !== 'all') params.set('material', material);
-  if (contact && contact !== 'all') params.set('contact', contact);
-  if (status && status !== 'all') params.set('status', status);
-  if (groupBy) params.set('groupBy', groupBy);
-  if (decking) params.set('decking_only', '1');
+  params.set('sede', tab.scalars.sede || 'romagna');
+  params.set('mode', tab.mode || 'overview');
+  if (tab.scalars.q) params.set('q', tab.scalars.q);
+  if (tab.scalars.from) params.set('from', tab.scalars.from);
+  if (tab.scalars.to) params.set('to', tab.scalars.to);
+  if (tab.scalars.min_eur) params.set('min_eur', tab.scalars.min_eur);
+  if (tab.scalars.max_eur) params.set('max_eur', tab.scalars.max_eur);
+  if (tab.scalars.groupBy) params.set('groupBy', tab.scalars.groupBy);
+  if (tab.scalars.groupBy2) params.set('groupBy2', tab.scalars.groupBy2);
+  if (tab.scalars.decking) params.set('decking_only', '1');
+  for (const field of Object.keys(GSTATS_MULTI_LABELS)) {
+    const arr = tab.multi[field] || [];
+    if (arr.length > 0) params.set(field, arr.join(','));
+  }
   return params;
 }
 
@@ -3898,6 +4166,8 @@ const GSTATS_DIM_LABELS = {
   material: 'Materiale',
   contact: 'Origine Contatto',
   month: 'Mese',
+  year: 'Anno',
+  sede: 'Sede',
   job_type: 'Tipo Lavoro',
   status: 'Stato',
   agent_month: 'Venditore × Mese',
@@ -4795,6 +5065,10 @@ initGstatsDomTableSorting();
 initGstatsPerTableCharts();
 
 async function loadGenesyStats() {
+  const tab = getActiveGstatsTab();
+  renderGstatsChips();
+  renderGstatsSearchTabs();
+
   if (gstatsCurrentMode === 'assistente_chiusura') {
     if ($('#gstats-concorrenza-panel')) $('#gstats-concorrenza-panel').classList.add('hidden');
     if ($('#gstats-charts-panel')) $('#gstats-charts-panel').classList.add('hidden');
@@ -4816,135 +5090,149 @@ async function loadGenesyStats() {
       $('#gstats-summary').innerHTML = `<div class="error-msg">${escapeHtml(d.error || 'Errore')}</div>`;
       return;
     }
-
-    const f = d.facets || {};
-    gstatsPopulateSelect($('#gstats-year'), f.years, 'Tutti gli anni', $('#gstats-year')?.value);
-    gstatsPopulateSelect($('#gstats-execution-year'), f.execution_years, 'Anno esec.: Tutti', $('#gstats-execution-year')?.value);
-    gstatsPopulateSelect($('#gstats-agent'), f.agents, 'Tutti i venditori', $('#gstats-agent')?.value);
-    gstatsPopulateSelect($('#gstats-zone'), f.zones, 'Tutte le zone', $('#gstats-zone')?.value);
-    gstatsPopulateSelect($('#gstats-material'), f.materials, 'Tutti i materiali', $('#gstats-material')?.value);
-    gstatsPopulateSelect($('#gstats-contact'), f.contacts, 'Tutte le origini', $('#gstats-contact')?.value);
-
-    const s = d.summary || {};
-    $('#gstats-summary').innerHTML = `
-      <div class="sum-card"><div class="sum-label">Preventivi (n)</div><div class="sum-val">${s.fatti_n || 0}</div></div>
-      <div class="sum-card"><div class="sum-label">Preventivato €</div><div class="sum-val">${fmtEur(s.fatti_eur)}</div></div>
-      <div class="sum-card"><div class="sum-label">Chiusi (n / €)</div><div class="sum-val badge-ok">${s.chiusi_n || 0} · ${fmtEur(s.chiusi_eur)}</div></div>
-      <div class="sum-card"><div class="sum-label">Aperti (n / €)</div><div class="sum-val">${s.aperti_n || 0} · ${fmtEur(s.aperti_eur)}</div></div>
-      <div class="sum-card"><div class="sum-label">Persi (n / €)</div><div class="sum-val neg">${s.persi_n || 0} · ${fmtEur(s.persi_eur)}</div></div>
-      <div class="sum-card"><div class="sum-label">Conv. % (n / €)</div><div class="sum-val">${s.conv_n_pct || 0}% / ${s.conv_eur_pct || 0}%</div></div>
-      <div class="sum-card"><div class="sum-label">Ticket Medio Chiuso</div><div class="sum-val">${fmtEur(s.ticket_medio_chiuso)}</div></div>
-    `;
-
-    const af = d.applied_filters || {};
-    const statusLabels = { chiuso: 'Chiusi', sold: 'Chiusi', aperto: 'Aperti', open: 'Aperti', perso: 'Persi', lost: 'Persi' };
-    const activeFilterParts = [];
-    if (af.agent && af.agent !== 'all') activeFilterParts.push(`Venditore: ${af.agent}`);
-    if (af.zone && af.zone !== 'all') activeFilterParts.push(`Zona: ${af.zone}`);
-    if (af.material && af.material !== 'all') activeFilterParts.push(`Materiale: ${af.material}`);
-    if (af.contact && af.contact !== 'all') activeFilterParts.push(`Origine: ${af.contact}`);
-    if (af.year && af.year !== 'all') activeFilterParts.push(`Anno: ${af.year}`);
-    if (af.execution_year && af.execution_year !== 'all') activeFilterParts.push(`Anno esec.: ${af.execution_year}`);
-    if (af.from || af.to) activeFilterParts.push(`Periodo: ${af.from || '...'} → ${af.to || '...'}`);
-    if (af.status && af.status !== 'all') activeFilterParts.push(`Stato: ${statusLabels[af.status] || af.status}`);
-    if (af.decking_only) activeFilterParts.push('Solo Decking');
-    if (af.q) activeFilterParts.push(`Ricerca: "${af.q}"`);
-    const filtersSuffix = activeFilterParts.length > 0 ? ` — ${activeFilterParts.join(' · ')}` : '';
-
-    const infoEl = $('#gstats-active-info');
-    if (infoEl) {
-      infoEl.textContent = `${GSTATS_MODE_TITLES[d.mode] || d.mode} · Raggruppamento: ${GSTATS_DIM_LABELS[d.group_by] || d.group_by} · Preventivi filtrati: ${d.quotes_count || 0} · Ambito: ${d.scope || ''}${activeFilterParts.length > 0 ? ` · Filtri: ${activeFilterParts.join(', ')}` : ''}`;
-    }
-
-    const titleEl = $('#gstats-primary-title');
-    if (titleEl) titleEl.textContent = `${GSTATS_MODE_TITLES[d.mode] || 'Dettaglio Report'} — per ${GSTATS_DIM_LABELS[d.group_by] || d.group_by}${filtersSuffix}`;
-    const colEl = $('#gstats-primary-col');
-    if (colEl) {
-      colEl.dataset.baseLabel = GSTATS_DIM_LABELS[d.group_by] || 'Voce';
-      colEl.textContent = colEl.dataset.baseLabel;
-    }
-
-    gstatsPrimaryState = { rows: Array.isArray(d.rows) ? d.rows : [], summary: s };
-    renderGstatsPrimaryTable();
-
-    const ovPanels = $('#gstats-overview-panels');
-    if (ovPanels) ovPanels.style.display = d.mode === 'overview' ? '' : 'none';
-
-    const b = d.breakdowns || {};
-    const monthsCard = $('#gstats-chart-months-card');
-    if (monthsCard) monthsCard.classList.toggle('hidden', !(b.by_month && b.by_month.length));
-    const mixRow = $('#gstats-chart-mix-row');
-    if (mixRow) mixRow.classList.toggle('hidden', d.mode !== 'overview');
-    const chartTitleEl = $('#gstats-chart-primary-title');
-    if (chartTitleEl) chartTitleEl.textContent = `📊 ${GSTATS_MODE_TITLES[d.mode] || 'Confronto Report'} — per ${GSTATS_DIM_LABELS[d.group_by] || d.group_by}`;
-    renderGstatsMonthlyChart(b.by_month || []);
-    if (d.mode === 'overview') {
-      renderGstatsDonutChart($('#gstats-chart-materials'), b.by_material || []);
-      renderGstatsDonutChart($('#gstats-chart-contacts'), b.by_contact || []);
-    }
-    if ($('#gstats-agents')) {
-      $('#gstats-agents').innerHTML = (b.by_agent || []).map(a => `
-        <tr>
-          <td><strong>${escapeHtml(a.label)}</strong></td>
-          <td>${a.fatti_n}</td>
-          <td>${a.chiusi_n}</td>
-          <td>${a.persi_n}</td>
-          <td>${a.conv_n_pct}% / ${a.conv_eur_pct}%</td>
-          <td>${fmtEur(a.chiusi_eur)}</td>
-        </tr>
-      `).join('');
-    }
-    if ($('#gstats-months')) {
-      $('#gstats-months').innerHTML = (b.by_month || []).slice(0, 12).map(m => `
-        <tr>
-          <td><code>${escapeHtml(m.label)}</code></td>
-          <td>${m.fatti_n}</td>
-          <td>${m.chiusi_n}</td>
-          <td>${fmtEur(m.fatti_eur)}</td>
-          <td>${fmtEur(m.chiusi_eur)}</td>
-          <td>${m.conv_eur_pct}%</td>
-        </tr>
-      `).join('');
-    }
-    if ($('#gstats-zones')) {
-      $('#gstats-zones').innerHTML = (b.by_zone || []).slice(0, 20).map(z => `
-        <tr>
-          <td>${escapeHtml(z.label)}</td>
-          <td>${z.fatti_n}</td>
-          <td>${z.chiusi_n}</td>
-          <td>${z.persi_n}</td>
-          <td>${fmtEur(z.chiusi_eur)}</td>
-        </tr>
-      `).join('');
-    }
-    if ($('#gstats-materials')) {
-      $('#gstats-materials').innerHTML = (b.by_material || []).map(m => `
-        <tr>
-          <td>${escapeHtml(m.label)}</td>
-          <td>${m.fatti_n}</td>
-          <td>${m.chiusi_n}</td>
-          <td>${fmtEur(m.chiusi_eur)}</td>
-          <td>${m.quota_chiuso_pct}%</td>
-        </tr>
-      `).join('');
-    }
-    if ($('#gstats-contacts')) {
-      $('#gstats-contacts').innerHTML = (b.by_contact || []).map(c => `
-        <tr>
-          <td>${escapeHtml(c.label)}</td>
-          <td>${c.fatti_n}</td>
-          <td>${c.chiusi_n}</td>
-          <td>${c.persi_n}</td>
-          <td>${fmtEur(c.fatti_eur)}</td>
-          <td>${fmtEur(c.chiusi_eur)}</td>
-          <td>${c.conv_eur_pct}%</td>
-        </tr>
-      `).join('');
-    }
-    reapplyGstatsDomTableSorts();
+    tab.cachedData = d;
+    renderGenesyStatsResponse(d);
   } catch (err) {
     $('#gstats-summary').innerHTML = `<div class="error-msg">${escapeHtml(err.message)}</div>`;
   }
+}
+
+function renderGenesyStatsResponse(d) {
+  renderGstatsChips();
+  renderGstatsSearchTabs();
+  const f = d.facets || {};
+  gstatsPopulateSelect($('#gstats-year'), f.years, '+ Aggiungi anno', 'all');
+  gstatsPopulateSelect($('#gstats-execution-year'), f.execution_years, '+ Anno esec.', 'all');
+  gstatsPopulateSelect($('#gstats-agent'), f.agents, '+ Aggiungi venditore', 'all');
+  gstatsPopulateSelect($('#gstats-zone'), f.zones, '+ Aggiungi zona', 'all');
+  gstatsPopulateSelect($('#gstats-material'), f.materials, '+ Aggiungi materiale', 'all');
+  gstatsPopulateSelect($('#gstats-contact'), f.contacts, '+ Aggiungi origine', 'all');
+  gstatsPopulateSelect($('#gstats-job-type'), f.job_types, '+ Aggiungi tipo lavoro', 'all');
+
+  const s = d.summary || {};
+  $('#gstats-summary').innerHTML = `
+    <div class="sum-card"><div class="sum-label">Preventivi (n)</div><div class="sum-val">${s.fatti_n || 0}</div></div>
+    <div class="sum-card"><div class="sum-label">Preventivato €</div><div class="sum-val">${fmtEur(s.fatti_eur)}</div></div>
+    <div class="sum-card"><div class="sum-label">Chiusi (n / €)</div><div class="sum-val badge-ok">${s.chiusi_n || 0} · ${fmtEur(s.chiusi_eur)}</div></div>
+    <div class="sum-card"><div class="sum-label">Aperti (n / €)</div><div class="sum-val">${s.aperti_n || 0} · ${fmtEur(s.aperti_eur)}</div></div>
+    <div class="sum-card"><div class="sum-label">Persi (n / €)</div><div class="sum-val neg">${s.persi_n || 0} · ${fmtEur(s.persi_eur)}</div></div>
+    <div class="sum-card"><div class="sum-label">Conv. % (n / €)</div><div class="sum-val">${s.conv_n_pct || 0}% / ${s.conv_eur_pct || 0}%</div></div>
+    <div class="sum-card"><div class="sum-label">Ticket Medio Chiuso</div><div class="sum-val">${fmtEur(s.ticket_medio_chiuso)}</div></div>
+  `;
+
+  const af = d.applied_filters || {};
+  const statusLabels = { chiuso: 'Chiusi', sold: 'Chiusi', aperto: 'Aperti', open: 'Aperti', perso: 'Persi', lost: 'Persi' };
+  const activeFilterParts = [];
+  if (af.agent && af.agent !== 'all') activeFilterParts.push(`Venditore: ${af.agent}`);
+  if (af.zone && af.zone !== 'all') activeFilterParts.push(`Zona: ${af.zone}`);
+  if (af.material && af.material !== 'all') activeFilterParts.push(`Materiale: ${af.material}`);
+  if (af.contact && af.contact !== 'all') activeFilterParts.push(`Origine: ${af.contact}`);
+  if (af.job_type && af.job_type !== 'all') activeFilterParts.push(`Tipo: ${af.job_type}`);
+  if (af.year && af.year !== 'all') activeFilterParts.push(`Anno: ${af.year}`);
+  if (af.execution_year && af.execution_year !== 'all') activeFilterParts.push(`Anno esec.: ${af.execution_year}`);
+  if (af.from || af.to) activeFilterParts.push(`Periodo: ${af.from || '...'} → ${af.to || '...'}`);
+  if (af.min_eur !== null && af.min_eur !== undefined || af.max_eur !== null && af.max_eur !== undefined) {
+    activeFilterParts.push(`Importo: ${af.min_eur ?? '0'}–${af.max_eur ?? '∞'}€`);
+  }
+  if (af.status && af.status !== 'all') activeFilterParts.push(`Stato: ${statusLabels[af.status] || af.status}`);
+  if (af.decking_only) activeFilterParts.push('Solo Decking');
+  if (af.q) activeFilterParts.push(`Ricerca: "${af.q}"`);
+  const filtersSuffix = activeFilterParts.length > 0 ? ` — ${activeFilterParts.join(' · ')}` : '';
+  const dimTitle = d.group_by_2 && d.group_by_2 !== d.group_by
+    ? `${GSTATS_DIM_LABELS[d.group_by] || d.group_by} × ${GSTATS_DIM_LABELS[d.group_by_2] || d.group_by_2}`
+    : (GSTATS_DIM_LABELS[d.group_by] || d.group_by);
+
+  const infoEl = $('#gstats-active-info');
+  if (infoEl) {
+    infoEl.textContent = `${GSTATS_MODE_TITLES[d.mode] || d.mode} · Raggruppamento: ${dimTitle} · Preventivi filtrati: ${d.quotes_count || 0} · Ambito: ${d.scope || ''}${activeFilterParts.length > 0 ? ` · Filtri: ${activeFilterParts.join(', ')}` : ''}`;
+  }
+
+  const titleEl = $('#gstats-primary-title');
+  if (titleEl) titleEl.textContent = `${GSTATS_MODE_TITLES[d.mode] || 'Dettaglio Report'} — per ${dimTitle}${filtersSuffix}`;
+  const colEl = $('#gstats-primary-col');
+  if (colEl) {
+    colEl.dataset.baseLabel = dimTitle || 'Voce';
+    colEl.textContent = colEl.dataset.baseLabel;
+  }
+
+  gstatsPrimaryState = { rows: Array.isArray(d.rows) ? d.rows : [], summary: s };
+  renderGstatsPrimaryTable();
+
+  const ovPanels = $('#gstats-overview-panels');
+  if (ovPanels) ovPanels.style.display = d.mode === 'overview' ? '' : 'none';
+
+  const b = d.breakdowns || {};
+  const monthsCard = $('#gstats-chart-months-card');
+  if (monthsCard) monthsCard.classList.toggle('hidden', !(b.by_month && b.by_month.length));
+  const mixRow = $('#gstats-chart-mix-row');
+  if (mixRow) mixRow.classList.toggle('hidden', d.mode !== 'overview');
+  const chartTitleEl = $('#gstats-chart-primary-title');
+  if (chartTitleEl) chartTitleEl.textContent = `📊 ${GSTATS_MODE_TITLES[d.mode] || 'Confronto Report'} — per ${dimTitle}`;
+  renderGstatsMonthlyChart(b.by_month || []);
+  if (d.mode === 'overview') {
+    renderGstatsDonutChart($('#gstats-chart-materials'), b.by_material || []);
+    renderGstatsDonutChart($('#gstats-chart-contacts'), b.by_contact || []);
+  }
+  if ($('#gstats-agents')) {
+    $('#gstats-agents').innerHTML = (b.by_agent || []).map(a => `
+      <tr data-gstats-dim="agent" data-gstats-val="${escapeHtml(a.key)}" style="cursor:pointer" title="Clicca per filtrare su questo venditore">
+        <td><strong>${escapeHtml(a.label)}</strong></td>
+        <td>${a.fatti_n}</td>
+        <td>${a.chiusi_n}</td>
+        <td>${a.persi_n}</td>
+        <td>${a.conv_n_pct}% / ${a.conv_eur_pct}%</td>
+        <td>${fmtEur(a.chiusi_eur)}</td>
+      </tr>
+    `).join('');
+  }
+  if ($('#gstats-months')) {
+    $('#gstats-months').innerHTML = (b.by_month || []).slice(0, 12).map(m => `
+      <tr>
+        <td><code>${escapeHtml(m.label)}</code></td>
+        <td>${m.fatti_n}</td>
+        <td>${m.chiusi_n}</td>
+        <td>${fmtEur(m.fatti_eur)}</td>
+        <td>${fmtEur(m.chiusi_eur)}</td>
+        <td>${m.conv_eur_pct}%</td>
+      </tr>
+    `).join('');
+  }
+  if ($('#gstats-zones')) {
+    $('#gstats-zones').innerHTML = (b.by_zone || []).slice(0, 20).map(z => `
+      <tr data-gstats-dim="zone" data-gstats-val="${escapeHtml(z.key)}" style="cursor:pointer" title="Clicca per filtrare su questa zona">
+        <td>${escapeHtml(z.label)}</td>
+        <td>${z.fatti_n}</td>
+        <td>${z.chiusi_n}</td>
+        <td>${z.persi_n}</td>
+        <td>${fmtEur(z.chiusi_eur)}</td>
+      </tr>
+    `).join('');
+  }
+  if ($('#gstats-materials')) {
+    $('#gstats-materials').innerHTML = (b.by_material || []).map(m => `
+      <tr data-gstats-dim="material" data-gstats-val="${escapeHtml(m.key)}" style="cursor:pointer" title="Clicca per filtrare su questo materiale">
+        <td>${escapeHtml(m.label)}</td>
+        <td>${m.fatti_n}</td>
+        <td>${m.chiusi_n}</td>
+        <td>${fmtEur(m.chiusi_eur)}</td>
+        <td>${m.quota_chiuso_pct}%</td>
+      </tr>
+    `).join('');
+  }
+  if ($('#gstats-contacts')) {
+    $('#gstats-contacts').innerHTML = (b.by_contact || []).map(c => `
+      <tr data-gstats-dim="contact" data-gstats-val="${escapeHtml(c.key)}" style="cursor:pointer" title="Clicca per filtrare su questa origine">
+        <td>${escapeHtml(c.label)}</td>
+        <td>${c.fatti_n}</td>
+        <td>${c.chiusi_n}</td>
+        <td>${c.persi_n}</td>
+        <td>${fmtEur(c.fatti_eur)}</td>
+        <td>${fmtEur(c.chiusi_eur)}</td>
+        <td>${c.conv_eur_pct}%</td>
+      </tr>
+    `).join('');
+  }
+  reapplyGstatsDomTableSorts();
 }
 
 document.querySelectorAll('.gstats-mode-btn').forEach(btn => {
@@ -4962,29 +5250,56 @@ document.querySelectorAll('.gstats-mode-btn').forEach(btn => {
 $('#gstats-refresh')?.addEventListener('click', loadGenesyStats);
 $('#gstats-q')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadGenesyStats(); });
 $('#gstats-sede')?.addEventListener('change', loadGenesyStats);
-$('#gstats-year')?.addEventListener('change', loadGenesyStats);
-$('#gstats-execution-year')?.addEventListener('change', loadGenesyStats);
-$('#gstats-agent')?.addEventListener('change', loadGenesyStats);
-$('#gstats-zone')?.addEventListener('change', loadGenesyStats);
-$('#gstats-material')?.addEventListener('change', loadGenesyStats);
-$('#gstats-contact')?.addEventListener('change', loadGenesyStats);
-$('#gstats-status')?.addEventListener('change', loadGenesyStats);
 $('#gstats-groupby')?.addEventListener('change', loadGenesyStats);
+$('#gstats-groupby2')?.addEventListener('change', loadGenesyStats);
 $('#gstats-decking')?.addEventListener('change', loadGenesyStats);
+$('#gstats-min-eur')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadGenesyStats(); });
+$('#gstats-max-eur')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadGenesyStats(); });
+
+[
+  ['#gstats-year', 'year'],
+  ['#gstats-execution-year', 'execution_year'],
+  ['#gstats-agent', 'agent'],
+  ['#gstats-zone', 'zone'],
+  ['#gstats-material', 'material'],
+  ['#gstats-contact', 'contact'],
+  ['#gstats-job-type', 'job_type'],
+  ['#gstats-status', 'status']
+].forEach(([selId, field]) => {
+  $(selId)?.addEventListener('change', (e) => {
+    const val = e.target.value;
+    const tab = getActiveGstatsTab();
+    if (val === 'all') {
+      tab.multi[field] = [];
+      loadGenesyStats();
+    } else {
+      e.target.value = 'all';
+      addGstatsMultiFilter(field, val);
+    }
+  });
+});
+
+$('#view-genesy-stats')?.addEventListener('click', (e) => {
+  const tr = e.target.closest('tr[data-gstats-dim][data-gstats-val]');
+  if (!tr) return;
+  addGstatsMultiFilter(tr.dataset.gstatsDim, tr.dataset.gstatsVal);
+});
 
 $('#gstats-reset')?.addEventListener('click', () => {
-  if ($('#gstats-year')) $('#gstats-year').value = 'all';
-  if ($('#gstats-execution-year')) $('#gstats-execution-year').value = 'all';
-  if ($('#gstats-from')) $('#gstats-from').value = '';
-  if ($('#gstats-to')) $('#gstats-to').value = '';
-  if ($('#gstats-agent')) $('#gstats-agent').value = 'all';
-  if ($('#gstats-zone')) $('#gstats-zone').value = 'all';
-  if ($('#gstats-material')) $('#gstats-material').value = 'all';
-  if ($('#gstats-contact')) $('#gstats-contact').value = 'all';
-  if ($('#gstats-status')) $('#gstats-status').value = 'all';
-  if ($('#gstats-groupby')) $('#gstats-groupby').value = '';
-  if ($('#gstats-decking')) $('#gstats-decking').checked = false;
-  if ($('#gstats-q')) $('#gstats-q').value = '';
+  const tab = getActiveGstatsTab();
+  for (const field of Object.keys(tab.multi)) tab.multi[field] = [];
+  tab.scalars = {
+    sede: 'romagna',
+    q: '',
+    from: '',
+    to: '',
+    min_eur: '',
+    max_eur: '',
+    groupBy: '',
+    groupBy2: '',
+    decking: false
+  };
+  syncDomFromGstatsTab(tab);
   loadGenesyStats();
 });
 

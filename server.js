@@ -1988,6 +1988,7 @@ const server = http.createServer(async (req, res) => {
           sede: parsedUrl.searchParams.get('sede') || 'romagna',
           mode: parsedUrl.searchParams.get('mode') || 'overview',
           groupBy: parsedUrl.searchParams.get('groupBy') || '',
+          groupBy2: parsedUrl.searchParams.get('groupBy2') || '',
           year: parsedUrl.searchParams.get('year') || 'all',
           execution_year: parsedUrl.searchParams.get('execution_year') || 'all',
           from: parsedUrl.searchParams.get('from') || '',
@@ -1998,6 +1999,8 @@ const server = http.createServer(async (req, res) => {
           contact: parsedUrl.searchParams.get('contact') || 'all',
           job_type: parsedUrl.searchParams.get('job_type') || 'all',
           status: parsedUrl.searchParams.get('status') || 'all',
+          min_eur: parsedUrl.searchParams.get('min_eur') || '',
+          max_eur: parsedUrl.searchParams.get('max_eur') || '',
           sortBy: parsedUrl.searchParams.get('sortBy') || 'chiusi_eur',
           decking_only: parsedUrl.searchParams.get('decking_only') || '',
           q: parsedUrl.searchParams.get('q') || ''
@@ -2010,6 +2013,7 @@ const server = http.createServer(async (req, res) => {
           sede: parsedUrl.searchParams.get('sede') || 'romagna',
           mode: parsedUrl.searchParams.get('mode') || 'overview',
           groupBy: parsedUrl.searchParams.get('groupBy') || '',
+          groupBy2: parsedUrl.searchParams.get('groupBy2') || '',
           year: parsedUrl.searchParams.get('year') || 'all',
           execution_year: parsedUrl.searchParams.get('execution_year') || 'all',
           from: parsedUrl.searchParams.get('from') || '',
@@ -2020,6 +2024,8 @@ const server = http.createServer(async (req, res) => {
           contact: parsedUrl.searchParams.get('contact') || 'all',
           job_type: parsedUrl.searchParams.get('job_type') || 'all',
           status: parsedUrl.searchParams.get('status') || 'all',
+          min_eur: parsedUrl.searchParams.get('min_eur') || '',
+          max_eur: parsedUrl.searchParams.get('max_eur') || '',
           sortBy: parsedUrl.searchParams.get('sortBy') || 'chiusi_eur',
           decking_only: parsedUrl.searchParams.get('decking_only') || '',
           q: parsedUrl.searchParams.get('q') || ''

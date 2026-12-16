@@ -355,6 +355,7 @@
 
     <!-- VIEW: STATISTICHE GENESY -->
     <section id="view-genesy-stats" class="pillar-view hidden">
+      <div class="toolbar" style="flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center" id="gstats-search-tabs"></div>
       <div class="toolbar" style="flex-wrap:wrap;gap:6px;margin-bottom:8px" id="gstats-mode-tabs">
         <button type="button" class="btn-primary gstats-mode-btn" data-mode="overview">📊 Riepilogo Genesy</button>
         <button type="button" class="btn-ghost gstats-mode-btn" data-mode="bdgt_zona">📍 Bdgt per Zona</button>
@@ -366,9 +367,10 @@
       </div>
       <div class="toolbar" style="flex-wrap:wrap;gap:8px">
         <input id="gstats-q" type="search" placeholder="Cerca cliente, codice, zona, materiale..." style="min-width:210px;max-width:260px" title="Ricerca testuale libera" />
-        <select id="gstats-sede" style="max-width:145px">
+        <select id="gstats-sede" style="max-width:170px">
           <option value="romagna">Sede Romagna</option>
           <option value="bologna">Sede Bologna</option>
+          <option value="all">Tutte le sedi (PR + BO)</option>
         </select>
         <select id="gstats-year" style="max-width:110px" title="Anno data preventivo">
           <option value="all">Tutti gli anni</option>
@@ -390,25 +392,44 @@
         <select id="gstats-contact" style="max-width:170px" title="Origine contatto">
           <option value="all">Tutte le origini</option>
         </select>
+        <select id="gstats-job-type" style="max-width:165px" title="Tipo lavoro">
+          <option value="all">Tutti i tipi lavoro</option>
+        </select>
         <select id="gstats-status" style="max-width:130px" title="Stato">
           <option value="all">Tutti gli stati</option>
           <option value="chiuso">Chiusi / Venduti</option>
           <option value="aperto">Aperti</option>
           <option value="perso">Persi</option>
         </select>
-        <select id="gstats-groupby" style="max-width:185px" title="Raggruppa per">
-          <option value="">Raggruppa: Automatico</option>
+        <input id="gstats-min-eur" type="number" step="100" placeholder="Min €" style="max-width:95px" title="Importo minimo (€)" />
+        <input id="gstats-max-eur" type="number" step="100" placeholder="Max €" style="max-width:95px" title="Importo massimo (€)" />
+        <select id="gstats-groupby" style="max-width:175px" title="Raggruppa per (Riga)">
+          <option value="">Riga: Automatico</option>
           <option value="agent">Venditore</option>
           <option value="zone">Comune / Zona</option>
           <option value="material">Materiale</option>
           <option value="contact">Origine Contatto</option>
-          <option value="month">Mese</option>
           <option value="job_type">Tipo Lavoro</option>
           <option value="status">Stato Dettagliato</option>
+          <option value="sede">Sede</option>
+          <option value="month">Mese</option>
+          <option value="year">Anno</option>
           <option value="agent_month">Venditore × Mese</option>
           <option value="zone_month">Zona × Mese</option>
           <option value="material_agent">Materiale × Venditore</option>
           <option value="contact_agent">Contatto × Venditore</option>
+        </select>
+        <select id="gstats-groupby2" style="max-width:165px" title="Incrocia con seconda dimensione">
+          <option value="">× Incrocia: Nessuna</option>
+          <option value="agent">× Venditore</option>
+          <option value="zone">× Comune / Zona</option>
+          <option value="material">× Materiale</option>
+          <option value="contact">× Origine Contatto</option>
+          <option value="job_type">× Tipo Lavoro</option>
+          <option value="status">× Stato</option>
+          <option value="sede">× Sede</option>
+          <option value="month">× Mese</option>
+          <option value="year">× Anno</option>
         </select>
         <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer">
           <input type="checkbox" id="gstats-decking" /> Solo Decking
@@ -419,7 +440,8 @@
         <button id="gstats-print" class="btn-ghost" type="button" title="Stampa solo le tabelle con la spunta">🖨️ Stampa selezionate</button>
         <button id="gstats-ai-analysis" class="btn-primary" type="button" title="Invia i filtri correnti all'Assistente AI per un'analisi concettuale con consigli operativi">🤖 Analisi AI</button>
       </div>
-      <div id="gstats-active-info" class="muted-small" style="margin:6px 0 8px 0"></div>
+      <div id="gstats-active-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px 0"></div>
+      <div id="gstats-active-info" class="muted-small" style="margin:4px 0 8px 0"></div>
       <div id="gstats-summary" class="summary-cards"></div>
 
       <div id="gstats-primary-card" class="card gstats-printable-card" style="margin-top:12px">
