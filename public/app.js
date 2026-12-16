@@ -8317,6 +8317,8 @@ async function loadCicloCommessa(queryOverride) {
     if (headEl) headEl.innerHTML = '';
     gridEl.innerHTML = '<div class="muted-small">Seleziona una commessa qui sopra o cercala per nome cliente / codice per vedere tutte le 6 fasi dal preventivo all’ultimo pagamento.</div>';
   } else {
+    if (suggEl) suggEl.innerHTML = '';
+    if (headEl) headEl.innerHTML = '';
     gridEl.innerHTML = '<div class="muted-small">Ricerca ciclo completo su Scheda di cantiere, Genesy, Giobby e Cantieri...</div>';
   }
 
