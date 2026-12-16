@@ -5443,12 +5443,21 @@ function buildGstatsAiPrompt(userQuestion, includeSnapshot = false) {
   if (tab.scalars.q) filters.push(`q="${tab.scalars.q}"`);
 
   if (!includeSnapshot) {
+    const isFollowUp = Array.isArray(tab.aiHistory) && tab.aiHistory.length > 0;
+    if (isFollowUp) {
+      return `Domanda di approfondimento sulla tua risposta precedente (filtri scheda: ${filters.join('; ')}).
+ISTRUZIONE:
+- Se l'utente chiede di analizzare, riassumere, confrontare o commentare i risultati già mostrati nella risposta precedente (es. "esegui analisi"), rispondi direttamente analizzando quei dati (importi, agenti, timeline, rischi/opportunità) SENZA ripetere la tabella grezza né richiamare lo stesso tool.
+- Richiama un tool solo se l'utente chiede dati nuovi non presenti nella risposta precedente.
+
+Richiesta utente: ${userQuestion}`;
+    }
     return `Sei nell'area Statistiche Genesy (filtri attivi nella scheda: ${filters.join('; ')}).
 ISTRUZIONE OBBLIGATORIA:
 1. Rispondi SOLO ed ESCLUSIVAMENTE alla domanda specifica dell'utente in modo diretto e preciso.
-2. NON generare un'analisi generale dei KPI, punti di forza o criticità se l'utente non l'ha chiesta.
-3. Per elencare singoli preventivi (es. chiusi/aperti, per anno esecuzione, cliente, ecc.) CHIAMA SEMPRE il tool search_preventivi_genesy (es. con status="Chiuso", execution_year="2027", sede="${tab.scalars.sede || 'romagna'}").
-4. Per conteggi, somme o incroci aggregati CHIAMA SEMPRE il tool get_reportistica_budget con i parametri richiesti.
+2. NON generare un'analisi generale dei KPI se l'utente non l'ha chiesta.
+3. Per elencare singoli preventivi (es. chiusi/aperti, per anno esecuzione, cliente, ecc.) CHIAMA il tool search_preventivi_genesy (es. con status="Chiuso", execution_year="2027", sede="${tab.scalars.sede || 'romagna'}").
+4. Per conteggi, somme o incroci aggregati CHIAMA il tool get_reportistica_budget con i parametri richiesti.
 
 Domanda utente: ${userQuestion}`;
   }
