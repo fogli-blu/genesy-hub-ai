@@ -1174,6 +1174,7 @@ function switchView(view) {
   $('#view-ai').classList.toggle('hidden', view !== 'ai');
   $('#view-marginalita').classList.toggle('hidden', view !== 'marginalita');
   $('#view-genesy-stats').classList.toggle('hidden', view !== 'genesy-stats');
+  $('#kpi-bar')?.classList.toggle('hidden', view === 'genesy-stats');
   $('#view-gestione-commesse')?.classList.toggle('hidden', view !== 'gestione-commesse');
   $('#view-calendario-pose').classList.toggle('hidden', view !== 'calendario-pose');
   $('#view-rapportini').classList.toggle('hidden', view !== 'rapportini');
