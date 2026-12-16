@@ -3855,13 +3855,14 @@ const GSTATS_MULTI_LABELS = {
   status: 'Stato'
 };
 
-function createGstatsTab(customTitle = '') {
+function createGstatsTab(customTitle = '', startEmpty = false) {
   const id = `gstats-tab-${gstatsTabSeq}`;
   const num = gstatsTabSeq++;
   return {
     id,
     baseTitle: customTitle || `Ricerca ${num}`,
     mode: 'overview',
+    hasSearched: !startEmpty,
     multi: {
       year: [],
       execution_year: [],
@@ -3959,13 +3960,24 @@ function renderGstatsSearchTabs() {
   addBtn.title = 'Apri una nuova scheda di ricerca mantenendo aperte le precedenti';
   addBtn.addEventListener('click', () => {
     saveDomToGstatsTab(getActiveGstatsTab());
-    const newTab = createGstatsTab();
+    const newTab = createGstatsTab('', true);
     gstatsTabs.push(newTab);
     gstatsActiveTabId = newTab.id;
     syncDomFromGstatsTab(newTab);
-    loadGenesyStats();
+    clearGstatsResultsDom('Nuova ricerca pronta: imposta uno o più filtri (oppure usa ✨ Chiedi AI) e clicca Applica.');
   });
   bar.appendChild(addBtn);
+}
+
+function clearGstatsResultsDom(message = 'Imposta uno o più filtri e clicca Applica per visualizzare i dati.') {
+  if ($('#gstats-summary')) $('#gstats-summary').innerHTML = `<div class="muted-small">${escapeHtml(message)}</div>`;
+  if ($('#gstats-active-info')) $('#gstats-active-info').textContent = '';
+  if ($('#gstats-primary-card')) $('#gstats-primary-card').classList.add('hidden');
+  if ($('#gstats-overview-panels')) $('#gstats-overview-panels').style.display = 'none';
+  if ($('#gstats-charts-panel')) $('#gstats-charts-panel').classList.add('hidden');
+  if ($('#gstats-quotes-detail-card')) $('#gstats-quotes-detail-card').classList.add('hidden');
+  if ($('#gstats-chiusura-panel')) $('#gstats-chiusura-panel').classList.add('hidden');
+  if ($('#gstats-concorrenza-panel')) $('#gstats-concorrenza-panel').classList.add('hidden');
 }
 
 function switchGstatsTab(tabId) {
@@ -3976,6 +3988,8 @@ function switchGstatsTab(tabId) {
   syncDomFromGstatsTab(tab);
   if (tab.cachedData) {
     renderGenesyStatsResponse(tab.cachedData);
+  } else if (!tab.hasSearched) {
+    clearGstatsResultsDom('Nuova ricerca pronta: imposta uno o più filtri (oppure usa ✨ Chiedi AI) e clicca Applica.');
   } else {
     loadGenesyStats();
   }
@@ -3992,6 +4006,8 @@ function closeGstatsTab(tabId) {
     syncDomFromGstatsTab(next);
     if (next.cachedData) {
       renderGenesyStatsResponse(next.cachedData);
+    } else if (!next.hasSearched) {
+      clearGstatsResultsDom('Nuova ricerca pronta: imposta uno o più filtri (oppure usa ✨ Chiedi AI) e clicca Applica.');
     } else {
       loadGenesyStats();
     }
@@ -5080,6 +5096,7 @@ initGstatsPerTableCharts();
 
 async function loadGenesyStats() {
   const tab = getActiveGstatsTab();
+  tab.hasSearched = true;
   renderGstatsChips();
   renderGstatsSearchTabs();
 
@@ -5094,6 +5111,7 @@ async function loadGenesyStats() {
   }
   if ($('#gstats-primary-card')) $('#gstats-primary-card').classList.remove('hidden');
   if ($('#gstats-charts-panel')) $('#gstats-charts-panel').classList.remove('hidden');
+  if ($('#gstats-quotes-detail-card')) $('#gstats-quotes-detail-card').classList.remove('hidden');
   if ($('#gstats-chiusura-panel')) $('#gstats-chiusura-panel').classList.add('hidden');
   if ($('#gstats-concorrenza-panel')) $('#gstats-concorrenza-panel').classList.add('hidden');
   const params = gstatsBuildQueryParams();
@@ -5112,6 +5130,9 @@ async function loadGenesyStats() {
 }
 
 function renderGenesyStatsResponse(d) {
+  if ($('#gstats-primary-card')) $('#gstats-primary-card').classList.remove('hidden');
+  if ($('#gstats-charts-panel')) $('#gstats-charts-panel').classList.remove('hidden');
+  if ($('#gstats-quotes-detail-card')) $('#gstats-quotes-detail-card').classList.remove('hidden');
   renderGstatsChips();
   renderGstatsSearchTabs();
   const f = d.facets || {};
