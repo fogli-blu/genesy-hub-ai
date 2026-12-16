@@ -5246,6 +5246,30 @@ function renderGenesyStatsResponse(d) {
       </tr>
     `).join('');
   }
+  const qDetailTitle = $('#gstats-quotes-detail-title');
+  const qDetailBody = $('#gstats-quotes-detail-body');
+  if (qDetailTitle && qDetailBody) {
+    const sample = Array.isArray(d.quotes_sample) ? d.quotes_sample : [];
+    const totalFiltered = Number(d.quotes_count || sample.length);
+    qDetailTitle.textContent = `📄 Dettaglio Singoli Preventivi Filtrati (mostrati ${sample.length} su ${totalFiltered})`;
+    qDetailBody.innerHTML = sample.map(q => {
+      const cls = q.bucket === 'chiuso' ? 'badge-ok' : (q.bucket === 'perso' ? 'neg' : '');
+      const code = q.quote_code || (q.number ? `#${q.number}` : '-');
+      return `
+        <tr>
+          <td><code>${escapeHtml(code)}</code></td>
+          <td>${escapeHtml(q.date || '-')}</td>
+          <td><strong>${escapeHtml(q.cliente || '-')}</strong></td>
+          <td>${escapeHtml(q.agent || '-')}</td>
+          <td>${escapeHtml(q.zone || '-')}</td>
+          <td>${escapeHtml(q.material || '-')}</td>
+          <td>${escapeHtml(q.contact || '-')}</td>
+          <td class="${cls}">${escapeHtml(q.status || '-')}</td>
+          <td><strong>${fmtEur(q.value)}</strong></td>
+        </tr>
+      `;
+    }).join('');
+  }
   reapplyGstatsDomTableSorts();
 }
 
