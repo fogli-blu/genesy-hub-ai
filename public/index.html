@@ -438,7 +438,18 @@
         <button id="gstats-reset" class="btn-ghost" type="button">Reset</button>
         <button id="gstats-export" class="btn-ghost" type="button">📥 Excel</button>
         <button id="gstats-print" class="btn-ghost" type="button" title="Stampa solo le tabelle con la spunta">🖨️ Stampa selezionate</button>
-        <button id="gstats-ai-analysis" class="btn-primary" type="button" title="Invia i filtri correnti all'Assistente AI per un'analisi concettuale con consigli operativi">🤖 Analisi AI</button>
+        <button id="gstats-ai-analysis" class="btn-primary" type="button" title="Analisi automatica AI sui dati filtrati">🤖 Analisi AI</button>
+      </div>
+      <div class="toolbar" style="gap:8px;margin-top:6px;align-items:center" id="gstats-ai-bar">
+        <input id="gstats-ai-query" type="search" placeholder="🤖 Chiedi a Gemini (gemini-3.5-flash-lite) sui dati filtrati... es: 'Quali zone hanno più persi?' o 'Dove conviene spingere sugli aperti?'" style="flex:1;min-width:240px" />
+        <button id="gstats-ai-ask" class="btn-primary" type="button">✨ Chiedi AI</button>
+      </div>
+      <div id="gstats-ai-answer-box" class="card hidden" style="margin-top:8px;border:1px solid rgba(56,189,248,0.35)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <strong style="font-size:13px">🤖 Risposta AI (gemini-3.5-flash-lite)</strong>
+          <button id="gstats-ai-close" type="button" class="btn-ghost" style="padding:2px 8px;font-size:12px">× Chiudi</button>
+        </div>
+        <div id="gstats-ai-answer-body" class="msg-body"></div>
       </div>
       <div id="gstats-active-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px 0"></div>
       <div id="gstats-active-info" class="muted-small" style="margin:4px 0 8px 0"></div>

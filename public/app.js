@@ -3883,7 +3883,9 @@ function createGstatsTab(customTitle = '') {
       groupBy2: '',
       decking: false
     },
-    cachedData: null
+    cachedData: null,
+    aiHistory: [],
+    lastAiAnswer: ''
   };
 }
 
@@ -4031,6 +4033,17 @@ function syncDomFromGstatsTab(tab) {
   if ($('#gstats-groupby')) $('#gstats-groupby').value = tab.scalars.groupBy || '';
   if ($('#gstats-groupby2')) $('#gstats-groupby2').value = tab.scalars.groupBy2 || '';
   if ($('#gstats-decking')) $('#gstats-decking').checked = Boolean(tab.scalars.decking);
+  const aiBox = $('#gstats-ai-answer-box');
+  const aiBody = $('#gstats-ai-answer-body');
+  if (aiBox && aiBody) {
+    if (tab.lastAiAnswer) {
+      aiBody.innerHTML = renderMarkdown(tab.lastAiAnswer);
+      aiBox.classList.remove('hidden');
+    } else {
+      aiBody.innerHTML = '';
+      aiBox.classList.add('hidden');
+    }
+  }
   for (const field of Object.keys(GSTATS_MULTI_LABELS)) {
     const selId = field === 'execution_year' ? '#gstats-execution-year' : field === 'job_type' ? '#gstats-job-type' : `#gstats-${field}`;
     if ($(selId)) $(selId).value = 'all';
@@ -5390,52 +5403,95 @@ document.querySelectorAll('#view-genesy-stats .gstats-print-one').forEach(btn =>
   });
 });
 
+function buildGstatsAiPrompt(userQuestion) {
+  const tab = getActiveGstatsTab();
+  saveDomToGstatsTab(tab);
+  const filters = [`sede ${tab.scalars.sede || 'romagna'}`];
+  for (const [field, label] of Object.entries(GSTATS_MULTI_LABELS)) {
+    const arr = tab.multi[field] || [];
+    if (arr.length) filters.push(`${label.toLowerCase()}: ${arr.join(', ')}`);
+  }
+  if (tab.scalars.from || tab.scalars.to) filters.push(`periodo dal ${tab.scalars.from || '...'} al ${tab.scalars.to || '...'}`);
+  if (tab.scalars.min_eur || tab.scalars.max_eur) filters.push(`importo ${tab.scalars.min_eur || '0'}-${tab.scalars.max_eur || 'inf'} euro`);
+  if (tab.scalars.groupBy) filters.push(`raggruppamento "${tab.scalars.groupBy}"`);
+  if (tab.scalars.groupBy2) filters.push(`incrocio "${tab.scalars.groupBy2}"`);
+  if (tab.scalars.decking) filters.push('solo Decking');
+  if (tab.scalars.q) filters.push(`ricerca "${tab.scalars.q}"`);
+
+  const d = tab.cachedData;
+  let dataSnap = '';
+  if (d && d.summary) {
+    const s = d.summary;
+    const topRows = (d.rows || []).slice(0, 25).map(r =>
+      `- ${r.label}: ${r.fatti_n} prev (${fmtEur(r.fatti_eur)}), chiusi ${r.chiusi_n} (${fmtEur(r.chiusi_eur)}), aperti ${r.aperti_n} (${fmtEur(r.aperti_eur)}), persi ${r.persi_n} (${fmtEur(r.persi_eur)}), conv ${r.conv_eur_pct}%`
+    ).join('\n');
+    dataSnap = `\nDati attualmente visualizzati (${d.quotes_count || 0} preventivi filtrati):\nTOTALE: ${s.fatti_n} prev (${fmtEur(s.fatti_eur)}), Chiusi ${s.chiusi_n} (${fmtEur(s.chiusi_eur)}), Aperti ${s.aperti_n} (${fmtEur(s.aperti_eur)}), Persi ${s.persi_n} (${fmtEur(s.persi_eur)}), Conv ${s.conv_n_pct}% n / ${s.conv_eur_pct}% €, Ticket medio ${fmtEur(s.ticket_medio_chiuso)}.\nDettaglio per ${d.group_by}${d.group_by_2 ? ' x ' + d.group_by_2 : ''}:\n${topRows}`;
+  }
+
+  return `Contesto Statistiche Genesy (${GSTATS_MODE_TITLES[tab.mode] || tab.mode}, filtri: ${filters.join('; ')}).${dataSnap}\n\nDomanda utente: ${userQuestion}`;
+}
+
+async function askGstatsAi(questionText) {
+  const cleanQ = String(questionText || '').trim();
+  if (!cleanQ) return;
+  const tab = getActiveGstatsTab();
+  const box = $('#gstats-ai-answer-box');
+  const body = $('#gstats-ai-answer-body');
+  const askBtn = $('#gstats-ai-ask');
+  const qInput = $('#gstats-ai-query');
+  if (!box || !body) return;
+
+  box.classList.remove('hidden');
+  body.innerHTML = '<div class="muted-small">Analisi in corso con gemini-3.5-flash-lite...</div>';
+  if (askBtn) { askBtn.disabled = true; askBtn.textContent = 'Analizzo...'; }
+  if (qInput) qInput.disabled = true;
+
+  try {
+    const prompt = buildGstatsAiPrompt(cleanQ);
+    const res = await api('/api/query', {
+      method: 'POST',
+      body: JSON.stringify({ question: prompt, history: tab.aiHistory || [] })
+    });
+    const answer = (res.warning ? `> ⚠️ ${res.warning}\n\n` : '') + (res.answer || 'Nessuna risposta.');
+    tab.aiHistory = [...(tab.aiHistory || []).slice(-6), { role: 'user', text: cleanQ }, { role: 'assistant', text: answer }];
+    tab.lastAiAnswer = answer;
+    body.innerHTML = renderMarkdown(answer);
+  } catch (err) {
+    body.innerHTML = `<div class="error-msg">Errore AI: ${escapeHtml(err.message)}</div>`;
+  } finally {
+    if (askBtn) { askBtn.disabled = false; askBtn.textContent = '✨ Chiedi AI'; }
+    if (qInput) { qInput.disabled = false; qInput.focus(); }
+  }
+}
+
+$('#gstats-ai-ask')?.addEventListener('click', () => {
+  const val = $('#gstats-ai-query')?.value || '';
+  if (val.trim()) askGstatsAi(val);
+});
+
+$('#gstats-ai-query')?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const val = $('#gstats-ai-query')?.value || '';
+    if (val.trim()) askGstatsAi(val);
+  }
+});
+
+$('#gstats-ai-close')?.addEventListener('click', () => {
+  const tab = getActiveGstatsTab();
+  tab.lastAiAnswer = '';
+  $('#gstats-ai-answer-box')?.classList.add('hidden');
+});
+
 $('#gstats-ai-analysis')?.addEventListener('click', () => {
-  const sede = $('#gstats-sede')?.value || 'romagna';
-  const mode = GSTATS_MODE_TITLES[gstatsCurrentMode] || gstatsCurrentMode;
-  const year = $('#gstats-year')?.value || 'all';
-  const execYear = $('#gstats-execution-year')?.value || 'all';
-  const from = $('#gstats-from')?.value || '';
-  const to = $('#gstats-to')?.value || '';
-  const agent = $('#gstats-agent')?.value || 'all';
-  const zone = $('#gstats-zone')?.value || 'all';
-  const material = $('#gstats-material')?.value || 'all';
-  const contact = $('#gstats-contact')?.value || 'all';
-  const status = $('#gstats-status')?.value || 'all';
-  const groupBy = $('#gstats-groupby')?.value || '';
-  const decking = $('#gstats-decking')?.checked;
-  const q = String($('#gstats-q')?.value || '').trim();
-
-  const filters = [`sede ${sede}`];
-  if (agent !== 'all') filters.push(`venditore "${agent}"`);
-  if (zone !== 'all') filters.push(`zona "${zone}"`);
-  if (material !== 'all') filters.push(`materiale "${material}"`);
-  if (contact !== 'all') filters.push(`origine contatto "${contact}"`);
-  if (year !== 'all') filters.push(`anno ${year}`);
-  if (execYear !== 'all') filters.push(`anno esecuzione ${execYear}`);
-  if (from || to) filters.push(`periodo dal ${from || '...'} al ${to || '...'}`);
-  if (status !== 'all') filters.push(`stato "${status}"`);
-  if (groupBy) filters.push(`raggruppamento "${groupBy}"`);
-  if (decking) filters.push('solo Decking');
-  if (q) filters.push(`ricerca "${q}"`);
-
-  let toolHint = 'get_reportistica_budget e get_concorrenza_zone';
-  let goalText = 'Evidenzia punti di forza, criticità, confronto tra conversione a numero e a importo, andamento mensile, zone/materiali/contatti chiave, integra la pressione competitiva per zona (tasso di perdita, gap ticket persi/chiusi, materiale/canale più perso ed eventuali concorrenti/motivi registrati) e dai 3-5 consigli operativi concreti per migliorare la performance.';
-  if (gstatsCurrentMode === 'concorrenza_zone') {
-    toolHint = 'get_concorrenza_zone';
-    goalText = 'Analizza la pressione competitiva delle zone selezionate (tasso di perdita n° e €, gap ticket medio persi vs chiusi, materiale e canale più perso, concorrenti/motivi tracciati) e dai 3-5 azioni concrete per contrastare la concorrenza.';
-  } else if (gstatsCurrentMode === 'assistente_chiusura') {
-    toolHint = 'get_assistente_chiusura';
-    goalText = 'Analizza i preventivi aperti selezionati in ordine di priorità, segnala quelli fermi o fuori media e suggerisci le mosse operative migliori per chiuderli.';
+  const tab = getActiveGstatsTab();
+  let goalText = 'Fai un’analisi concettuale e operativa di questi dati filtrati: evidenzia punti di forza, criticità, confronto conversione numero vs importo e dai 3-5 consigli operativi concreti.';
+  if (tab.mode === 'concorrenza_zone') {
+    goalText = 'Analizza la pressione competitiva delle zone selezionate e dai 3-5 azioni concrete per contrastare la concorrenza.';
+  } else if (tab.mode === 'assistente_chiusura') {
+    goalText = 'Analizza i preventivi aperti selezionati in ordine di priorità e suggerisci le mosse operative migliori per chiuderli.';
   }
-  const prompt = `Fai un'analisi concettuale e operativa del report "${mode}" (usa ${toolHint} con i filtri: ${filters.join(', ')}). ${goalText}`;
-
-  switchView('ai');
-  const chatInput = $('#chat-input');
-  if (chatInput) chatInput.value = prompt;
-  if (typeof sendQuestion === 'function') {
-    sendQuestion(prompt);
-  }
+  askGstatsAi(goalText);
 });
 
 let appnoteCurrentQuote = null;
