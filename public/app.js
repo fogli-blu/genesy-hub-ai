@@ -5525,7 +5525,17 @@ $('#gstats-ai-query')?.addEventListener('keydown', (e) => {
 $('#gstats-ai-close')?.addEventListener('click', () => {
   const tab = getActiveGstatsTab();
   tab.lastAiAnswer = '';
+  tab.aiHistory = [];
   $('#gstats-ai-answer-box')?.classList.add('hidden');
+});
+
+$('#gstats-ai-analyze-results')?.addEventListener('click', () => {
+  const tab = getActiveGstatsTab();
+  if (Array.isArray(tab.aiHistory) && tab.aiHistory.length > 0) {
+    askGstatsAi('Analizza nel dettaglio i risultati appena estratti: distribuzione per importi, venditori, timeline/date, anomalie e 3-5 azioni operative concrete.');
+  } else {
+    $('#gstats-ai-analysis')?.click();
+  }
 });
 
 $('#gstats-ai-analysis')?.addEventListener('click', () => {

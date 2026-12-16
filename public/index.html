@@ -445,9 +445,12 @@
         <button id="gstats-ai-ask" class="btn-primary" type="button">✨ Chiedi AI</button>
       </div>
       <div id="gstats-ai-answer-box" class="card hidden" style="margin-top:8px;border:1px solid rgba(56,189,248,0.35)">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap">
           <strong style="font-size:13px">🤖 Risposta AI (gemini-3.5-flash-lite)</strong>
-          <button id="gstats-ai-close" type="button" class="btn-ghost" style="padding:2px 8px;font-size:12px">× Chiudi</button>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button id="gstats-ai-analyze-results" type="button" class="btn-primary" style="padding:3px 10px;font-size:12px" title="Analizza i dati appena estratti dalla query">📊 Analizza questi risultati</button>
+            <button id="gstats-ai-close" type="button" class="btn-ghost" style="padding:2px 8px;font-size:12px">× Chiudi</button>
+          </div>
         </div>
         <div id="gstats-ai-answer-body" class="msg-body"></div>
       </div>
