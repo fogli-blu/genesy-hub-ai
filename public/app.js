@@ -5452,7 +5452,7 @@ function buildGstatsAiPrompt(userQuestion) {
     dataSnap = `\nDati attualmente visualizzati (${d.quotes_count || 0} preventivi filtrati):\nTOTALE: ${s.fatti_n} prev (${fmtEur(s.fatti_eur)}), Chiusi ${s.chiusi_n} (${fmtEur(s.chiusi_eur)}), Aperti ${s.aperti_n} (${fmtEur(s.aperti_eur)}), Persi ${s.persi_n} (${fmtEur(s.persi_eur)}), Conv ${s.conv_n_pct}% n / ${s.conv_eur_pct}% €, Ticket medio ${fmtEur(s.ticket_medio_chiuso)}.\nDettaglio per ${d.group_by}${d.group_by_2 ? ' x ' + d.group_by_2 : ''}:\n${topRows}`;
   }
 
-  return `Contesto Statistiche Genesy (${GSTATS_MODE_TITLES[tab.mode] || tab.mode}, filtri: ${filters.join('; ')}).${dataSnap}\n\nDomanda utente: ${userQuestion}`;
+  return `Contesto Statistiche Genesy (${GSTATS_MODE_TITLES[tab.mode] || tab.mode}, filtri attivi: ${filters.join('; ')}).${dataSnap}\n\nIstruzione: rispondi riferendoti ai dati filtrati sopra; se la domanda richiede un filtro o conteggio non presente nello snapshot (es. un altro anno di esecuzione, un'altra sede o un dettaglio specifico), chiama il tool get_reportistica_budget (o search_preventivi_genesy) mantenendo i filtri della scheda attiva salvo quelli indicati nella domanda.\n\nDomanda utente: ${userQuestion}`;
 }
 
 async function askGstatsAi(questionText) {
