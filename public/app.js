@@ -5427,20 +5427,31 @@ document.querySelectorAll('#view-genesy-stats .gstats-print-one').forEach(btn =>
   });
 });
 
-function buildGstatsAiPrompt(userQuestion) {
+function buildGstatsAiPrompt(userQuestion, includeSnapshot = false) {
   const tab = getActiveGstatsTab();
   saveDomToGstatsTab(tab);
-  const filters = [`sede ${tab.scalars.sede || 'romagna'}`];
+  const filters = [`sede=${tab.scalars.sede || 'romagna'}`];
   for (const [field, label] of Object.entries(GSTATS_MULTI_LABELS)) {
     const arr = tab.multi[field] || [];
-    if (arr.length) filters.push(`${label.toLowerCase()}: ${arr.join(', ')}`);
+    if (arr.length) filters.push(`${field}=${arr.join(',')}`);
   }
-  if (tab.scalars.from || tab.scalars.to) filters.push(`periodo dal ${tab.scalars.from || '...'} al ${tab.scalars.to || '...'}`);
-  if (tab.scalars.min_eur || tab.scalars.max_eur) filters.push(`importo ${tab.scalars.min_eur || '0'}-${tab.scalars.max_eur || 'inf'} euro`);
-  if (tab.scalars.groupBy) filters.push(`raggruppamento "${tab.scalars.groupBy}"`);
-  if (tab.scalars.groupBy2) filters.push(`incrocio "${tab.scalars.groupBy2}"`);
-  if (tab.scalars.decking) filters.push('solo Decking');
-  if (tab.scalars.q) filters.push(`ricerca "${tab.scalars.q}"`);
+  if (tab.scalars.from || tab.scalars.to) filters.push(`from=${tab.scalars.from || ''}, to=${tab.scalars.to || ''}`);
+  if (tab.scalars.min_eur || tab.scalars.max_eur) filters.push(`min_eur=${tab.scalars.min_eur || ''}, max_eur=${tab.scalars.max_eur || ''}`);
+  if (tab.scalars.groupBy) filters.push(`groupBy=${tab.scalars.groupBy}`);
+  if (tab.scalars.groupBy2) filters.push(`groupBy2=${tab.scalars.groupBy2}`);
+  if (tab.scalars.decking) filters.push('decking_only=true');
+  if (tab.scalars.q) filters.push(`q="${tab.scalars.q}"`);
+
+  if (!includeSnapshot) {
+    return `Sei nell'area Statistiche Genesy (filtri attivi nella scheda: ${filters.join('; ')}).
+ISTRUZIONE OBBLIGATORIA:
+1. Rispondi SOLO ed ESCLUSIVAMENTE alla domanda specifica dell'utente in modo diretto e preciso.
+2. NON generare un'analisi generale dei KPI, punti di forza o criticità se l'utente non l'ha chiesta.
+3. Per elencare singoli preventivi (es. chiusi/aperti, per anno esecuzione, cliente, ecc.) CHIAMA SEMPRE il tool search_preventivi_genesy (es. con status="Chiuso", execution_year="2027", sede="${tab.scalars.sede || 'romagna'}").
+4. Per conteggi, somme o incroci aggregati CHIAMA SEMPRE il tool get_reportistica_budget con i parametri richiesti.
+
+Domanda utente: ${userQuestion}`;
+  }
 
   const d = tab.cachedData;
   let dataSnap = '';
@@ -5452,10 +5463,10 @@ function buildGstatsAiPrompt(userQuestion) {
     dataSnap = `\nDati attualmente visualizzati (${d.quotes_count || 0} preventivi filtrati):\nTOTALE: ${s.fatti_n} prev (${fmtEur(s.fatti_eur)}), Chiusi ${s.chiusi_n} (${fmtEur(s.chiusi_eur)}), Aperti ${s.aperti_n} (${fmtEur(s.aperti_eur)}), Persi ${s.persi_n} (${fmtEur(s.persi_eur)}), Conv ${s.conv_n_pct}% n / ${s.conv_eur_pct}% €, Ticket medio ${fmtEur(s.ticket_medio_chiuso)}.\nDettaglio per ${d.group_by}${d.group_by_2 ? ' x ' + d.group_by_2 : ''}:\n${topRows}`;
   }
 
-  return `Contesto Statistiche Genesy (${GSTATS_MODE_TITLES[tab.mode] || tab.mode}, filtri attivi: ${filters.join('; ')}).${dataSnap}\n\nIstruzione: rispondi riferendoti ai dati filtrati sopra; se la domanda richiede un filtro o conteggio non presente nello snapshot (es. un altro anno di esecuzione, un'altra sede o un dettaglio specifico), chiama il tool get_reportistica_budget (o search_preventivi_genesy) mantenendo i filtri della scheda attiva salvo quelli indicati nella domanda.\n\nDomanda utente: ${userQuestion}`;
+  return `Contesto Statistiche Genesy (${GSTATS_MODE_TITLES[tab.mode] || tab.mode}, filtri attivi: ${filters.join('; ')}).${dataSnap}\n\nDomanda utente: ${userQuestion}`;
 }
 
-async function askGstatsAi(questionText) {
+async function askGstatsAi(questionText, { includeSnapshot = false } = {}) {
   const cleanQ = String(questionText || '').trim();
   if (!cleanQ) return;
   const tab = getActiveGstatsTab();
@@ -5471,13 +5482,14 @@ async function askGstatsAi(questionText) {
   if (qInput) qInput.disabled = true;
 
   try {
-    const prompt = buildGstatsAiPrompt(cleanQ);
+    const prompt = buildGstatsAiPrompt(cleanQ, includeSnapshot);
+    const historyToSend = includeSnapshot ? [] : (tab.aiHistory || []).filter(m => !String(m.text || '').startsWith('Fai un’analisi concettuale'));
     const res = await api('/api/query', {
       method: 'POST',
-      body: JSON.stringify({ question: prompt, history: tab.aiHistory || [] })
+      body: JSON.stringify({ question: prompt, history: historyToSend })
     });
     const answer = (res.warning ? `> ⚠️ ${res.warning}\n\n` : '') + (res.answer || 'Nessuna risposta.');
-    tab.aiHistory = [...(tab.aiHistory || []).slice(-6), { role: 'user', text: cleanQ }, { role: 'assistant', text: answer }];
+    tab.aiHistory = includeSnapshot ? [] : [...historyToSend.slice(-4), { role: 'user', text: cleanQ }, { role: 'assistant', text: answer }];
     tab.lastAiAnswer = answer;
     body.innerHTML = renderMarkdown(answer);
   } catch (err) {
@@ -5515,7 +5527,7 @@ $('#gstats-ai-analysis')?.addEventListener('click', () => {
   } else if (tab.mode === 'assistente_chiusura') {
     goalText = 'Analizza i preventivi aperti selezionati in ordine di priorità e suggerisci le mosse operative migliori per chiuderli.';
   }
-  askGstatsAi(goalText);
+  askGstatsAi(goalText, { includeSnapshot: true });
 });
 
 let appnoteCurrentQuote = null;
