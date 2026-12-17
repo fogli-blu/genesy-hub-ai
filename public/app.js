@@ -604,17 +604,19 @@ window.addEventListener('message', (e) => {
 });
 
 let _explorerAbort = null;
-async function loadExplorer() {
+async function loadExplorer({ _retried = false } = {}) {
   if (_explorerAbort) _explorerAbort.abort();
-  _explorerAbort = new AbortController();
+  const ctrl = new AbortController();
+  _explorerAbort = ctrl;
   const q = $('#explorer-search').value.trim();
   const filter = state.activeTab || 'all';
   const list = $('#explorer-list');
   list.innerHTML = '<div class="muted-small" style="padding:10px">Caricamento...</div>';
   try {
     const data = await api(`/api/explorer?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&limit=40`, {
-      signal: _explorerAbort.signal
+      signal: ctrl.signal
     });
+    if (_explorerAbort !== ctrl) return;
     if (!data.items || data.items.length === 0) {
       list.innerHTML = '<div class="muted-small" style="padding:10px">Nessun risultato trovato.</div>';
       return;
@@ -678,7 +680,18 @@ async function loadExplorer() {
       list.appendChild(card);
     }
   } catch (err) {
-    list.innerHTML = `<div class="error-msg" style="padding:10px">${escapeHtml(err.message)}</div>`;
+    if (ctrl.signal.aborted || err?.name === 'AbortError' || /aborted/i.test(String(err?.message || ''))) {
+      return;
+    }
+    if (!_retried && /\b50[234]\b/.test(String(err?.message || ''))) {
+      setTimeout(() => {
+        if (_explorerAbort === ctrl) loadExplorer({ _retried: true });
+      }, 2000);
+      return;
+    }
+    if (_explorerAbort === ctrl) {
+      list.innerHTML = `<div class="error-msg" style="padding:10px">${escapeHtml(err.message)}</div>`;
+    }
   }
 }
 

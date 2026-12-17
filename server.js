@@ -118,6 +118,7 @@ import {
 } from './lib/genesy-hub-store.js';
 import {
   computeMarginalitaAndCashflowAsync,
+  warmMatchingContextAsync,
   getCantiereEconomicDetail,
   listScadenzeWithStatus,
   getCalendarioPose,
@@ -603,6 +604,7 @@ const server = http.createServer(async (req, res) => {
         const filter = (parsedUrl.searchParams.get('filter') || 'all').toLowerCase();
         const limit = Math.min(Math.max(Number(parsedUrl.searchParams.get('limit')) || 40, 1), 80);
 
+        await warmMatchingContextAsync(user, config);
         const commRes = searchCommesse({ query: q, limit: 50 }, user, config);
         const cantRes = searchCantieri({ query: q, limit: 50 }, user, config);
         const commesse = commRes?.ok ? (commRes.commesse || []) : [];
