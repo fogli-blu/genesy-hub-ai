@@ -79,6 +79,7 @@ import {
 } from './lib/storico-ai.js';
 import { getStoricoTreElenchiAsync } from './lib/storico-tre-elenchi.js';
 import { getCommesseInMagazzinoReali, saveVerificaMagazzino, setOverrideMagazzino, getVerificheMagazzino } from './lib/magazzino-commesse-reali.js';
+import { verifyBattiscopaSpadaGardiniAsync, buildVerificaBattiscopaExcelSheets } from './lib/verifica-battiscopa-spada.js';
 import {
   getBilancioCompetenzaAsync,
   saveBilancioOverride,
@@ -772,8 +773,8 @@ const server = http.createServer(async (req, res) => {
         });
         res.end(body);
       };
-      const sendXlsx = (filename, { sheetName = 'Dati', headers = [], rows = [] }) => {
-        const buf = buildXlsxBuffer({ sheetName, headers, rows });
+      const sendXlsx = (filename, { sheetName = 'Dati', headers = [], rows = [], sheets = null }) => {
+        const buf = buildXlsxBuffer({ sheetName, headers, rows, sheets });
         res.writeHead(200, {
           'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
           'Content-Disposition': `attachment; filename="${filename}"`,
@@ -1559,6 +1560,21 @@ const server = http.createServer(async (req, res) => {
         if (user.role !== 'ADMIN') return sendJson(res, 403, { ok: false, error: 'Solo Admin.' });
         const body = await readJsonBody(req);
         return sendJson(res, 200, setOverrideMagazzino(body.code, body.stato, body.note || '', user, config));
+      }
+
+      if (urlPath === '/api/hub/verifica-battiscopa' && req.method === 'GET') {
+        const minYear = parsedUrl.searchParams.get('min_year') || '2025';
+        const query = parsedUrl.searchParams.get('q') || '';
+        const out = await verifyBattiscopaSpadaGardiniAsync({ minYear, query }, user, config);
+        return sendJson(res, 200, out);
+      }
+
+      if (urlPath === '/api/hub/verifica-battiscopa/export.xlsx' && req.method === 'GET') {
+        const minYear = parsedUrl.searchParams.get('min_year') || '2025';
+        const query = parsedUrl.searchParams.get('q') || '';
+        const out = await verifyBattiscopaSpadaGardiniAsync({ minYear, query }, user, config);
+        const sheets = buildVerificaBattiscopaExcelSheets(out, user);
+        return sendXlsx(`verifica_battiscopa_spada_gardini_${new Date().toISOString().slice(0, 10)}.xlsx`, { sheets });
       }
 
       if (urlPath === '/api/hub/storico-ai/elenchi' && req.method === 'GET') {

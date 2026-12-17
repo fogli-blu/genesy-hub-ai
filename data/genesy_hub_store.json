@@ -7506,5 +7506,432 @@
       "updatedBy": "Fulvio",
       "updatedAt": "2026-12-14T18:18:35.551Z"
     }
+  },
+  "verifiche_magazzino_fisico": {
+    "sessions": [
+      {
+        "id": "ver-2026-12-17",
+        "date": "2026-12-17",
+        "note": "Verifica fisica magazzino (foglio scritto a mano)",
+        "saved_by": "Fulvio",
+        "saved_at": "2026-12-17T16:07:08.425Z",
+        "items": [
+          {
+            "voce": "MARGO ANTONINI",
+            "tipo": "commessa",
+            "codici": [
+              "E6TD"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "AROLDO CURZI",
+            "tipo": "commessa",
+            "codici": [
+              "44EM"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "BEATRICE ZACCHERINI",
+            "tipo": "commessa",
+            "codici": [
+              "U11S"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "LUCA VERNI",
+            "tipo": "commessa",
+            "codici": [
+              "O9D6"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "MAURO TERRANEO",
+            "tipo": "commessa",
+            "codici": [
+              "H8AD"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "CARLO MAMBELLI",
+            "tipo": "commessa",
+            "codici": [
+              "V9JQ",
+              "B00U"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "CAZZOLI",
+            "tipo": "commessa",
+            "codici": [
+              "F689",
+              "61J3"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "MINGOZZI",
+            "tipo": "commessa",
+            "codici": [
+              "U621",
+              "U239"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "FLAMIGNI MARINA",
+            "tipo": "commessa",
+            "codici": [
+              "U8Q5"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "CORO MARIA",
+            "tipo": "commessa",
+            "codici": [
+              "8301"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "ANN SAIA",
+            "tipo": "commessa",
+            "codici": [
+              "21DT"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "EF SRLS",
+            "tipo": "commessa",
+            "codici": [
+              "A116"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "MONTEFAMEGLIO",
+            "tipo": "commessa",
+            "codici": [
+              "OC-109"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "NANNI THOMAS",
+            "tipo": "commessa",
+            "codici": [
+              "OC-119"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "SCORTA EX AROLDO CURZI",
+            "tipo": "materiale",
+            "codici": [],
+            "cliente": "AROLDO CURZI MATTEI",
+            "note": "Scorta ex commessa 44EM"
+          },
+          {
+            "voce": "STEFANO VALENTINI",
+            "tipo": "commessa",
+            "codici": [
+              "E5RB"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "MATTEO GALLINUCCI",
+            "tipo": "commessa",
+            "codici": [
+              "W74R"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "ANDREA GARAVINI",
+            "tipo": "commessa",
+            "codici": [
+              "K3M2"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "SCORTA EX DI MICHELANGELI ILARIA",
+            "tipo": "materiale",
+            "codici": [],
+            "cliente": "ILARIA DI MICHELANGELI",
+            "note": "Scorta ex commessa 99SA"
+          },
+          {
+            "voce": "SCORTA DA IDENTIFICARE",
+            "tipo": "materiale",
+            "codici": [],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "OTE",
+            "tipo": "commessa",
+            "codici": [
+              "37EX"
+            ],
+            "cliente": "OTE SRL",
+            "note": "Va via il 21/12"
+          },
+          {
+            "voce": "IDE E EDIL",
+            "tipo": "commessa",
+            "codici": [
+              "M29N"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "FOIGEL",
+            "tipo": "commessa",
+            "codici": [],
+            "cliente": "FOIGEL",
+            "note": "Non presente nel gestionale"
+          },
+          {
+            "voce": "EVO IMPIANTI",
+            "tipo": "commessa",
+            "codici": [
+              "J3NV"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "BISERNI E BARISELLI x2",
+            "tipo": "commessa",
+            "codici": [
+              "F0U0",
+              "R6P5"
+            ],
+            "cliente": "",
+            "note": "x 2"
+          },
+          {
+            "voce": "MARCO SCARABOTTINI",
+            "tipo": "commessa",
+            "codici": [
+              "H3A0"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "SARA DI MANGANO",
+            "tipo": "commessa",
+            "codici": [
+              "Z29F"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "MATTEO USSANI",
+            "tipo": "commessa",
+            "codici": [
+              "M99I"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "EDILMAX CIANFRONE",
+            "tipo": "commessa",
+            "codici": [
+              "L3SI"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "FILIPPO FANTUZZI",
+            "tipo": "commessa",
+            "codici": [
+              "071Y",
+              "L9TD"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "CLAUDIA CATALDI",
+            "tipo": "commessa",
+            "codici": [
+              "T5ML"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "RIMANENZA GIACOMO SIBONI EX ALA",
+            "tipo": "materiale",
+            "codici": [
+              "3714"
+            ],
+            "cliente": "GIACOMO SIBONI",
+            "note": "Rimanenza (ex ALA = 3714 ALBERTO ALAI? da confermare)"
+          },
+          {
+            "voce": "PB PR 1",
+            "tipo": "rif_interno",
+            "codici": [],
+            "cliente": "",
+            "note": "Segnato con tratto sul foglio"
+          },
+          {
+            "voce": "PB RIF. 79",
+            "tipo": "rif_interno",
+            "codici": [],
+            "cliente": "",
+            "note": "Segnato con tratto sul foglio"
+          },
+          {
+            "voce": "MASSIMO PACIOTTI",
+            "tipo": "commessa",
+            "codici": [
+              "28J7"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "FABIO BARAVELLI",
+            "tipo": "commessa",
+            "codici": [
+              "T7RK"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "CAVALLUCCI",
+            "tipo": "commessa",
+            "codici": [
+              "V7X1"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "EDILMAX BORTOLOTTI",
+            "tipo": "commessa",
+            "codici": [
+              "G3XT"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "CLARELLI",
+            "tipo": "commessa",
+            "codici": [
+              "22CR"
+            ],
+            "cliente": "",
+            "note": "Segnato con tratto sul foglio"
+          },
+          {
+            "voce": "SCORTA EX BIGUZZI",
+            "tipo": "materiale",
+            "codici": [],
+            "cliente": "TIZIANA BIGUZZI",
+            "note": "Scorta ex commessa"
+          },
+          {
+            "voce": "RESTANTE DA CONSEGNARE GIACOMO DELLA CHIARA",
+            "tipo": "commessa",
+            "codici": [
+              "E3CT"
+            ],
+            "cliente": "",
+            "note": "Restante da consegnare"
+          },
+          {
+            "voce": "TOMMI E ILA",
+            "tipo": "commessa",
+            "codici": [],
+            "cliente": "TOMMI E ILA",
+            "note": "Non presente nel gestionale"
+          },
+          {
+            "voce": "RIMANENZA FRER (?)",
+            "tipo": "materiale",
+            "codici": [
+              "J2F6"
+            ],
+            "cliente": "FRER SRL",
+            "note": "Rimanenza (J2F6, da confermare)"
+          },
+          {
+            "voce": "SCORTA EX RIF. 9",
+            "tipo": "materiale",
+            "codici": [],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "SCORTA GRAMELLINI",
+            "tipo": "materiale",
+            "codici": [],
+            "cliente": "GRAMELLINI",
+            "note": ""
+          },
+          {
+            "voce": "RESTANTE X ORDINE ECCESSIVO MALUTA",
+            "tipo": "materiale",
+            "codici": [],
+            "cliente": "MAURIZIO MALUTA",
+            "note": "Eccedenza ordine C2L7"
+          },
+          {
+            "voce": "TRADING MERLONI",
+            "tipo": "commessa",
+            "codici": [
+              "19W3"
+            ],
+            "cliente": "",
+            "note": ""
+          },
+          {
+            "voce": "PR. RIF. 8",
+            "tipo": "rif_interno",
+            "codici": [],
+            "cliente": "",
+            "note": ""
+          }
+        ]
+      }
+    ],
+    "overrides": {}
   }
 }
