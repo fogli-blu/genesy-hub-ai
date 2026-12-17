@@ -77,7 +77,7 @@ import {
   SALDO_CODES
 } from './lib/storico-ai.js';
 import {
-  getBilancioCompetenza,
+  getBilancioCompetenzaAsync,
   saveBilancioOverride,
   deleteBilancioOverride,
   addAnticipoFornitore,
@@ -117,7 +117,7 @@ import {
   deleteWarehouseMaterialLink
 } from './lib/genesy-hub-store.js';
 import {
-  computeMarginalitaAndCashflow,
+  computeMarginalitaAndCashflowAsync,
   getCantiereEconomicDetail,
   listScadenzeWithStatus,
   getCalendarioPose,
@@ -777,8 +777,8 @@ const server = http.createServer(async (req, res) => {
         res.end(buf);
       };
 
-      const buildMarginalitaExportRows = (q, stato, scope = '') => {
-        const data = computeMarginalitaAndCashflow({ query: q, stato, storicoScope: scope, limit: 200 }, user, config);
+      const buildMarginalitaExportRows = async (q, stato, scope = '') => {
+        const data = await computeMarginalitaAndCashflowAsync({ query: q, stato, storicoScope: scope, limit: 200 }, user, config);
         const headers = ['Cantiere / Cliente', 'Codice', 'Agente', 'Stato SAL', 'Ricavo Previsto (€)', 'Fatturato Reale FTV (€)', 'Costi Materiali OF (€)', 'Stima Materiali DDT (€)', 'Posa Interna (€)', 'Posa Artigiani (€)', 'Costi Manuali (€)', 'Costo Totale (€)', 'Margine Previsto (€)', 'Guadagno Realizzato (€)', 'Margine %'];
         const rows = (data.cantieri || []).map(c => [
           c.titolo, c.codice, c.agente, c.stato_sal,
@@ -794,14 +794,14 @@ const server = http.createServer(async (req, res) => {
         const stato = parsedUrl.searchParams.get('stato') || '';
         const scope = parsedUrl.searchParams.get('scope') || '';
         const limit = Number(parsedUrl.searchParams.get('limit')) || 60;
-        return sendJson(res, 200, computeMarginalitaAndCashflow({ query: q, stato, storicoScope: scope, limit }, user, config));
+        return sendJson(res, 200, await computeMarginalitaAndCashflowAsync({ query: q, stato, storicoScope: scope, limit }, user, config));
       }
 
       if (urlPath === '/api/hub/marginalita/export.csv' && req.method === 'GET') {
         const q = parsedUrl.searchParams.get('q') || '';
         const stato = parsedUrl.searchParams.get('stato') || '';
         const scope = parsedUrl.searchParams.get('scope') || '';
-        const { headers, rows } = buildMarginalitaExportRows(q, stato, scope);
+        const { headers, rows } = await buildMarginalitaExportRows(q, stato, scope);
         return sendCsv(`marginalita_cantieri_${new Date().toISOString().slice(0, 10)}.csv`, [headers, ...rows]);
       }
 
@@ -809,7 +809,7 @@ const server = http.createServer(async (req, res) => {
         const q = parsedUrl.searchParams.get('q') || '';
         const stato = parsedUrl.searchParams.get('stato') || '';
         const scope = parsedUrl.searchParams.get('scope') || '';
-        const { headers, rows } = buildMarginalitaExportRows(q, stato, scope);
+        const { headers, rows } = await buildMarginalitaExportRows(q, stato, scope);
         return sendXlsx(`marginalita_cantieri_${new Date().toISOString().slice(0, 10)}.xlsx`, { sheetName: 'Marginalita', headers, rows });
       }
 
@@ -1180,7 +1180,7 @@ const server = http.createServer(async (req, res) => {
         const mem = process.memoryUsage();
         console.log(`[sync-live] ok=${Boolean(out?.ok)} docs=${out?.giobbyDocsCount || 0} rss=${Math.round(mem.rss / 1048576)}MB heap=${Math.round(mem.heapUsed / 1048576)}MB`);
         if (out.ok) {
-          setTimeout(() => enqueueMaintenance(() => { try { autoArchivePaidSaldi(config); } catch {} }), 3000);
+          setTimeout(() => enqueueMaintenance(async () => { try { await autoArchivePaidSaldi(config); } catch {} }), 3000);
         }
         return sendJson(res, out.ok ? 200 : 500, { ...out, auto_archived_saldi: 0 });
       }
@@ -1481,7 +1481,7 @@ const server = http.createServer(async (req, res) => {
         const query = parsedUrl.searchParams.get('q') || '';
         const onlyEligible = parsedUrl.searchParams.get('onlyEligible') === 'true';
         const billingFilter = parsedUrl.searchParams.get('filter') || '';
-        const m = computeMarginalitaAndCashflow({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, user, config);
+        const m = await computeMarginalitaAndCashflowAsync({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, user, config);
         const scan = analyzePagamentiIntEstFromMarginalita(m, { fromYear, toYear, query, onlyEligible, billingFilter }, config);
         return sendJson(res, 200, scan);
       }
@@ -1491,7 +1491,7 @@ const server = http.createServer(async (req, res) => {
         const toYear = Number(parsedUrl.searchParams.get('toYear')) || 2026;
         const query = parsedUrl.searchParams.get('q') || '';
         const billingFilter = parsedUrl.searchParams.get('filter') || '';
-        const m = computeMarginalitaAndCashflow({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, user, config);
+        const m = await computeMarginalitaAndCashflowAsync({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, user, config);
         const scan = analyzePagamentiIntEstFromMarginalita(m, { fromYear, toYear, query, billingFilter }, config);
         if (!scan.ok) return sendJson(res, 500, scan);
         const csvRows = [
@@ -1524,7 +1524,7 @@ const server = http.createServer(async (req, res) => {
         const toYear = Number(parsedUrl.searchParams.get('toYear')) || 2026;
         const query = parsedUrl.searchParams.get('q') || '';
         const billingFilter = parsedUrl.searchParams.get('filter') || '';
-        const m = computeMarginalitaAndCashflow({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, user, config);
+        const m = await computeMarginalitaAndCashflowAsync({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, user, config);
         const scan = analyzePagamentiIntEstFromMarginalita(m, { fromYear, toYear, query, billingFilter }, config);
         if (!scan.ok) return sendJson(res, 500, scan);
         const headers = ['Commessa', 'Cliente', 'Anno', 'Lavoro', '1° Acconto', '2° Acconto', 'Saldo', 'Altre FTV', 'Fatturato (€)', 'Incassato (€)', 'Da Incassare (€)', 'Stato'];
@@ -1555,7 +1555,7 @@ const server = http.createServer(async (req, res) => {
         const fromYear = Number(body.fromYear) || 2025;
         const toYear = Number(body.toYear) || 2026;
         const keys = Array.isArray(body.commessa_keys) ? body.commessa_keys : [];
-        const m = computeMarginalitaAndCashflow({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, user, config);
+        const m = await computeMarginalitaAndCashflowAsync({ limit: 2000, includeStoricoAi: true, includeDetailDocs: true }, user, config);
         const scan = analyzePagamentiIntEstFromMarginalita(m, { fromYear, toYear, onlyEligible: true }, config);
         if (!scan.ok) return sendJson(res, 500, scan);
         const filterSet = keys.length > 0 ? new Set(keys.map(k => String(k || '').toLowerCase().trim())) : null;
@@ -1594,7 +1594,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(
           res,
           200,
-          getBilancioCompetenza({ cutoffDate, year, query, voce, onlyAnomalies, onlyNoSaldo, onlyFtaNoSaldo }, user, config)
+          await getBilancioCompetenzaAsync({ cutoffDate, year, query, voce, onlyAnomalies, onlyNoSaldo, onlyFtaNoSaldo }, user, config)
         );
       }
 
@@ -1606,7 +1606,7 @@ const server = http.createServer(async (req, res) => {
         const onlyAnomalies = parsedUrl.searchParams.get('onlyAnomalies') === 'true';
         const onlyNoSaldo = parsedUrl.searchParams.get('onlyNoSaldo') === 'true';
         const onlyFtaNoSaldo = parsedUrl.searchParams.get('onlyFtaNoSaldo') === 'true';
-        const data = getBilancioCompetenza({ cutoffDate, year, query, voce, onlyAnomalies, onlyNoSaldo, onlyFtaNoSaldo }, user, config);
+        const data = await getBilancioCompetenzaAsync({ cutoffDate, year, query, voce, onlyAnomalies, onlyNoSaldo, onlyFtaNoSaldo }, user, config);
         if (!data.ok) return sendJson(res, 500, data);
 
         const headers = [
@@ -2371,8 +2371,8 @@ const server = http.createServer(async (req, res) => {
   fs.createReadStream(fullPath).pipe(res);
 });
 
-function autoArchivePaidSaldi(configObj) {
-  const m = computeMarginalitaAndCashflow({ limit: 2000, includeStoricoAi: false, includeDetailDocs: true }, { role: 'ADMIN' }, configObj);
+async function autoArchivePaidSaldi(configObj) {
+  const m = await computeMarginalitaAndCashflowAsync({ limit: 2000, includeStoricoAi: false, includeDetailDocs: true }, { role: 'ADMIN' }, configObj);
   const scan = analyzePagamentiIntEstFromMarginalita(m, { fromYear: 2024, toYear: 2026, onlyEligible: true }, configObj);
   if (!scan?.ok) return { ok: false, archived_count: 0 };
   const toArchive = (scan.eligible_items || [])
@@ -2416,7 +2416,7 @@ server.listen(PORT, HOST, () => {
         console.log(`[boot] sync done ok=${Boolean(sr?.ok)} docs=${sr?.giobbyDocsCount || 0} rss=${Math.round(m1.rss / 1048576)}MB heap=${Math.round(m1.heapUsed / 1048576)}MB`);
         if (sr?.ok) {
           await new Promise(r => setTimeout(r, 2000));
-          try { autoArchivePaidSaldi(cfg); } catch {}
+          try { await autoArchivePaidSaldi(cfg); } catch {}
         }
         await syncGiobbyFtaRowRefs({ sede: 'romagna', maxDocs: 200, force: false }, cfg).catch(() => null);
       }
@@ -2427,7 +2427,7 @@ server.listen(PORT, HOST, () => {
   setInterval(() => {
     enqueueMaintenance(async () => {
       const r = await syncDirectGenesyAndGiobby(cfg).catch(() => null);
-      if (r?.ok) try { autoArchivePaidSaldi(cfg); } catch {}
+      if (r?.ok) try { await autoArchivePaidSaldi(cfg); } catch {}
       await syncGiobbyFtaRowRefs({ sede: 'romagna', maxDocs: 200, force: false }, cfg).catch(() => null);
     });
   }, 60 * 60 * 1000);
