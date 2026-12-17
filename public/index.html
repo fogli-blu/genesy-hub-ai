@@ -159,7 +159,10 @@
         <select id="marg-scope" aria-label="Perimetro commesse">
           <option value="all" selected>Tutte le commesse</option>
           <option value="active">Solo attive</option>
-          <option value="storico">Solo Storico AI</option>
+          <option value="storico">Solo Storico AI (tutto)</option>
+          <option value="storico_amministrazione">💶 Storico Amministrazione (INTSAL/ESTSAL pagato)</option>
+          <option value="storico_magazzino">📦 Storico Magazzino (OF+EM con DDT uscita)</option>
+          <option value="storico_cantiere">🏗️ Storico Cantiere (Cantiere finito)</option>
         </select>
         <button id="marg-refresh" class="btn-ghost" type="button">Aggiorna</button>
         <button id="marg-export-csv" class="btn-ghost" type="button">📥 Esporta CSV</button>
@@ -1014,24 +1017,97 @@
           </table>
         </div>
       </div>
-      <div class="card">
-        <h3>Commesse Archiviate in Storico AI (escluse dalle ricerche ordinarie)</h3>
-        <div class="table-wrap">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header-row" style="flex-wrap:wrap;gap:10px">
+          <div>
+            <h3 style="margin:0">🗄️ Storico Commesse — 3 Condizioni / Elenchi</h3>
+            <div class="muted-small" style="margin-top:2px">Suddivisione automatica per stato Amministrazione, Magazzino e Cantiere</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <input id="storico-tre-search" type="search" placeholder="Filtra nei 3 elenchi storico..." style="min-width:220px" />
+            <button id="storico-tre-export-xlsx" class="btn-ghost" type="button">📊 Esporta Excel Storico (.xlsx)</button>
+          </div>
+        </div>
+        <div id="storico-tre-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button type="button" class="btn-ghost storico-tre-tab active" data-storico-tab="all">📋 Tutti e 3 gli Elenchi</button>
+          <button type="button" class="btn-ghost storico-tre-tab" data-storico-tab="amministrazione">💶 Storico Amministrazione (<span id="storico-cnt-amm">0</span>)</button>
+          <button type="button" class="btn-ghost storico-tre-tab" data-storico-tab="magazzino">📦 Storico Magazzino (<span id="storico-cnt-mag">0</span>)</button>
+          <button type="button" class="btn-ghost storico-tre-tab" data-storico-tab="cantiere">🏗️ Storico Cantiere (<span id="storico-cnt-cant">0</span>)</button>
+        </div>
+      </div>
+
+      <div id="storico-card-amministrazione" class="card" style="margin-bottom:14px">
+        <div class="card-header-row">
+          <h3 style="margin:0">1. 💶 Storico Amministrazione <span id="storico-badge-amm" class="muted-small"></span></h3>
+          <span class="muted-small">Condizione: fattura di saldo <code>INTSAL</code> / <code>ESTSAL</code> pagata</span>
+        </div>
+        <div class="table-wrap" style="max-height:420px;overflow:auto">
           <table class="data-table">
             <thead>
               <tr>
                 <th>Commessa</th>
                 <th>Cliente</th>
-                <th>Lavoro</th>
+                <th>Agente</th>
+                <th>Sede</th>
                 <th>Codice Saldo</th>
-                <th>FTV</th>
+                <th>FTV Saldo</th>
                 <th>Data FTV</th>
                 <th>Importo</th>
-                <th>Archiviata il</th>
+                <th>Condizione</th>
                 <th></th>
               </tr>
             </thead>
-            <tbody id="storico-archived-tbody"></tbody>
+            <tbody id="storico-amm-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="storico-card-magazzino" class="card" style="margin-bottom:14px">
+        <div class="card-header-row">
+          <h3 style="margin:0">2. 📦 Storico Magazzino <span id="storico-badge-mag" class="muted-small"></span></h3>
+          <span class="muted-small">Condizione: tutti gli <code>OF + EM</code> della commessa risultano con <code>DDT uscita</code></span>
+        </div>
+        <div class="table-wrap" style="max-height:420px;overflow:auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Commessa</th>
+                <th>Cliente</th>
+                <th>Agente</th>
+                <th>Sede</th>
+                <th>OF</th>
+                <th>EM</th>
+                <th>DDT Uscita</th>
+                <th>Ultimo DDT</th>
+                <th>Condizione</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="storico-mag-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="storico-card-cantiere" class="card">
+        <div class="card-header-row">
+          <h3 style="margin:0">3. 🏗️ Storico Cantiere <span id="storico-badge-cant" class="muted-small"></span></h3>
+          <span class="muted-small">Condizione: cantiere finito</span>
+        </div>
+        <div class="table-wrap" style="max-height:420px;overflow:auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Commessa</th>
+                <th>Cliente / Cantiere</th>
+                <th>Indirizzo</th>
+                <th>Posatore</th>
+                <th>Agente</th>
+                <th>Data Rif.</th>
+                <th>Stato</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="storico-cant-tbody"></tbody>
           </table>
         </div>
       </div>
@@ -2153,6 +2229,6 @@
   </div>
 
   <script src="/drive-bridge.js?v=20261215"></script>
-  <script src="/app.js?v=20261211-storico"></script>
+  <script src="/app.js?v=20261217-tre-storici"></script>
 </body>
 </html>

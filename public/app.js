@@ -548,9 +548,11 @@ function renderBillingBadge(sf, { inline = false } = {}) {
 function renderSpostaDropdownHtml(sizeStyle = 'padding:3px 7px;font-size:11px') {
   return `
     <div class="sposta-menu">
-      <button type="button" class="btn-ghost btn-sposta-toggle" style="${sizeStyle}" title="Sposta in Storico AI o Rimanenze">📦 Sposta ▾</button>
+      <button type="button" class="btn-ghost btn-sposta-toggle" style="${sizeStyle}" title="Sposta in uno dei 3 Storici o in Rimanenze">📦 Sposta ▾</button>
       <div class="sposta-dropdown hidden">
-        <button type="button" class="sposta-opt" data-target="storico">🗄️ Sposta in Storico AI</button>
+        <button type="button" class="sposta-opt" data-target="storico_amministrazione">💶 Storico Amministrazione</button>
+        <button type="button" class="sposta-opt" data-target="storico_magazzino">📦 Storico Magazzino</button>
+        <button type="button" class="sposta-opt" data-target="storico_cantiere">🏗️ Storico Cantiere</button>
         <button type="button" class="sposta-opt" data-target="rimanenza">📦 Sposta in Rimanenze</button>
       </div>
     </div>
@@ -7362,13 +7364,23 @@ function renderBillingCard(r) {
 
 async function moveCommessaFromCard(commessaData, target) {
   const label = `${commessaData.quote_code || commessaData.id}${commessaData.client_name ? ' — ' + commessaData.client_name : ''}`;
-  const destName = target === 'storico' ? 'Storico AI' : 'Archivio Rimanenze';
+  const scopeMap = {
+    storico: { scope: 'amministrazione', label: 'Storico Amministrazione' },
+    storico_amministrazione: { scope: 'amministrazione', label: 'Storico Amministrazione' },
+    storico_magazzino: { scope: 'magazzino', label: 'Storico Magazzino' },
+    storico_cantiere: { scope: 'cantiere', label: 'Storico Cantiere' }
+  };
+  const isStoricoTarget = Boolean(scopeMap[target]);
+  const destName = isStoricoTarget ? scopeMap[target].label : 'Archivio Rimanenze';
   if (!confirm(`Spostare "${label}" in ${destName}?\nVerrà tolta dall'elenco Assistente AI.`)) return;
   try {
-    const endpoint = target === 'storico' ? '/api/hub/commessa/move-to-storico' : '/api/hub/commessa/move-to-rimanenza';
+    const endpoint = isStoricoTarget ? '/api/hub/commessa/move-to-storico' : '/api/hub/commessa/move-to-rimanenza';
+    const payload = isStoricoTarget
+      ? { ...commessaData, storico_scope: scopeMap[target].scope }
+      : commessaData;
     const res = await api(endpoint, {
       method: 'POST',
-      body: JSON.stringify(commessaData)
+      body: JSON.stringify(payload)
     });
     const presences = Array.isArray(res.presences) ? res.presences : [];
     if (presences.length > 0) {
@@ -7456,47 +7468,170 @@ async function loadStoricoAiPreview() {
   }
 }
 
-async function loadStoricoAiArchived() {
-  const tbody = $('#storico-archived-tbody');
-  if (!tbody) return;
-  try {
-    const data = await api('/api/hub/storico-ai');
-    const items = data.items || [];
-    if (items.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="9" class="muted-small">Nessuna commessa ancora archiviata in Storico AI.</td></tr>';
-      return;
-    }
-    tbody.innerHTML = '';
-    for (const it of items) {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><code>${escapeHtml(it.quote_code || it.commessa_key)}</code></td>
-        <td><strong>${escapeHtml(it.cliente || '-')}</strong></td>
-        <td>${escapeHtml(it.tipo_lavoro || '-')}</td>
-        <td><code>${escapeHtml(it.saldo_code || '-')}</code></td>
-        <td>
-          ${fmtDocLink(it.ftv_number || '-', it.giobby_url)}
-          ${it.closure_source === 'saldo_emesso' && Array.isArray(it.evidence)
-            ? `<details><summary>Riscontri (${it.evidence.length})</summary><ul>${it.evidence.map(e =>
-              `<li>${escapeHtml([e.number, e.date, ...(e.source || []), e.method].filter(Boolean).join(' · '))}</li>`
-            ).join('')}</ul></details>`
-            : ''}
-        </td>
-        <td>${escapeHtml(it.ftv_date || '-')}</td>
-        <td>${fmtEur(it.ftv_amount)}</td>
-        <td class="muted-small">${escapeHtml(String(it.archived_at || '').slice(0, 10))}</td>
-        <td><button class="btn-ghost btn-restore-storico" type="button">Ripristina</button></td>
-      `;
-      tr.querySelector('.btn-restore-storico')?.addEventListener('click', async () => {
-        await api(`/api/hub/storico-ai/${encodeURIComponent(it.commessa_key)}`, { method: 'DELETE' });
+let _activeStoricoTab = 'all';
+let _lastStoricoTreData = null;
+
+function applyStoricoTreTabVisibility() {
+  const sec = _activeStoricoTab || 'all';
+  document.querySelectorAll('.storico-tre-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.storicoTab === sec);
+  });
+  $('#storico-card-amministrazione')?.classList.toggle('hidden', sec !== 'all' && sec !== 'amministrazione');
+  $('#storico-card-magazzino')?.classList.toggle('hidden', sec !== 'all' && sec !== 'magazzino');
+  $('#storico-card-cantiere')?.classList.toggle('hidden', sec !== 'all' && sec !== 'cantiere');
+}
+
+function renderDocLinksInline(docs = []) {
+  if (!Array.isArray(docs) || docs.length === 0) return '-';
+  return docs.map(d => fmtDocLink(d.number || '-', d.giobby_url)).join(', ');
+}
+
+function renderStoricoTreTables(data) {
+  if (!data) return;
+  const counts = data.counts || {};
+  if ($('#storico-cnt-amm')) $('#storico-cnt-amm').textContent = String(counts.amministrazione ?? 0);
+  if ($('#storico-cnt-mag')) $('#storico-cnt-mag').textContent = String(counts.magazzino ?? 0);
+  if ($('#storico-cnt-cant')) $('#storico-cnt-cant').textContent = String(counts.cantiere ?? 0);
+  if ($('#storico-badge-amm')) $('#storico-badge-amm').textContent = `(${counts.amministrazione ?? 0})`;
+  if ($('#storico-badge-mag')) $('#storico-badge-mag').textContent = `(${counts.magazzino ?? 0})`;
+  if ($('#storico-badge-cant')) $('#storico-badge-cant').textContent = `(${counts.cantiere ?? 0})`;
+
+  const bindRestore = (container) => {
+    container.querySelectorAll('.btn-restore-storico[data-key]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const key = btn.dataset.key;
+        if (!key) return;
+        await api(`/api/hub/storico-ai/${encodeURIComponent(key)}`, { method: 'DELETE' });
         await loadStoricoAiView();
       });
-      tbody.appendChild(tr);
+    });
+  };
+
+  // 1. Storico Amministrazione
+  const ammBody = $('#storico-amm-tbody');
+  if (ammBody) {
+    const list = data.amministrazione || [];
+    if (list.length === 0) {
+      ammBody.innerHTML = '<tr><td colspan="10" class="muted-small">Nessuna commessa in Storico Amministrazione (INTSAL/ESTSAL pagato).</td></tr>';
+    } else {
+      ammBody.innerHTML = list.slice(0, 300).map(it => `
+        <tr>
+          <td><code>${escapeHtml(it.commessa)}</code></td>
+          <td><strong>${escapeHtml(it.cliente || '-')}</strong></td>
+          <td>${escapeHtml(it.agente || '-')}</td>
+          <td>${escapeHtml(it.sede || '-')}</td>
+          <td><code>${escapeHtml(it.saldo_code || '-')}</code></td>
+          <td>${fmtDocLink(it.ftv_number || '-', it.giobby_url)}</td>
+          <td>${escapeHtml(it.ftv_date || '-')}</td>
+          <td>${fmtEur(it.ftv_amount)}</td>
+          <td><span class="badge-ok">${escapeHtml(it.condizione || 'Pagato')}</span></td>
+          <td>${it.can_restore ? `<button class="btn-ghost btn-restore-storico" data-key="${escapeHtml(it.commessa_key)}" type="button">Ripristina</button>` : ''}</td>
+        </tr>
+      `).join('');
+      bindRestore(ammBody);
     }
+  }
+
+  // 2. Storico Magazzino
+  const magBody = $('#storico-mag-tbody');
+  if (magBody) {
+    const list = data.magazzino || [];
+    if (list.length === 0) {
+      magBody.innerHTML = '<tr><td colspan="10" class="muted-small">Nessuna commessa in Storico Magazzino (OF + EM con DDT uscita).</td></tr>';
+    } else {
+      magBody.innerHTML = list.slice(0, 300).map(it => `
+        <tr>
+          <td><code>${escapeHtml(it.commessa)}</code></td>
+          <td><strong>${escapeHtml(it.cliente || '-')}</strong></td>
+          <td>${escapeHtml(it.agente || '-')}</td>
+          <td>${escapeHtml(it.sede || '-')}</td>
+          <td>${it.of_count > 0 ? `<strong>${it.of_count}</strong> (${renderDocLinksInline(it.of_docs)})` : '0'}</td>
+          <td>${it.em_count > 0 ? `<strong>${it.em_count}</strong> (${renderDocLinksInline(it.em_docs)})` : '0'}</td>
+          <td>${it.ddt_count > 0 ? `<strong>${it.ddt_count}</strong> (${renderDocLinksInline(it.ddt_docs)})` : '0'}</td>
+          <td>${escapeHtml(it.ultimo_ddt || '-')}</td>
+          <td><span class="badge-ok">${escapeHtml(it.condizione || 'OF+EM con DDT')}</span></td>
+          <td>${it.can_restore ? `<button class="btn-ghost btn-restore-storico" data-key="${escapeHtml(it.commessa_key)}" type="button">Ripristina</button>` : ''}</td>
+        </tr>
+      `).join('');
+      bindRestore(magBody);
+    }
+  }
+
+  // 3. Storico Cantiere
+  const cantBody = $('#storico-cant-tbody');
+  if (cantBody) {
+    const list = data.cantiere || [];
+    if (list.length === 0) {
+      cantBody.innerHTML = '<tr><td colspan="8" class="muted-small">Nessuna commessa in Storico Cantiere (cantiere finito).</td></tr>';
+    } else {
+      cantBody.innerHTML = list.slice(0, 400).map(it => `
+        <tr>
+          <td><code>${escapeHtml(it.commessa)}</code></td>
+          <td><strong>${escapeHtml(it.cliente || '-')}</strong></td>
+          <td>${escapeHtml(it.indirizzo || '-')}</td>
+          <td>${escapeHtml(it.posatore || '-')}</td>
+          <td>${escapeHtml(it.agente || '-')}</td>
+          <td>${escapeHtml(it.data_fine || '-')}</td>
+          <td><span class="badge-ok">${escapeHtml(it.stato_cantiere || 'FINITO')}</span></td>
+          <td>${it.can_restore ? `<button class="btn-ghost btn-restore-storico" data-key="${escapeHtml(it.commessa_key)}" type="button">Ripristina</button>` : ''}</td>
+        </tr>
+      `).join('');
+      bindRestore(cantBody);
+    }
+  }
+
+  applyStoricoTreTabVisibility();
+}
+
+async function loadStoricoAiArchived() {
+  const ammBody = $('#storico-amm-tbody');
+  const magBody = $('#storico-mag-tbody');
+  const cantBody = $('#storico-cant-tbody');
+  if (!ammBody && !magBody && !cantBody) return;
+  const q = $('#storico-tre-search')?.value.trim() || '';
+  if (!_lastStoricoTreData) {
+    if (ammBody) ammBody.innerHTML = '<tr><td colspan="10" class="muted-small">Caricamento Storico Amministrazione...</td></tr>';
+    if (magBody) magBody.innerHTML = '<tr><td colspan="10" class="muted-small">Caricamento Storico Magazzino...</td></tr>';
+    if (cantBody) cantBody.innerHTML = '<tr><td colspan="8" class="muted-small">Caricamento Storico Cantiere...</td></tr>';
+  }
+  try {
+    const data = await api(`/api/hub/storico-ai/elenchi?q=${encodeURIComponent(q)}`);
+    _lastStoricoTreData = data;
+    renderStoricoTreTables(data);
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="9" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+    const msg = `<tr><td colspan="10" class="error-msg">${escapeHtml(err.message)}</td></tr>`;
+    if (ammBody) ammBody.innerHTML = msg;
+    if (magBody) magBody.innerHTML = msg;
+    if (cantBody) cantBody.innerHTML = msg;
   }
 }
+
+document.querySelectorAll('.storico-tre-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    _activeStoricoTab = btn.dataset.storicoTab || 'all';
+    applyStoricoTreTabVisibility();
+  });
+});
+
+let _storicoTreTimer = null;
+$('#storico-tre-search')?.addEventListener('input', () => {
+  clearTimeout(_storicoTreTimer);
+  _storicoTreTimer = setTimeout(loadStoricoAiArchived, 250);
+});
+
+$('#storico-tre-export-xlsx')?.addEventListener('click', async () => {
+  const q = $('#storico-tre-search')?.value.trim() || '';
+  const sec = _activeStoricoTab || 'all';
+  const fname = sec === 'all' ? 'storico_3_elenchi.xlsx' : `storico_${sec}.xlsx`;
+  try {
+    await downloadCsvWithAuth(
+      `/api/hub/storico-ai/elenchi/export.xlsx?section=${encodeURIComponent(sec)}&q=${encodeURIComponent(q)}`,
+      fname
+    );
+  } catch (err) {
+    alert(err.message);
+  }
+});
 
 $('#storico-mode-grid')?.addEventListener('click', () => setStoricoDisplayMode('grid'));
 $('#storico-mode-table')?.addEventListener('click', () => setStoricoDisplayMode('table'));

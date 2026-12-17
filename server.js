@@ -76,6 +76,7 @@ import {
   removeFromStoricoAi,
   SALDO_CODES
 } from './lib/storico-ai.js';
+import { getStoricoTreElenchiAsync } from './lib/storico-tre-elenchi.js';
 import {
   getBilancioCompetenzaAsync,
   saveBilancioOverride,
@@ -779,8 +780,53 @@ const server = http.createServer(async (req, res) => {
         res.end(buf);
       };
 
+      const computeScopedMarginalita = async (q, stato, scope = '', limit = 60) => {
+        const sc = String(scope || '').toLowerCase().trim();
+        const subMap = {
+          storico_amministrazione: 'amministrazione',
+          storico_magazzino: 'magazzino',
+          storico_cantiere: 'cantiere'
+        };
+        if (!subMap[sc]) {
+          return computeMarginalitaAndCashflowAsync({ query: q, stato, storicoScope: scope, limit }, user, config);
+        }
+        const [full, tre] = await Promise.all([
+          computeMarginalitaAndCashflowAsync({ query: q, stato, storicoScope: 'all', limit: 2000 }, user, config),
+          getStoricoTreElenchiAsync({}, user, config)
+        ]);
+        const allowedKeys = tre.keySets?.[subMap[sc]] || new Set();
+        const filtered = (full.cantieri || []).filter(c => {
+          const k1 = String(c.codice || '').toLowerCase().trim();
+          const k2 = String(c.id || '').toLowerCase().trim();
+          return (k1 && allowedKeys.has(k1)) || (k2 && allowedKeys.has(k2));
+        });
+        const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+        const totRic = r2(filtered.reduce((s, c) => s + (Number(c.ricavo_previsto) || 0), 0));
+        const totFtv = r2(filtered.reduce((s, c) => s + (Number(c.fatturato_ftv) || 0), 0));
+        const totDoc = r2(filtered.reduce((s, c) => s + (Number(c.costo_documentato) || 0), 0));
+        const totOf = r2(filtered.reduce((s, c) => s + (Number(c.costo_materiali_of) || 0), 0));
+        const totDdt = r2(filtered.reduce((s, c) => s + (Number(c.costo_materiali_ddt) || 0), 0));
+        const totMan = r2(filtered.reduce((s, c) => s + (Number(c.costo_manuale) || 0), 0));
+        const totMarg = r2(filtered.reduce((s, c) => s + (Number(c.margine_euro) || 0), 0));
+        return {
+          ...full,
+          summary: {
+            ...(full.summary || {}),
+            totale_cantieri: filtered.length,
+            totale_ricavi: totRic,
+            totale_fatturato_ftv: totFtv,
+            totale_costi_documentati: totDoc,
+            totale_impegni_of: totOf,
+            totale_costi_stimati: totDdt,
+            totale_costi_manuali: totMan,
+            totale_margine: totMarg
+          },
+          cantieri: filtered.slice(0, Math.min(Math.max(Number(limit) || 60, 1), 500))
+        };
+      };
+
       const buildMarginalitaExportRows = async (q, stato, scope = '') => {
-        const data = await computeMarginalitaAndCashflowAsync({ query: q, stato, storicoScope: scope, limit: 200 }, user, config);
+        const data = await computeScopedMarginalita(q, stato, scope, 300);
         const headers = ['Cantiere / Cliente', 'Codice', 'Agente', 'Stato SAL', 'Ricavo Previsto (€)', 'Fatturato Reale FTV (€)', 'Costi Materiali OF (€)', 'Stima Materiali DDT (€)', 'Posa Interna (€)', 'Posa Artigiani (€)', 'Costi Manuali (€)', 'Costo Totale (€)', 'Margine Previsto (€)', 'Guadagno Realizzato (€)', 'Margine %'];
         const rows = (data.cantieri || []).map(c => [
           c.titolo, c.codice, c.agente, c.stato_sal,
@@ -796,7 +842,7 @@ const server = http.createServer(async (req, res) => {
         const stato = parsedUrl.searchParams.get('stato') || '';
         const scope = parsedUrl.searchParams.get('scope') || '';
         const limit = Number(parsedUrl.searchParams.get('limit')) || 60;
-        return sendJson(res, 200, await computeMarginalitaAndCashflowAsync({ query: q, stato, storicoScope: scope, limit }, user, config));
+        return sendJson(res, 200, await computeScopedMarginalita(q, stato, scope, limit));
       }
 
       if (urlPath === '/api/hub/marginalita/export.csv' && req.method === 'GET') {
@@ -1474,6 +1520,61 @@ const server = http.createServer(async (req, res) => {
       if (urlPath === '/api/hub/storico-ai' && req.method === 'GET') {
         const items = getStoricoAiList(config);
         return sendJson(res, 200, { ok: true, total: items.length, items });
+      }
+
+      if (urlPath === '/api/hub/storico-ai/elenchi' && req.method === 'GET') {
+        const query = parsedUrl.searchParams.get('q') || '';
+        const section = parsedUrl.searchParams.get('section') || 'all';
+        const resTre = await getStoricoTreElenchiAsync({ query, section }, user, config);
+        const { keySets, ...publicPayload } = resTre;
+        return sendJson(res, 200, publicPayload);
+      }
+
+      if (urlPath === '/api/hub/storico-ai/elenchi/export.xlsx' && req.method === 'GET') {
+        const query = parsedUrl.searchParams.get('q') || '';
+        const section = (parsedUrl.searchParams.get('section') || 'all').toLowerCase().trim();
+        const resTre = await getStoricoTreElenchiAsync({ query, section: 'all' }, user, config);
+        const todayStr = new Date().toISOString().slice(0, 10);
+        if (section === 'amministrazione') {
+          const headers = ['Commessa', 'Cliente', 'Agente', 'Sede', 'Codice Saldo', 'FTV Saldo', 'Data FTV', 'Importo (€)', 'Condizione'];
+          const rows = (resTre.amministrazione || []).map(r => [
+            r.commessa, r.cliente, r.agente, r.sede, r.saldo_code, r.ftv_number, r.ftv_date, r.ftv_amount, r.condizione
+          ]);
+          return sendXlsx(`storico_amministrazione_${todayStr}.xlsx`, { sheetName: 'Storico Amministrazione', headers, rows });
+        }
+        if (section === 'magazzino') {
+          const headers = ['Commessa', 'Cliente', 'Agente', 'Sede', 'OF', 'EM', 'DDT Uscita', 'Ultimo DDT', 'Condizione'];
+          const rows = (resTre.magazzino || []).map(r => [
+            r.commessa, r.cliente, r.agente, r.sede,
+            r.of_docs.map(d => d.number).join(', '),
+            r.em_docs.map(d => d.number).join(', '),
+            r.ddt_docs.map(d => d.number).join(', '),
+            r.ultimo_ddt, r.condizione
+          ]);
+          return sendXlsx(`storico_magazzino_${todayStr}.xlsx`, { sheetName: 'Storico Magazzino', headers, rows });
+        }
+        if (section === 'cantiere') {
+          const headers = ['Commessa', 'Cliente', 'Indirizzo', 'Posatore', 'Agente', 'Sede', 'Data Riferimento', 'Stato Cantiere', 'Condizione'];
+          const rows = (resTre.cantiere || []).map(r => [
+            r.commessa, r.cliente, r.indirizzo, r.posatore, r.agente, r.sede, r.data_fine, r.stato_cantiere, r.condizione
+          ]);
+          return sendXlsx(`storico_cantiere_${todayStr}.xlsx`, { sheetName: 'Storico Cantiere', headers, rows });
+        }
+        const headers = ['Elenco Storico', 'Commessa', 'Cliente', 'Agente', 'Sede', 'Dettaglio / Documenti', 'Data', 'Importo (€)', 'Condizione'];
+        const rows = [
+          ...(resTre.amministrazione || []).map(r => [
+            'Storico Amministrazione', r.commessa, r.cliente, r.agente, r.sede, `${r.saldo_code} · FTV ${r.ftv_number}`, r.ftv_date, r.ftv_amount, r.condizione
+          ]),
+          ...(resTre.magazzino || []).map(r => [
+            'Storico Magazzino', r.commessa, r.cliente, r.agente, r.sede,
+            `OF: ${r.of_docs.map(d => d.number).join(', ')} | EM: ${r.em_docs.map(d => d.number).join(', ')} | DDT: ${r.ddt_docs.map(d => d.number).join(', ')}`,
+            r.ultimo_ddt, '', r.condizione
+          ]),
+          ...(resTre.cantiere || []).map(r => [
+            'Storico Cantiere', r.commessa, r.cliente, r.agente, r.sede, `${r.indirizzo} · Posatore: ${r.posatore} (${r.stato_cantiere})`, r.data_fine, '', r.condizione
+          ])
+        ];
+        return sendXlsx(`storico_3_elenchi_${todayStr}.xlsx`, { sheetName: 'Storico 3 Elenchi', headers, rows });
       }
 
       if (urlPath === '/api/hub/storico-ai/preview' && req.method === 'GET') {
