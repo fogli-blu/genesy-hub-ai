@@ -78,6 +78,7 @@ import {
   SALDO_CODES
 } from './lib/storico-ai.js';
 import { getStoricoTreElenchiAsync } from './lib/storico-tre-elenchi.js';
+import { getCommesseInMagazzinoReali, saveVerificaMagazzino, setOverrideMagazzino, getVerificheMagazzino } from './lib/magazzino-commesse-reali.js';
 import {
   getBilancioCompetenzaAsync,
   saveBilancioOverride,
@@ -1521,6 +1522,43 @@ const server = http.createServer(async (req, res) => {
       if (urlPath === '/api/hub/storico-ai' && req.method === 'GET') {
         const items = getStoricoAiList(config);
         return sendJson(res, 200, { ok: true, total: items.length, items });
+      }
+
+      if (urlPath === '/api/hub/magazzino-commesse' && req.method === 'GET') {
+        const sede = parsedUrl.searchParams.get('sede') || '';
+        const query = parsedUrl.searchParams.get('q') || '';
+        const months = Number(parsedUrl.searchParams.get('months')) || 12;
+        return sendJson(res, 200, await getCommesseInMagazzinoReali({ sede, query, months }, user, config));
+      }
+
+      if (urlPath === '/api/hub/magazzino-commesse/export.xlsx' && req.method === 'GET') {
+        const sede = parsedUrl.searchParams.get('sede') || '';
+        const r = await getCommesseInMagazzinoReali({ sede }, user, config);
+        const j = (docs = []) => docs.map(d => d.number).join(', ');
+        const headers = ['Sezione', 'Commessa', 'Cliente / Voce foglio', 'Agente', 'Sede', 'OF', 'EM', 'DDT', 'Ultima EM', 'Consegna', 'Motivo', 'Verifica'];
+        const rows = [
+          ...(r.commesse || []).map(x => ['In magazzino', x.commessa, x.voce_verifica || x.cliente, x.agente, x.sede, j(x.of_docs), j(x.em_docs), j(x.ddt_docs), x.ultima_em, x.consegna, x.motivo, x.verifica]),
+          ...(r.non_trovate || []).map(x => ['Da verificare (non sul foglio)', x.commessa, x.cliente, x.agente, x.sede, j(x.of_docs), j(x.em_docs), j(x.ddt_docs), x.ultima_em, x.consegna, x.motivo, x.verifica]),
+          ...(r.materiali || []).map(m => ['Materiale / scorta', m.codici, m.voce, '', '', '', '', '', '', '', m.note, m.tipo]),
+          ...(r.battiscopa || []).map(b => ['Battiscopa da verificare', b.commessa, b.riferimento, b.fornitore_cliente, '', b.tipo === 'OF' ? b.numero : '', b.tipo === 'EM' ? b.numero : '', b.tipo === 'DDT' ? b.numero : '', b.data, '', b.stato, ''])
+        ];
+        return sendXlsx(`commesse_in_magazzino_${new Date().toISOString().slice(0, 10)}.xlsx`, { sheetName: 'Commesse in magazzino', headers, rows });
+      }
+
+      if (urlPath === '/api/hub/magazzino-verifica' && req.method === 'GET') {
+        return sendJson(res, 200, { ok: true, ...getVerificheMagazzino(config) });
+      }
+
+      if (urlPath === '/api/hub/magazzino-verifica' && req.method === 'POST') {
+        if (user.role !== 'ADMIN') return sendJson(res, 403, { ok: false, error: 'Solo Admin.' });
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, saveVerificaMagazzino(body, user, config));
+      }
+
+      if (urlPath === '/api/hub/magazzino-verifica/override' && req.method === 'POST') {
+        if (user.role !== 'ADMIN') return sendJson(res, 403, { ok: false, error: 'Solo Admin.' });
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, setOverrideMagazzino(body.code, body.stato, body.note || '', user, config));
       }
 
       if (urlPath === '/api/hub/storico-ai/elenchi' && req.method === 'GET') {
