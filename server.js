@@ -23,7 +23,8 @@ import {
   searchCommesse,
   getCommessaDetail,
   loadCruscottoStore,
-  invalidateCruscottoCache
+  invalidateCruscottoCache,
+  getStoricoAmministrazioneKeys
 } from './lib/connectors/cruscotto.js';
 import { getCantieriStatus, searchCantieri, getCantiereDetail } from './lib/connectors/cantieri.js';
 import {
@@ -611,7 +612,7 @@ const server = http.createServer(async (req, res) => {
         const commesse = commRes?.ok ? (commRes.commesse || []) : [];
         const cantieri = cantRes?.ok ? (cantRes.cantieri || []) : [];
 
-        const storicoKeys = getStoricoAiKeys(config);
+        const storicoKeys = getStoricoAmministrazioneKeys(config);
         const norm = (v) => String(v || '').toLowerCase().trim();
         const toIsoDate = (v) => {
           const s = String(v || '').trim();
