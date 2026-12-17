@@ -1,8 +1,18 @@
 .env.local
+.env
 node_modules/
 *.log
 .DS_Store
 *.bak
 *.corrupt-*
 *.tmp
+*.backup
+*.backup.gz
+*.gz
+.~lock.*
+utenti ticket.ods
+Per accedere a Render*.txt
 data/backups/
+data/plaud_pdfs/
+test chatgtp/
+scripts/__pycache__/

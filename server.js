@@ -231,6 +231,12 @@ function acceptsGzip(req) {
   return /\bgzip\b/i.test(String(req?.headers?.['accept-encoding'] || ''));
 }
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'same-origin',
+  'X-Frame-Options': 'SAMEORIGIN'
+};
+
 function sendJson(res, status, payload, extraHeaders = {}) {
   const req = res.req;
   const effectivePayload = (req?._authUser && req._authUser.role !== 'ADMIN')
@@ -238,17 +244,31 @@ function sendJson(res, status, payload, extraHeaders = {}) {
     : payload;
   const json = JSON.stringify(effectivePayload);
   if (req && acceptsGzip(req) && Buffer.byteLength(json, 'utf8') >= 4096) {
-    const gz = zlib.gzipSync(json);
-    res.writeHead(status, {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Content-Encoding': 'gzip',
-      'Vary': 'Accept-Encoding',
-      'Cache-Control': 'no-store',
-      ...extraHeaders
+    zlib.gzip(json, (err, gz) => {
+      if (res.writableEnded) return;
+      if (err) {
+        res.writeHead(status, {
+          ...SECURITY_HEADERS,
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          ...extraHeaders
+        });
+        return res.end(json);
+      }
+      res.writeHead(status, {
+        ...SECURITY_HEADERS,
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Encoding': 'gzip',
+        'Vary': 'Accept-Encoding',
+        'Cache-Control': 'no-store',
+        ...extraHeaders
+      });
+      res.end(gz);
     });
-    return res.end(gz);
+    return;
   }
   res.writeHead(status, {
+    ...SECURITY_HEADERS,
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     ...extraHeaders
@@ -258,19 +278,36 @@ function sendJson(res, status, payload, extraHeaders = {}) {
 
 function readJsonBody(req, maxBytes = 5 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
-    let raw = '';
+    const chunks = [];
+    let totalBytes = 0;
+    let settled = false;
     req.on('data', chunk => {
-      raw += chunk;
-      if (raw.length > maxBytes) reject(new Error('Payload troppo grande'));
+      if (settled) return;
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      totalBytes += buf.length;
+      if (totalBytes > maxBytes) {
+        settled = true;
+        req.destroy();
+        reject(new Error('Payload troppo grande'));
+        return;
+      }
+      chunks.push(buf);
     });
     req.on('end', () => {
+      if (settled) return;
+      settled = true;
       try {
+        const raw = chunks.length ? Buffer.concat(chunks).toString('utf8') : '';
         resolve(raw ? JSON.parse(raw) : {});
       } catch (e) {
         reject(e);
       }
     });
-    req.on('error', reject);
+    req.on('error', err => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
   });
 }
 
@@ -294,8 +331,24 @@ function checkLoginRateLimit(ip) {
   return { allowed: true };
 }
 
+function getClientIpForRateLimit(req) {
+  // Su proxy fidati (es. Render), l'IP reale viene aggiunto in coda a X-Forwarded-For;
+  // in locale usiamo direttamente remoteAddress per impedire spoofing via header.
+  if (process.env.RENDER || process.env.TRUST_PROXY === '1') {
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (xff.length > 0) return xff[xff.length - 1];
+  }
+  return String(req.socket?.remoteAddress || 'unknown').trim();
+}
+
 function recordFailedLogin(ip) {
   const now = Date.now();
+  if (loginAttempts.size > 2000) {
+    for (const [k, v] of loginAttempts.entries()) {
+      if ((now - v.firstAt) > 15 * 60 * 1000) loginAttempts.delete(k);
+    }
+    if (loginAttempts.size > 2000) loginAttempts.clear();
+  }
   const entry = loginAttempts.get(ip);
   if (!entry || (now - entry.firstAt) > 15 * 60 * 1000) {
     loginAttempts.set(ip, { count: 1, firstAt: now });
@@ -335,7 +388,7 @@ const server = http.createServer(async (req, res) => {
     try {
       // 1. Auth endpoints
       if (urlPath === '/api/auth/login' && req.method === 'POST') {
-        const clientIp = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+        const clientIp = getClientIpForRateLimit(req);
         const rl = checkLoginRateLimit(clientIp);
         if (!rl.allowed) {
           return sendJson(res, 429, { ok: false, error: `Troppi tentativi falliti. Riprova tra ${rl.retryAfterSec} secondi.` });
@@ -348,20 +401,25 @@ const server = http.createServer(async (req, res) => {
         }
         loginAttempts.delete(clientIp);
         const token = createSessionToken(authRes, config);
+        const perms = getEffectiveUserPermissions(authRes, config);
+        const isHttps = Boolean(process.env.RENDER) || String(req.headers['x-forwarded-proto'] || '').toLowerCase() === 'https';
+        const secureAttr = isHttps ? '; Secure' : '';
         return sendJson(
           res,
           200,
-          { ok: true, token, user: { role: authRes.role, user: authRes.user, label: authRes.label } },
-          { 'Set-Cookie': `ai_hub_token=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=86400` }
+          { ok: true, user: { role: authRes.role, user: authRes.user, label: authRes.label, ...perms } },
+          { 'Set-Cookie': `ai_hub_token=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax${secureAttr}; Max-Age=86400` }
         );
       }
 
       if (urlPath === '/api/auth/logout' && req.method === 'POST') {
+        const isHttps = Boolean(process.env.RENDER) || String(req.headers['x-forwarded-proto'] || '').toLowerCase() === 'https';
+        const secureAttr = isHttps ? '; Secure' : '';
         return sendJson(
           res,
           200,
           { ok: true },
-          { 'Set-Cookie': 'ai_hub_token=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0' }
+          { 'Set-Cookie': `ai_hub_token=; HttpOnly; Path=/; SameSite=Lax${secureAttr}; Max-Age=0` }
         );
       }
 
@@ -375,9 +433,19 @@ const server = http.createServer(async (req, res) => {
         '/api/auth/logout',
         '/api/hub/dashboard-prefs',
         '/api/query',
-        '/api/hub/export-table.xlsx'
+        '/api/hub/export-table.xlsx',
+        '/api/hub/tickets'
       ]);
-      if (user.role !== 'ADMIN' && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !NON_ADMIN_ALLOWED_WRITES.has(urlPath)) {
+      const isNonAdminTicketWrite = (
+        (req.method === 'POST' && urlPath.startsWith('/api/hub/tickets/') && urlPath.endsWith('/messages')) ||
+        (req.method === 'PATCH' && urlPath.startsWith('/api/hub/tickets/'))
+      );
+      if (
+        user.role !== 'ADMIN' &&
+        ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+        !NON_ADMIN_ALLOWED_WRITES.has(urlPath) &&
+        !isNonAdminTicketWrite
+      ) {
         return sendJson(res, 403, { ok: false, error: 'Accesso in sola lettura: solo Admin può modificare i dati.' });
       }
 
@@ -1383,7 +1451,7 @@ const server = http.createServer(async (req, res) => {
             it.fonte_prezzo
           ]);
         }
-        return sendCsv(res, 'inventario_bilancio_g26_mb.csv', csvRows);
+        return sendCsv('inventario_bilancio_g26_mb.csv', csvRows);
       }
 
       if (urlPath === '/api/hub/inventario-bilancio/export.xlsx' && req.method === 'GET') {
@@ -1448,7 +1516,7 @@ const server = http.createServer(async (req, res) => {
             r.stato_chiusura
           ]);
         }
-        return sendCsv(res, 'fatturazione_storico_ai_2025_2026.csv', csvRows);
+        return sendCsv('fatturazione_storico_ai_2025_2026.csv', csvRows);
       }
 
       if (urlPath === '/api/hub/storico-ai/export.xlsx' && req.method === 'GET') {
@@ -1747,7 +1815,7 @@ const server = http.createServer(async (req, res) => {
             it.updated_at || it.created_at || ''
           ]);
         }
-        return sendCsv(res, 'archivio_rimanenze_resi.csv', csvRows);
+        return sendCsv('archivio_rimanenze_resi.csv', csvRows);
       }
 
       if (urlPath === '/api/hub/rimanenze-resi/export.xlsx' && req.method === 'GET') {
@@ -1836,9 +1904,8 @@ const server = http.createServer(async (req, res) => {
             match_confidence: 100
           });
         }
-        fs.writeFileSync(hubStorePath, JSON.stringify(store, null, 2), 'utf8');
-        const { invalidateJsonCache } = await import('./lib/safe-json.js');
-        invalidateJsonCache();
+        writeJsonAtomic(hubStorePath, store, { pretty: false });
+        invalidateCruscottoCache();
         return sendJson(res, 200, { ok: true, commessa_code: commessaCode, doc_id: fullDocId, wrong_code: wrongCode });
       }
 
@@ -1910,7 +1977,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (urlPath === '/api/genesy/stats/concorrenza-zone/competitors' && req.method === 'POST') {
-        const body = await readBody(req);
+        const body = await readJsonBody(req);
         const out = addConcorrenteZone(body || {});
         return sendJson(res, out.ok ? 200 : 400, out);
       }
@@ -2196,14 +2263,19 @@ const server = http.createServer(async (req, res) => {
           ? await readJsonBody(req, 25 * 1024 * 1024)
           : {};
         const ncHeaders = { ...req.headers };
-        if (!ncHeaders['x-cruscotto-pin']) {
-          if (user.role === 'ADMIN') {
-            ncHeaders['x-cruscotto-pin'] = String(config.CRUSCOTTO_PIN_ADMIN || NC_DEFAULT_ADMIN_PIN).trim();
-          } else {
-            const rawAgents = String(config.CRUSCOTTO_AGENT_PINS || NC_DEFAULT_AGENT_PINS);
-            const match = rawAgents.split(/[,;]+/).map(s => s.trim()).find(e => e.split(':')[1]?.trim() === user.user);
-            if (match) ncHeaders['x-cruscotto-pin'] = match.split(':')[0].trim();
-          }
+        // Non fidarsi mai dell'header X-Cruscotto-Pin fornito dal client: deriva sempre dalla sessione Hub autenticata
+        for (const hk of Object.keys(ncHeaders)) {
+          if (hk.toLowerCase() === 'x-cruscotto-pin') delete ncHeaders[hk];
+        }
+        if (user.role === 'ADMIN') {
+          const adminPin = String(config.CRUSCOTTO_PIN_ADMIN || '').trim()
+            || String(config.CRUSCOTTO_ADMIN_PINS || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean)[0]?.split(':')[0]?.trim()
+            || '';
+          if (adminPin) ncHeaders['x-cruscotto-pin'] = adminPin;
+        } else {
+          const rawAgents = String(config.CRUSCOTTO_AGENT_PINS || '');
+          const match = rawAgents.split(/[,;]+/).map(s => s.trim()).find(e => e.split(':')[1]?.trim() === user.user);
+          if (match) ncHeaders['x-cruscotto-pin'] = match.split(':')[0].trim();
         }
         const ncEnv = { ...process.env, ...config };
         const hubStorePath = path.join(DATA_DIR, 'cruscotto_store.json');
@@ -2217,11 +2289,10 @@ const server = http.createServer(async (req, res) => {
           try { return JSON.parse(fs.readFileSync(src, 'utf8')); } catch { return null; }
         };
         const writeNcStore = async (nextStore) => {
-          const json = JSON.stringify(nextStore, null, 2);
           if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-          fs.writeFileSync(hubStorePath, json, 'utf8');
+          writeJsonAtomic(hubStorePath, nextStore, { pretty: false });
           if (legacyNcPath && fs.existsSync(path.dirname(legacyNcPath))) {
-            try { fs.writeFileSync(legacyNcPath, json, 'utf8'); } catch {}
+            try { writeJsonAtomic(legacyNcPath, nextStore, { pretty: false }); } catch {}
           }
           invalidateCruscottoCache();
         };
@@ -2271,18 +2342,31 @@ const server = http.createServer(async (req, res) => {
   }
   const ext = path.extname(fullPath).toLowerCase();
   const stat = fs.statSync(fullPath);
+  const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, {
+      ...SECURITY_HEADERS,
+      'ETag': etag,
+      'Cache-Control': 'no-cache'
+    });
+    return res.end();
+  }
   if (COMPRESSIBLE_EXTS.has(ext) && acceptsGzip(req) && stat.size >= 4096) {
     res.writeHead(200, {
+      ...SECURITY_HEADERS,
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
       'Content-Encoding': 'gzip',
       'Vary': 'Accept-Encoding',
-      'Cache-Control': 'no-store'
+      'ETag': etag,
+      'Cache-Control': 'no-cache'
     });
     return fs.createReadStream(fullPath).pipe(zlib.createGzip()).pipe(res);
   }
   res.writeHead(200, {
+    ...SECURITY_HEADERS,
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-    'Cache-Control': 'no-store'
+    'ETag': etag,
+    'Cache-Control': 'no-cache'
   });
   fs.createReadStream(fullPath).pipe(res);
 });

@@ -94,17 +94,17 @@ const clone = obj => JSON.parse(JSON.stringify(obj));
 
 function readStoredPin() {
   try {
-    return sessionStorage.getItem(PIN_STORAGE_KEY) || localStorage.getItem(PIN_STORAGE_KEY) || '';
+    localStorage.removeItem(PIN_STORAGE_KEY);
+    return sessionStorage.getItem(PIN_STORAGE_KEY) || '';
   } catch (_) {
     return '';
   }
 }
 
-function saveStoredPin(pin, remember) {
+function saveStoredPin(pin) {
   try {
     sessionStorage.setItem(PIN_STORAGE_KEY, pin);
-    if (remember) localStorage.setItem(PIN_STORAGE_KEY, pin);
-    else localStorage.removeItem(PIN_STORAGE_KEY);
+    localStorage.removeItem(PIN_STORAGE_KEY);
   } catch (_) {}
 }
 
@@ -192,11 +192,7 @@ async function verifyPinOnServer(pin) {
       body: JSON.stringify({ pin: cleanPin })
     });
     if (res.status === 404) {
-      // Fallback solo in assenza di backend API (apertura file statici offline)
-      if (cleanPin === '1234') {
-        return { ok: true, role: 'ADMIN', user: 'ADMIN', label: 'Admin / Operatore (Tutti)' };
-      }
-      return { ok: false, error: 'Codice PIN non valido.' };
+      return { ok: false, error: 'Backend di autenticazione non disponibile.' };
     }
     const data = await res.json();
     if (!res.ok || !data.ok) {
@@ -204,9 +200,6 @@ async function verifyPinOnServer(pin) {
     }
     return data;
   } catch (_) {
-    if (cleanPin === '1234') {
-      return { ok: true, role: 'ADMIN', user: 'ADMIN', label: 'Admin / Operatore (Tutti)' };
-    }
     return { ok: false, error: 'Impossibile verificare il PIN al momento.' };
   }
 }
@@ -4009,10 +4002,19 @@ async function loadInitialData() {
       }
     }
   } catch (_) {}
-  state.dataMode = 'demo';
-  loadDemoState();
-  state.magazzinoFilters.asOfDate = getMagazzinoDefaultDate();
-  updateModeBanner(null);
+  // Non commutare silenziosamente in modalità demo fittizia su errori temporanei di rete/403
+  if (state.dataMode === 'genesy_live' && state.commesse.length > 0) {
+    return;
+  }
+  const pill = document.getElementById('modeBadgePill');
+  const txt = document.getElementById('modeBannerText');
+  if (pill) {
+    pill.textContent = 'CONNESSIONE NON DISPONIBILE';
+    pill.style.background = '#dc2626';
+  }
+  if (txt) {
+    txt.textContent = 'Impossibile caricare i dati reali dal server. Verifica la connessione o i permessi e riprova.';
+  }
 }
 
 function updateModeBanner(lastSyncAt) {
@@ -8639,9 +8641,11 @@ async function init() {
 
   resetToDefaultActiveView();
 
+  const isNcVisible = () => !document.hidden && (!window.frameElement || window.frameElement.offsetParent !== null);
+
   const savedPin = readStoredPin();
   setInterval(async () => {
-    if (!state.authPin || state.modalDraft) return;
+    if (!state.authPin || state.modalDraft || !isNcVisible()) return;
     await loadInitialData();
     renderAll();
   }, 60000);
@@ -8665,7 +8669,7 @@ async function init() {
           checkPendingDownloadInvoices({ manual: false, autoPrompt: true });
         }
         setInterval(() => {
-          if (state.hubView === 'in_magazzino_em' && state.authPin && !document.body.classList.contains('nc-hide-valuation')) {
+          if (isNcVisible() && state.hubView === 'in_magazzino_em' && state.authPin && !document.body.classList.contains('nc-hide-valuation')) {
             checkPendingDownloadInvoices({ manual: false, autoPrompt: true });
           }
         }, 15000);
@@ -8686,7 +8690,7 @@ async function init() {
         checkPendingDownloadInvoices({ manual: false, autoPrompt: true });
       }
       setInterval(() => {
-        if (state.hubView === 'in_magazzino_em' && state.authPin) {
+        if (isNcVisible() && state.hubView === 'in_magazzino_em' && state.authPin && !document.body.classList.contains('nc-hide-valuation')) {
           checkPendingDownloadInvoices({ manual: false, autoPrompt: true });
         }
       }, 15000);
@@ -8822,6 +8826,7 @@ function initPreGenesyModal() {
 init();
 
 window.addEventListener('message', (e) => {
+  if (e.origin !== window.location.origin) return;
   if (e.data?.type === 'open-commessa') {
     openCommessaByIdOrCode(e.data.commessaId || e.data.quoteCode);
   }

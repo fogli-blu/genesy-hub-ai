@@ -98,7 +98,7 @@ CREATE POLICY "gh_auth_rw_ticket_messaggi" ON public.gh_ticket_messaggi FOR ALL 
 -- 2. SCHEMA HUB STATE (gh_storico_ai, gh_hub_state, private.gh_secrets)
 -- Schema Supabase per persistenza multi-PC e Cloud di Storico AI e Genesy Hub Store
 -- Eseguire nel SQL Editor del progetto Supabase Hub AI (HUB_SUPABASE_URL).
--- Prima di eseguire, sostituisci 'de64de0fd0355f5a89ed79072a47dd0f56cce78ab5bb9479972b2e9b088c5805' con il valore della tua variabile HUB_ASSOC_SECRET.
+-- Prima di eseguire, sostituisci 'IL_TUO_HUB_ASSOC_SECRET' con il valore della tua variabile HUB_ASSOC_SECRET.
 
 CREATE SCHEMA IF NOT EXISTS private;
 
@@ -111,7 +111,7 @@ ALTER TABLE private.gh_secrets ENABLE ROW LEVEL SECURITY;
 
 -- Inserisci/aggiorna il segreto condiviso (sostituisci il valore prima di eseguire)
 INSERT INTO private.gh_secrets (key, value)
-VALUES ('hub_assoc_secret', 'de64de0fd0355f5a89ed79072a47dd0f56cce78ab5bb9479972b2e9b088c5805')
+VALUES ('hub_assoc_secret', 'IL_TUO_HUB_ASSOC_SECRET')
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 
 CREATE OR REPLACE FUNCTION private.check_hub_secret(p_secret text)
@@ -281,7 +281,7 @@ create table if not exists private.hub_config (
 );
 
 insert into private.hub_config (k, v)
-values ('hub_assoc_secret', 'de64de0fd0355f5a89ed79072a47dd0f56cce78ab5bb9479972b2e9b088c5805')
+values ('hub_assoc_secret', 'IL_TUO_HUB_ASSOC_SECRET')
 on conflict (k) do update set v = excluded.v;
 
 create table if not exists public.hub_doc_associations (

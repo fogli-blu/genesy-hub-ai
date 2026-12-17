@@ -15,20 +15,58 @@ const NON_ADMIN_ALLOWED_API_WRITES = new Set([
   '/api/auth/logout',
   '/api/hub/dashboard-prefs',
   '/api/query',
-  '/api/hub/export-table.xlsx'
+  '/api/hub/export-table.xlsx',
+  '/api/hub/tickets'
 ]);
+
+function resetAppSessionUi() {
+  state.user = null;
+  state.loadedViews.clear();
+  state.history = [];
+  state.cantieriCache = [];
+  state.listini = null;
+  document.body.classList.remove('role-non-admin');
+  const chatBox = $('#chat-messages');
+  if (chatBox) chatBox.innerHTML = '';
+  document.querySelectorAll('.hub-view').forEach(v => {
+    if (v.id !== 'view-ai') {
+      v.querySelectorAll('tbody, .kpi-grid, .cards-grid, .table-wrap, [data-dynamic-body]').forEach(el => {
+        el.innerHTML = '';
+      });
+    }
+  });
+  const ncFrame = $('#nc-iframe');
+  if (ncFrame) ncFrame.removeAttribute('src');
+  $('#app-shell')?.classList.add('hidden');
+  $('#login-screen')?.classList.remove('hidden');
+}
 
 async function api(url, opts = {}) {
   const method = String(opts.method || 'GET').toUpperCase();
   const pathOnly = String(url || '').split('?')[0];
-  if (state?.user && state.user.role !== 'ADMIN' && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && !NON_ADMIN_ALLOWED_API_WRITES.has(pathOnly)) {
+  const isNonAdminTicketWrite = (
+    (method === 'POST' && pathOnly.startsWith('/api/hub/tickets/') && pathOnly.endsWith('/messages')) ||
+    (method === 'PATCH' && pathOnly.startsWith('/api/hub/tickets/'))
+  );
+  if (
+    state?.user &&
+    state.user.role !== 'ADMIN' &&
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) &&
+    !NON_ADMIN_ALLOWED_API_WRITES.has(pathOnly) &&
+    !isNonAdminTicketWrite
+  ) {
     throw new Error('Accesso in sola lettura: solo Admin può modificare i dati.');
   }
+  const { headers: optHeaders, ...restOpts } = opts;
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
-    ...opts
+    ...restOpts,
+    headers: { 'Content-Type': 'application/json', ...(optHeaders || {}) }
   });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && pathOnly !== '/api/auth/login') {
+    resetAppSessionUi();
+    throw new Error(data.error || 'Sessione scaduta: effettua nuovamente il login.');
+  }
   if (!res.ok) {
     throw new Error(data.error || `Errore HTTP ${res.status}`);
   }
@@ -36,15 +74,21 @@ async function api(url, opts = {}) {
 }
 
 function escapeHtml(str) {
-  return String(str)
+  return String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isSafeHttpUrl(url) {
+  return /^https?:\/\//i.test(String(url || '').trim());
 }
 
 function fmtDocLink(num, url) {
   const label = escapeHtml(num || '-');
-  return url
+  return isSafeHttpUrl(url)
     ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="Apri documento su Giobby">${label} ↗</a>`
     : label;
 }
@@ -57,7 +101,7 @@ function renderMarkdown(md) {
 
   const formatInline = (s) => s
     .replace(/\b(20\d{2})-(\d{2})-(\d{2})\b/g, '$3/$2/$1')
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s"'<>]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/&lt;br\s*\/?&gt;/gi, '<br>');
@@ -445,6 +489,7 @@ async function sendQuestion(question) {
   question = cleanQ;
   appendMessage('user', question);
   state.history.push({ role: 'user', text: question });
+  if (state.history.length > 12) state.history = state.history.slice(-12);
 
   const input = $('#chat-input');
   const btn = $('#chat-send');
@@ -456,11 +501,12 @@ async function sendQuestion(question) {
   try {
     const res = await api('/api/query', {
       method: 'POST',
-      body: JSON.stringify({ question, history: state.history })
+      body: JSON.stringify({ question, history: state.history.slice(-8) })
     });
     const answer = (res.warning ? `> ⚠️ ${res.warning}\n\n` : '') + (res.answer || 'Nessuna risposta.');
     appendMessage('assistant', answer, { toolCalls: res.toolCalls, suggestions: res.suggestions });
-    state.history.push({ role: 'assistant', text: answer });
+    state.history.push({ role: 'assistant', text: answer.slice(0, 2500) });
+    if (state.history.length > 12) state.history = state.history.slice(-12);
   } catch (err) {
     appendMessage('assistant', `Errore durante la query: ${err.message}`);
   } finally {
@@ -546,23 +592,29 @@ function openCommessaInNuovoCruscotto(commessaId, quoteCode) {
   if (!currentSrc) {
     iframe.setAttribute('src', `/nc/index.html?v=3.9&embedded=1&commessa=${encodeURIComponent(target)}`);
   } else {
-    iframe.contentWindow?.postMessage({ type: 'open-commessa', commessaId, quoteCode }, '*');
+    iframe.contentWindow?.postMessage({ type: 'open-commessa', commessaId, quoteCode }, window.location.origin);
   }
 }
 
 window.addEventListener('message', (e) => {
+  if (e.origin !== window.location.origin) return;
   if (e.data?.type === 'nc-commessa-updated') {
     loadExplorer();
   }
 });
 
+let _explorerAbort = null;
 async function loadExplorer() {
+  if (_explorerAbort) _explorerAbort.abort();
+  _explorerAbort = new AbortController();
   const q = $('#explorer-search').value.trim();
   const filter = state.activeTab || 'all';
   const list = $('#explorer-list');
   list.innerHTML = '<div class="muted-small" style="padding:10px">Caricamento...</div>';
   try {
-    const data = await api(`/api/explorer?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&limit=40`);
+    const data = await api(`/api/explorer?q=${encodeURIComponent(q)}&filter=${encodeURIComponent(filter)}&limit=40`, {
+      signal: _explorerAbort.signal
+    });
     if (!data.items || data.items.length === 0) {
       list.innerHTML = '<div class="muted-small" style="padding:10px">Nessun risultato trovato.</div>';
       return;
@@ -691,11 +743,10 @@ $('#login-form').addEventListener('submit', async (e) => {
 });
 
 $('#btn-logout').addEventListener('click', async () => {
-  await api('/api/auth/logout', { method: 'POST' });
-  state.user = null;
-  document.body.classList.remove('role-non-admin');
-  $('#app-shell').classList.add('hidden');
-  $('#login-screen').classList.remove('hidden');
+  try {
+    await api('/api/auth/logout', { method: 'POST' });
+  } catch {}
+  resetAppSessionUi();
 });
 
 $('#chat-form').addEventListener('submit', (e) => {

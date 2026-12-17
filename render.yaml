@@ -21,7 +21,11 @@ services:
         value: gemini-3.5-flash-lite
       - key: CRUSCOTTO_PIN_ADMIN
         sync: false
+      - key: CRUSCOTTO_ADMIN_PINS
+        sync: false
       - key: CRUSCOTTO_AGENT_PINS
+        sync: false
+      - key: SESSION_SECRET
         sync: false
       - key: GIOBBY_CLIENT_ID
         sync: false

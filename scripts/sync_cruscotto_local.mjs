@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, APP_ROOT } from '../lib/env.js';
+import { writeJsonAtomic } from '../lib/safe-json.js';
 import { runGenesySyncJob, runGiobbySyncJob } from '../lib/nc/api-core.js';
 
 export async function runNuovoCruscottoSync(config = loadConfig()) {
@@ -30,12 +31,11 @@ export async function runNuovoCruscottoSync(config = loadConfig()) {
     try { return JSON.parse(fs.readFileSync(src, 'utf8')); } catch { return null; }
   };
   const writeStore = async (nextStore) => {
-    const json = JSON.stringify(nextStore, null, 2);
     if (!fs.existsSync(hubDataDir)) fs.mkdirSync(hubDataDir, { recursive: true });
-    fs.writeFileSync(hubStoreFile, json, 'utf8');
+    writeJsonAtomic(hubStoreFile, nextStore, { pretty: false });
     // Mirror opzionale sul vecchio archivio finché la cartella esiste
     if (fs.existsSync(path.dirname(legacyDataFile))) {
-      try { fs.writeFileSync(legacyDataFile, json, 'utf8'); } catch {}
+      try { writeJsonAtomic(legacyDataFile, nextStore, { pretty: false }); } catch {}
     }
   };
 
